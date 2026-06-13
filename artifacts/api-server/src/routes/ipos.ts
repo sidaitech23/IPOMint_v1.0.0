@@ -1151,6 +1151,138 @@ async function fetchLivemintRSS(): Promise<NewsArticle[]> {
   return articles;
 }
 
+// ─── IPOAlert.in News Fetcher (WP REST API) ───────────────────────────────────
+//
+// ipoalert.in is a Hindi/English IPO news blog (WordPress).
+// Their WP REST API is authenticated with Bearer token (same key).
+// We fetch from IPO-related categories: ipo(10), ipo-news(15), sme-ipo(23),
+// ipo-subscription-status(17) and parse post content for live data.
+
+const IPOALERT_KEY = process.env.IPOALERT_API_KEY ?? "";
+const IPOALERT_BASE = "https://ipoalert.in/wp-json/wp/v2";
+const IPOALERT_CATS = "10,15,17,23"; // ipo, ipo-news, subscription, sme
+
+interface WPPost {
+  id: number;
+  date: string;
+  title: { rendered: string };
+  content: { rendered: string };
+  excerpt: { rendered: string };
+  link: string;
+  categories: number[];
+}
+
+let ipoAlertNewsCache: { data: NewsArticle[]; fetchedAt: number } | null = null;
+const IPOALERT_NEWS_TTL = 10 * 60 * 1000; // 10 min
+
+// Extract a clean English title from Hindi/mixed post titles
+function cleanTitle(raw: string): string {
+  return raw
+    .replace(/&#\d+;/g, (m) => {
+      try { return String.fromCharCode(parseInt(m.slice(2,-1))); } catch { return ""; }
+    })
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+// Strip all HTML tags and decode entities
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#\d+;/g, (m) => {
+      try { return String.fromCharCode(parseInt(m.slice(2,-1))); } catch { return ""; }
+    })
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+// Try to extract a meaningful summary from post content
+function extractSummary(content: string): string {
+  const text = stripHtml(content);
+  // Prefer sentences containing IPO keywords
+  const sentences = text.split(/[।.!?]+/).map(s => s.trim()).filter(s => s.length > 30);
+  const ipoSentence = sentences.find(s =>
+    /IPO|GMP|subscription|price band|lot size|allotment|listing/i.test(s)
+  );
+  return (ipoSentence || sentences[0] || text).slice(0, 160).trim();
+}
+
+async function fetchIpoAlertNews(): Promise<NewsArticle[]> {
+  if (!IPOALERT_KEY) return [];
+  if (ipoAlertNewsCache && Date.now() - ipoAlertNewsCache.fetchedAt < IPOALERT_NEWS_TTL) {
+    return ipoAlertNewsCache.data;
+  }
+
+  try {
+    const url = `${IPOALERT_BASE}/posts?categories=${IPOALERT_CATS}&per_page=15&orderby=date&order=desc&_fields=id,date,title,content,excerpt,link,categories`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${IPOALERT_KEY}`,
+        Accept: "application/json",
+        "User-Agent": "IPOMint/1.0",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      logger.warn({ status: res.status }, "IPOAlert.in news fetch failed");
+      return [];
+    }
+
+    const posts = (await res.json()) as WPPost[];
+    const articles: NewsArticle[] = [];
+
+    for (const post of posts) {
+      const rawTitle = post.title?.rendered ?? "";
+      if (!rawTitle) continue;
+      const title = cleanTitle(rawTitle);
+      if (title.length < 5) continue;
+
+      const content = post.content?.rendered ?? post.excerpt?.rendered ?? "";
+      const plainContent = stripHtml(content);
+      const summary = extractSummary(content);
+      const pub = new Date(post.date);
+
+      // Extract key IPO details from content to build a useful English summary
+      const priceMatch = plainContent.match(/(?:price band|प्राइस बैंड)[^\d]*?(₹[\d,]+\s*(?:से|to|–|-)\s*₹[\d,]+)/i);
+      const gmpMatch = plainContent.match(/GMP[^\d₹]*?(₹[\d,]+)/i);
+      const subMatch = plainContent.match(/([\d.]+)\s*(?:गुना|x|times)\s*(?:subscribe|subscrib)/i);
+
+      // Build an English-readable summary combining extracted data + original summary
+      let enrichedSummary = summary;
+      const extras: string[] = [];
+      if (priceMatch) extras.push(`Price Band: ${priceMatch[1]}`);
+      if (gmpMatch) extras.push(`GMP: ${gmpMatch[1]}`);
+      if (subMatch) extras.push(`Subscribed: ${subMatch[1]}x`);
+      if (extras.length > 0) enrichedSummary = extras.join(" | ") + ". " + summary;
+
+      const { category, isAlert } = categorizeNews(title + " " + summary);
+
+      articles.push({
+        id: `ipoalert-${post.id}`,
+        title,
+        source: "IPO Alert",
+        time: timeAgo(pub),
+        category,
+        isAlert,
+        logoColor: "#FF0000",
+        logoInitial: "A",
+        summary: enrichedSummary.slice(0, 200) || title,
+        link: post.link,
+      });
+    }
+
+    ipoAlertNewsCache = { data: articles, fetchedAt: Date.now() };
+    logger.info({ count: articles.length }, "IPOAlert.in news fetched");
+    return articles;
+  } catch (err) {
+    logger.warn({ err }, "IPOAlert.in news fetch error");
+    return [];
+  }
+}
+
 async function fetchYahooIPONews(): Promise<NewsArticle[]> {
   const articles: NewsArticle[] = [];
   const queries = [
@@ -1289,9 +1421,15 @@ function pinnedNews(): NewsArticle[] {
 async function fetchAllNews(): Promise<NewsArticle[]> {
   if (newsCache && Date.now() - newsCache.fetchedAt < NEWS_TTL) return newsCache.data;
 
-  const [rssNews, yfNews] = await Promise.allSettled([fetchLivemintRSS(), fetchYahooIPONews()]);
+  const [rssNews, yfNews, alertNews] = await Promise.allSettled([
+    fetchLivemintRSS(),
+    fetchYahooIPONews(),
+    fetchIpoAlertNews(),
+  ]);
 
+  // IPOAlert.in articles first (freshest, authenticated source), then Livemint, then Yahoo
   const liveArticles: NewsArticle[] = [
+    ...(alertNews.status === "fulfilled" ? alertNews.value : []),
     ...(rssNews.status === "fulfilled" ? rssNews.value : []),
     ...(yfNews.status === "fulfilled" ? yfNews.value : []),
   ];

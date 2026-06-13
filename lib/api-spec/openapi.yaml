@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: ipos
+    description: IPO data
+  - name: buybacks
+    description: Buyback data
 paths:
   /healthz:
     get:
@@ -24,6 +28,92 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ipos:
+    get:
+      operationId: listIpos
+      tags: [ipos]
+      summary: List all IPOs
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [upcoming, live, closed]
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [mainboard, sme]
+      responses:
+        "200":
+          description: IPO list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IPO"
+  /ipos/{id}:
+    get:
+      operationId: getIpo
+      tags: [ipos]
+      summary: Get IPO details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: IPO detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IPO"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /buybacks:
+    get:
+      operationId: listBuybacks
+      tags: [buybacks]
+      summary: List all buybacks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, upcoming, closed]
+      responses:
+        "200":
+          description: Buyback list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Buyback"
+  /news:
+    get:
+      operationId: listNews
+      tags: [ipos]
+      summary: List IPO news
+      responses:
+        "200":
+          description: News list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsItem"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +123,167 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    SubscriptionData:
+      type: object
+      properties:
+        retail:
+          type: number
+        qib:
+          type: number
+        nii:
+          type: number
+      required: [retail, qib, nii]
+    IPO:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        ticker:
+          type: string
+        logoColor:
+          type: string
+        logoInitial:
+          type: string
+        priceRange:
+          type: string
+        lotSize:
+          type: number
+        issueSize:
+          type: string
+        openDate:
+          type: string
+        closeDate:
+          type: string
+        listingDate:
+          type: string
+        status:
+          type: string
+          enum: [upcoming, live, closed]
+        category:
+          type: string
+          enum: [mainboard, sme]
+        subscriptionTimes:
+          type: number
+        gmp:
+          type: number
+        gmpPercent:
+          type: number
+        subscriptionData:
+          $ref: "#/components/schemas/SubscriptionData"
+        industry:
+          type: string
+        rating:
+          type: number
+        lastUpdated:
+          type: string
+      required:
+        - id
+        - name
+        - ticker
+        - logoColor
+        - logoInitial
+        - priceRange
+        - lotSize
+        - issueSize
+        - openDate
+        - closeDate
+        - listingDate
+        - status
+        - category
+        - subscriptionTimes
+        - gmp
+        - gmpPercent
+        - subscriptionData
+        - industry
+        - rating
+        - lastUpdated
+    Buyback:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        logoColor:
+          type: string
+        logoInitial:
+          type: string
+        offerPrice:
+          type: number
+        marketPrice:
+          type: number
+        premium:
+          type: number
+        premiumPercent:
+          type: number
+        recordDate:
+          type: string
+        openDate:
+          type: string
+        closeDate:
+          type: string
+        issueSize:
+          type: string
+        status:
+          type: string
+          enum: [open, upcoming, closed]
+        industry:
+          type: string
+        lastUpdated:
+          type: string
+      required:
+        - id
+        - name
+        - logoColor
+        - logoInitial
+        - offerPrice
+        - marketPrice
+        - premium
+        - premiumPercent
+        - recordDate
+        - openDate
+        - closeDate
+        - issueSize
+        - status
+        - industry
+        - lastUpdated
+    NewsItem:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        source:
+          type: string
+        time:
+          type: string
+        category:
+          type: string
+        isAlert:
+          type: boolean
+        logoColor:
+          type: string
+        logoInitial:
+          type: string
+        summary:
+          type: string
+      required:
+        - id
+        - title
+        - source
+        - time
+        - category
+        - isAlert
+        - logoColor
+        - logoInitial
+        - summary

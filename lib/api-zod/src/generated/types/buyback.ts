@@ -23,4 +23,6 @@ export interface Buyback {
   status: BuybackStatus;
   industry: string;
   lastUpdated: string;
+  priceChange?: number | null;
+  priceChangePercent?: number | null;
 }

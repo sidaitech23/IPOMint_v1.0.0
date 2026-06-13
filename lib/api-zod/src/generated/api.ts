@@ -49,7 +49,10 @@ export const ListIposResponseItem = zod.object({
 }),
   "industry": zod.string(),
   "rating": zod.number(),
-  "lastUpdated": zod.string()
+  "lastUpdated": zod.string(),
+  "livePrice": zod.number().nullish(),
+  "priceChange": zod.number().nullish(),
+  "priceChangePercent": zod.number().nullish()
 })
 export const ListIposResponse = zod.array(ListIposResponseItem)
 
@@ -85,7 +88,10 @@ export const GetIpoResponse = zod.object({
 }),
   "industry": zod.string(),
   "rating": zod.number(),
-  "lastUpdated": zod.string()
+  "lastUpdated": zod.string(),
+  "livePrice": zod.number().nullish(),
+  "priceChange": zod.number().nullish(),
+  "priceChangePercent": zod.number().nullish()
 })
 
 
@@ -111,7 +117,9 @@ export const ListBuybacksResponseItem = zod.object({
   "issueSize": zod.string(),
   "status": zod.enum(['open', 'upcoming', 'closed']),
   "industry": zod.string(),
-  "lastUpdated": zod.string()
+  "lastUpdated": zod.string(),
+  "priceChange": zod.number().nullish(),
+  "priceChangePercent": zod.number().nullish()
 })
 export const ListBuybacksResponse = zod.array(ListBuybacksResponseItem)
 

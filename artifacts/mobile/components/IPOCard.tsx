@@ -1,6 +1,5 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -13,10 +12,10 @@ import {
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 import { LivePulse } from "@/components/LivePulse";
-import type { IPO } from "@/data/ipoData";
+import type { Ipo } from "@workspace/api-client-react";
 
 interface IPOCardProps {
-  ipo: IPO;
+  ipo: Ipo;
   index?: number;
 }
 
@@ -74,9 +73,11 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
   const statusLabel =
     ipo.status === "live" ? "LIVE" : ipo.status === "upcoming" ? "UPCOMING" : "CLOSED";
 
-  const gmpPositive = ipo.gmp >= 0;
+  const gmpPositive = (ipo.gmp ?? 0) >= 0;
+  const barWidth = Math.min((ipo.subscriptionTimes ?? 0) / 10, 1);
 
-  const barWidth = Math.min(ipo.subscriptionTimes / 10, 1);
+  const hasLivePrice = ipo.livePrice != null && ipo.status === "closed";
+  const priceUp = (ipo.priceChangePercent ?? 0) >= 0;
 
   return (
     <Animated.View
@@ -118,7 +119,7 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
             </View>
             <Pressable onPress={handleWatchlist} style={styles.watchBtn}>
               <Feather
-                name={inWatchlist ? "bookmark" : "bookmark"}
+                name="bookmark"
                 size={18}
                 color={inWatchlist ? colors.primary : colors.mutedForeground}
               />
@@ -128,22 +129,51 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-        <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Price Band</Text>
-            <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.priceRange}</Text>
+        {hasLivePrice ? (
+          <View style={styles.livePriceRow}>
+            <View>
+              <Text style={[styles.livePriceLabel, { color: colors.mutedForeground }]}>
+                Live Market Price
+              </Text>
+              <Text style={[styles.livePrice, { color: colors.foreground }]}>
+                ₹{(ipo.livePrice ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+              </Text>
+            </View>
+            <View style={[
+              styles.changeBadge,
+              { backgroundColor: priceUp ? colors.successLight : colors.liveRedLight },
+            ]}>
+              <Feather
+                name={priceUp ? "trending-up" : "trending-down"}
+                size={12}
+                color={priceUp ? colors.success : colors.liveRed}
+              />
+              <Text style={[
+                styles.changeText,
+                { color: priceUp ? colors.success : colors.liveRed },
+              ]}>
+                {priceUp ? "+" : ""}{(ipo.priceChange ?? 0).toFixed(2)} ({priceUp ? "+" : ""}{(ipo.priceChangePercent ?? 0).toFixed(2)}%)
+              </Text>
+            </View>
           </View>
-          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-          <View style={styles.stat}>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Lot Size</Text>
-            <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.lotSize}</Text>
+        ) : (
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Price Band</Text>
+              <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.priceRange}</Text>
+            </View>
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.stat}>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Lot Size</Text>
+              <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.lotSize}</Text>
+            </View>
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.stat}>
+              <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Issue Size</Text>
+              <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.issueSize}</Text>
+            </View>
           </View>
-          <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-          <View style={styles.stat}>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Issue Size</Text>
-            <Text style={[styles.statValue, { color: colors.foreground }]}>{ipo.issueSize}</Text>
-          </View>
-        </View>
+        )}
 
         {(ipo.status === "live" || ipo.status === "closed") && (
           <View style={styles.subscriptionBlock}>
@@ -152,19 +182,19 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
                 Subscription
               </Text>
               <Text style={[styles.subValue, { color: colors.primary }]}>
-                {ipo.subscriptionTimes}x
+                {(ipo.subscriptionTimes ?? 0).toFixed(1)}x
               </Text>
             </View>
             <View style={[styles.barBg, { backgroundColor: colors.muted }]}>
-              <Animated.View
+              <View
                 style={[
                   styles.barFill,
                   {
                     width: `${barWidth * 100}%` as any,
                     backgroundColor:
-                      ipo.subscriptionTimes >= 5
+                      (ipo.subscriptionTimes ?? 0) >= 5
                         ? colors.success
-                        : ipo.subscriptionTimes >= 1
+                        : (ipo.subscriptionTimes ?? 0) >= 1
                         ? colors.primary
                         : colors.warning,
                   },
@@ -182,7 +212,7 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
                     {item.label}
                   </Text>
                   <Text style={[styles.bdValue, { color: colors.foreground }]}>
-                    {item.val > 0 ? `${item.val}x` : "-"}
+                    {item.val > 0 ? `${item.val.toFixed(1)}x` : "—"}
                   </Text>
                 </View>
               ))}
@@ -201,7 +231,7 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
                 : `Listed ${ipo.listingDate}`}
             </Text>
           </View>
-          {ipo.gmp !== 0 && (
+          {(ipo.gmp ?? 0) !== 0 && !hasLivePrice && (
             <View
               style={[
                 styles.gmpBadge,
@@ -283,6 +313,23 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
   watchBtn: { padding: 2 },
   divider: { height: 1, marginBottom: 12 },
+  livePriceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  livePriceLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  livePrice: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  changeBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  changeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   statsRow: { flexDirection: "row", marginBottom: 12 },
   stat: { flex: 1, alignItems: "center" },
   statLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginBottom: 3 },

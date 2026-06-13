@@ -57,6 +57,9 @@ export interface Ipo {
   industry: string;
   rating: number;
   lastUpdated: string;
+  livePrice?: number | null;
+  priceChange?: number | null;
+  priceChangePercent?: number | null;
 }
 
 export type BuybackStatus = typeof BuybackStatus[keyof typeof BuybackStatus];
@@ -84,6 +87,8 @@ export interface Buyback {
   status: BuybackStatus;
   industry: string;
   lastUpdated: string;
+  priceChange?: number | null;
+  priceChangePercent?: number | null;
 }
 
 export interface NewsItem {

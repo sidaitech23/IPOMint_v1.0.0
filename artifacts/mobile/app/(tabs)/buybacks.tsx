@@ -152,6 +152,7 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
       : colors.muted;
 
   const premiumPct = ((buyback.offerPrice - buyback.marketPrice) / buyback.marketPrice) * 100;
+  const dayChangeUp = (buyback.priceChangePercent ?? 0) >= 0;
 
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
@@ -186,6 +187,14 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
           <View style={styles.priceBlock}>
             <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Market Price</Text>
             <Text style={[styles.priceVal, { color: colors.foreground }]}>₹{buyback.marketPrice.toLocaleString()}</Text>
+            {buyback.priceChange != null && (
+              <Text style={[
+                styles.dayChange,
+                { color: dayChangeUp ? colors.success : colors.liveRed },
+              ]}>
+                {dayChangeUp ? "▲" : "▼"} {Math.abs(buyback.priceChangePercent ?? 0).toFixed(2)}% today
+              </Text>
+            )}
           </View>
         </View>
 
@@ -298,6 +307,7 @@ const styles = StyleSheet.create({
   detailItem: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
   detailLabel: { fontSize: 10, fontFamily: "Inter_400Regular", marginBottom: 2 },
   detailVal: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  dayChange: { fontSize: 10, fontFamily: "Inter_600SemiBold", marginTop: 2 },
   applyBtn: { height: 46, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   applyBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 });

@@ -1,7 +1,7 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -43,6 +43,11 @@ export default function DashboardScreen() {
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
+
+  useEffect(() => {
+    const interval = setInterval(() => { refetch(); }, 30_000);
+    return () => clearInterval(interval);
+  }, [refetch]);
 
   const headerShadowOpacity = scrollY.interpolate({
     inputRange: [0, 30],

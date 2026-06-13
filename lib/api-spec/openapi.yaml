@@ -185,6 +185,15 @@ components:
           type: number
         lastUpdated:
           type: string
+        livePrice:
+          type: number
+          nullable: true
+        priceChange:
+          type: number
+          nullable: true
+        priceChangePercent:
+          type: number
+          nullable: true
       required:
         - id
         - name
@@ -240,6 +249,12 @@ components:
           type: string
         lastUpdated:
           type: string
+        priceChange:
+          type: number
+          nullable: true
+        priceChangePercent:
+          type: number
+          nullable: true
       required:
         - id
         - name

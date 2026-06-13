@@ -30,4 +30,7 @@ export interface Ipo {
   industry: string;
   rating: number;
   lastUpdated: string;
+  livePrice?: number | null;
+  priceChange?: number | null;
+  priceChangePercent?: number | null;
 }

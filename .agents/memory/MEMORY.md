@@ -1,0 +1,1 @@
+- [Indian IPO data sources](indian-ipo-sources.md) — all Indian IPO APIs (NSE/BSE/Chittorgarh) block server-side; Yahoo Finance + ET live blogs work

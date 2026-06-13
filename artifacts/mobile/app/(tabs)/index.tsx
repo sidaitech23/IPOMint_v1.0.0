@@ -1,7 +1,9 @@
+import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Platform,
   Pressable,
@@ -15,10 +17,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 import { IPOCard } from "@/components/IPOCard";
-import { IPOS, IPOStatus, IPOCategory } from "@/data/ipoData";
+import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
 
-type CategoryTab = IPOCategory | "watchlist";
-type StatusFilter = IPOStatus | "all";
+type CategoryTab = IpoCategory | "watchlist";
+type StatusFilter = IpoStatus | "all";
 
 const CATEGORY_TABS: { key: CategoryTab; label: string }[] = [
   { key: "mainboard", label: "Mainboard" },
@@ -38,8 +40,9 @@ export default function DashboardScreen() {
   const { watchlist } = useWatchlist();
   const [categoryTab, setCategoryTab] = useState<CategoryTab>("mainboard");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("live");
-  const [refreshing, setRefreshing] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
+
+  const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
   const headerShadowOpacity = scrollY.interpolate({
     inputRange: [0, 30],
@@ -47,19 +50,16 @@ export default function DashboardScreen() {
     extrapolate: "clamp",
   });
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1200);
-  }, []);
+  const onRefresh = useCallback(() => { refetch(); }, [refetch]);
 
-  const filteredIPOs = IPOS.filter((ipo) => {
+  const filteredIPOs = allIpos.filter((ipo) => {
     if (categoryTab === "watchlist") return watchlist.includes(ipo.id);
     if (ipo.category !== categoryTab) return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
     return true;
   });
 
-  const liveCount = IPOS.filter((i) => i.status === "live").length;
+  const liveCount = allIpos.filter((i) => i.status === "live").length;
 
   const handleCategoryChange = (key: CategoryTab) => {
     Haptics.selectionAsync();
@@ -94,9 +94,9 @@ export default function DashboardScreen() {
             <View>
               <Text style={[styles.brandName, { color: colors.foreground }]}>IPO Mint</Text>
               <View style={styles.liveIndicator}>
-                <View style={[styles.liveDotSmall, { backgroundColor: colors.success }]} />
+                <View style={[styles.liveDotSmall, { backgroundColor: isLoading ? colors.warning : colors.success }]} />
                 <Text style={[styles.liveCount, { color: colors.mutedForeground }]}>
-                  {liveCount} IPOs live now
+                  {isLoading ? "Fetching live data..." : `${liveCount} IPOs live now`}
                 </Text>
               </View>
             </View>
@@ -148,15 +148,7 @@ export default function DashboardScreen() {
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.countBadgeText,
-                      {
-                        color:
-                          categoryTab === tab.key ? colors.primaryForeground : colors.primaryForeground,
-                      },
-                    ]}
-                  >
+                  <Text style={[styles.countBadgeText, { color: colors.primaryForeground }]}>
                     {watchlist.length}
                   </Text>
                 </View>
@@ -173,14 +165,8 @@ export default function DashboardScreen() {
               style={[
                 styles.filterPill,
                 statusFilter === f.key
-                  ? {
-                      backgroundColor: colors.successLight,
-                      borderColor: colors.success,
-                    }
-                  : {
-                      backgroundColor: colors.card,
-                      borderColor: colors.border,
-                    },
+                  ? { backgroundColor: colors.successLight, borderColor: colors.success }
+                  : { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
               {f.key === "live" && statusFilter === f.key ? (
@@ -197,8 +183,7 @@ export default function DashboardScreen() {
                   styles.filterText,
                   {
                     color: statusFilter === f.key ? colors.success : colors.mutedForeground,
-                    fontFamily:
-                      statusFilter === f.key ? "Inter_600SemiBold" : "Inter_400Regular",
+                    fontFamily: statusFilter === f.key ? "Inter_600SemiBold" : "Inter_400Regular",
                   },
                 ]}
               >
@@ -217,7 +202,7 @@ export default function DashboardScreen() {
         scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={isRefetching}
             onRefresh={onRefresh}
             tintColor={colors.primary}
           />
@@ -227,7 +212,14 @@ export default function DashboardScreen() {
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
       >
-        {filteredIPOs.length === 0 ? (
+        {isLoading ? (
+          <View style={styles.loadingState}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
+              Fetching live IPO data…
+            </Text>
+          </View>
+        ) : filteredIPOs.length === 0 ? (
           <View style={styles.emptyState}>
             <Feather name="inbox" size={40} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
@@ -240,7 +232,9 @@ export default function DashboardScreen() {
             </Text>
           </View>
         ) : (
-          filteredIPOs.map((ipo, i) => <IPOCard key={ipo.id} ipo={ipo} index={i} />)
+          filteredIPOs.map((ipo, i) => (
+            <IPOCard key={ipo.id} ipo={ipo as any} index={i} />
+          ))
         )}
       </Animated.ScrollView>
     </View>
@@ -251,11 +245,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     ...Platform.select({
-      ios: {
-        shadowColor: "#1A1A2E",
-        shadowOffset: { width: 0, height: 4 },
-        shadowRadius: 12,
-      },
+      ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 4 }, shadowRadius: 12 },
       android: { elevation: 4 },
       web: { boxShadow: "0 4px 12px rgba(26,26,46,0.08)" },
     }),
@@ -277,11 +267,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoBoxText: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-  },
+  logoBoxText: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
   redDot: {
     position: "absolute",
     top: 6,
@@ -333,12 +319,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   countBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold" },
-  filterRow: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    gap: 8,
-    marginTop: 10,
-  },
+  filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8, marginTop: 10 },
   filterPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -352,11 +333,9 @@ const styles = StyleSheet.create({
   },
   filterText: { fontSize: 12 },
   listContent: { paddingTop: 16 },
-  emptyState: {
-    alignItems: "center",
-    paddingTop: 80,
-    gap: 10,
-  },
+  loadingState: { alignItems: "center", paddingTop: 80, gap: 14 },
+  loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  emptyState: { alignItems: "center", paddingTop: 80, gap: 10 },
   emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   emptySubtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
 });

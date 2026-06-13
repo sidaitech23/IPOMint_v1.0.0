@@ -1,7 +1,9 @@
+import { useListNews } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Platform,
   Pressable,
@@ -12,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
-import { NEWS, NewsItem } from "@/data/ipoData";
+import type { NewsItem } from "@workspace/api-client-react";
 
 const CATEGORIES = ["All", "IPO Update", "GMP Alert", "Buyback", "Regulatory", "Analysis", "Market"];
 
@@ -23,11 +25,10 @@ export default function NewsScreen() {
   const [alertsEnabled, setAlertsEnabled] = useState(true);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const filtered = selectedCat === "All"
-    ? NEWS
-    : NEWS.filter((n) => n.category === selectedCat);
+  const { data: news = [], isLoading, refetch } = useListNews();
 
-  const alertCount = NEWS.filter((n) => n.isAlert).length;
+  const filtered = selectedCat === "All" ? news : news.filter((n) => n.category === selectedCat);
+  const alertCount = news.filter((n) => n.isAlert).length;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -36,7 +37,7 @@ export default function NewsScreen() {
           <View>
             <Text style={[styles.title, { color: colors.foreground }]}>News & Alerts</Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {alertCount} new alerts today
+              {isLoading ? "Loading…" : `${alertCount} new alerts today`}
             </Text>
           </View>
           <Pressable
@@ -73,10 +74,7 @@ export default function NewsScreen() {
           {CATEGORIES.map((cat) => (
             <Pressable
               key={cat}
-              onPress={() => {
-                setSelectedCat(cat);
-                Haptics.selectionAsync();
-              }}
+              onPress={() => { setSelectedCat(cat); Haptics.selectionAsync(); }}
               style={[
                 styles.catChip,
                 selectedCat === cat
@@ -87,9 +85,7 @@ export default function NewsScreen() {
               <Text
                 style={[
                   styles.catChipText,
-                  {
-                    color: selectedCat === cat ? colors.primaryForeground : colors.mutedForeground,
-                  },
+                  { color: selectedCat === cat ? colors.primaryForeground : colors.mutedForeground },
                 ]}
               >
                 {cat}
@@ -106,9 +102,16 @@ export default function NewsScreen() {
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
       >
-        {filtered.map((item, i) => (
-          <NewsCard key={item.id} item={item} index={i} colors={colors} />
-        ))}
+        {isLoading ? (
+          <View style={styles.loadingState}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
+              Loading news…
+            </Text>
+          </View>
+        ) : (
+          filtered.map((item, i) => <NewsCard key={item.id} item={item} index={i} colors={colors} />)
+        )}
       </ScrollView>
     </View>
   );
@@ -126,33 +129,23 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
   }, []);
 
   const catColor =
-    item.category === "GMP Alert"
-      ? colors.success
-      : item.category === "IPO Update"
-      ? colors.primary
-      : item.category === "Buyback"
-      ? colors.warning
-      : item.category === "Regulatory"
-      ? colors.liveRed
-      : colors.mutedForeground;
+    item.category === "GMP Alert" ? colors.success
+    : item.category === "IPO Update" ? colors.primary
+    : item.category === "Buyback" ? colors.warning
+    : item.category === "Regulatory" ? colors.liveRed
+    : colors.mutedForeground;
 
   const catBg =
-    item.category === "GMP Alert"
-      ? colors.successLight
-      : item.category === "IPO Update"
-      ? colors.secondary
-      : item.category === "Buyback"
-      ? colors.warningLight
-      : item.category === "Regulatory"
-      ? colors.liveRedLight
-      : colors.muted;
+    item.category === "GMP Alert" ? colors.successLight
+    : item.category === "IPO Update" ? colors.secondary
+    : item.category === "Buyback" ? colors.warningLight
+    : item.category === "Regulatory" ? colors.liveRedLight
+    : colors.muted;
 
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
       <Pressable style={[styles.newsCard, { backgroundColor: colors.card }]}>
-        {item.isAlert && (
-          <View style={[styles.alertStripe, { backgroundColor: colors.primary }]} />
-        )}
+        {item.isAlert && <View style={[styles.alertStripe, { backgroundColor: colors.primary }]} />}
         <View style={styles.newsContent}>
           <View style={styles.newsTop}>
             <View style={[styles.catBadge, { backgroundColor: catBg }]}>
@@ -172,13 +165,9 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
           </Text>
           <View style={styles.newsFooter}>
             <View style={[styles.sourceLogoBox, { backgroundColor: item.logoColor + "20" }]}>
-              <Text style={[styles.sourceLogoText, { color: item.logoColor }]}>
-                {item.logoInitial}
-              </Text>
+              <Text style={[styles.sourceLogoText, { color: item.logoColor }]}>{item.logoInitial}</Text>
             </View>
-            <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>
-              {item.source}
-            </Text>
+            <Text style={[styles.sourceText, { color: colors.mutedForeground }]}>{item.source}</Text>
             <Feather name="arrow-right" size={14} color={colors.mutedForeground} style={styles.arrow} />
           </View>
         </View>
@@ -219,6 +208,8 @@ const styles = StyleSheet.create({
   catChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
   catChipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   content: { padding: 16, gap: 12 },
+  loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
+  loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   newsCard: {
     borderRadius: 16,
     overflow: "hidden",

@@ -1,7 +1,9 @@
+import { useListBuybacks } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Platform,
   Pressable,
@@ -12,9 +14,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
-import { BUYBACKS, Buyback } from "@/data/ipoData";
+import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
 
-type BuybackFilter = "all" | "open" | "upcoming" | "closed";
+type BuybackFilter = BuybackStatus | "all";
 
 const FILTERS: { key: BuybackFilter; label: string }[] = [
   { key: "all", label: "All" },
@@ -29,16 +31,32 @@ export default function BuybacksScreen() {
   const [filter, setFilter] = useState<BuybackFilter>("all");
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
-  const filtered =
-    filter === "all" ? BUYBACKS : BUYBACKS.filter((b) => b.status === filter);
+  const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
+
+  const filtered: Buyback[] =
+    filter === "all" ? allBuybacks : allBuybacks.filter((b) => b.status === filter);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.card, paddingTop: topPad + 12 }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Buybacks</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Share buyback offers & premiums
-        </Text>
+        <View style={styles.titleRow}>
+          <View>
+            <Text style={[styles.title, { color: colors.foreground }]}>Buybacks</Text>
+            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+              Share buyback offers & premiums
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => refetch()}
+            style={[styles.refreshBtn, { backgroundColor: colors.muted }]}
+          >
+            <Feather
+              name="refresh-cw"
+              size={16}
+              color={isRefetching ? colors.primary : colors.mutedForeground}
+            />
+          </Pressable>
+        </View>
 
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
@@ -58,9 +76,7 @@ export default function BuybacksScreen() {
               <Text
                 style={[
                   styles.filterBtnText,
-                  {
-                    color: filter === f.key ? colors.primaryForeground : colors.mutedForeground,
-                  },
+                  { color: filter === f.key ? colors.primaryForeground : colors.mutedForeground },
                 ]}
               >
                 {f.label}
@@ -77,31 +93,34 @@ export default function BuybacksScreen() {
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
       >
-        <View
-          style={[styles.summaryCard, { backgroundColor: colors.card }]}
-        >
+        <View style={[styles.summaryCard, { backgroundColor: colors.card }]}>
           <View style={styles.summaryRow}>
             {[
-              { label: "Total Buybacks", val: BUYBACKS.length.toString(), icon: "package" },
-              { label: "Open Now", val: BUYBACKS.filter((b) => b.status === "open").length.toString(), icon: "zap" },
-              { label: "Upcoming", val: BUYBACKS.filter((b) => b.status === "upcoming").length.toString(), icon: "calendar" },
+              { label: "Total", val: allBuybacks.length.toString(), icon: "package" },
+              { label: "Open Now", val: allBuybacks.filter((b) => b.status === "open").length.toString(), icon: "zap" },
+              { label: "Upcoming", val: allBuybacks.filter((b) => b.status === "upcoming").length.toString(), icon: "calendar" },
             ].map((s) => (
               <View key={s.label} style={styles.summaryItem}>
                 <View style={[styles.summaryIconBox, { backgroundColor: colors.secondary }]}>
                   <Feather name={s.icon as any} size={16} color={colors.primary} />
                 </View>
                 <Text style={[styles.summaryVal, { color: colors.foreground }]}>{s.val}</Text>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>
-                  {s.label}
-                </Text>
+                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
               </View>
             ))}
           </View>
         </View>
 
-        {filtered.map((bb, i) => (
-          <BuybackCard key={bb.id} buyback={bb} index={i} colors={colors} />
-        ))}
+        {isLoading ? (
+          <View style={styles.loadingState}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
+              Loading buyback data…
+            </Text>
+          </View>
+        ) : (
+          filtered.map((bb, i) => <BuybackCard key={bb.id} buyback={bb} index={i} colors={colors} />)
+        )}
       </ScrollView>
     </View>
   );
@@ -139,26 +158,17 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
       <Pressable style={[styles.card, { backgroundColor: colors.card }]}>
         <View style={styles.cardHeader}>
           <View style={styles.logoRow}>
-            <View
-              style={[
-                styles.logo,
-                { backgroundColor: buyback.logoColor + "18", borderColor: buyback.logoColor + "40" },
-              ]}
-            >
+            <View style={[styles.logo, { backgroundColor: buyback.logoColor + "18", borderColor: buyback.logoColor + "40" }]}>
               <Text style={[styles.logoText, { color: buyback.logoColor }]}>{buyback.logoInitial}</Text>
             </View>
-            <View style={styles.nameBlock}>
+            <View>
               <Text style={[styles.name, { color: colors.foreground }]}>{buyback.name}</Text>
-              <Text style={[styles.industry, { color: colors.mutedForeground }]}>
-                {buyback.industry}
-              </Text>
+              <Text style={[styles.industry, { color: colors.mutedForeground }]}>{buyback.industry}</Text>
             </View>
           </View>
           <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
             <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-            <Text style={[styles.statusText, { color: statusColor }]}>
-              {buyback.status.toUpperCase()}
-            </Text>
+            <Text style={[styles.statusText, { color: statusColor }]}>{buyback.status.toUpperCase()}</Text>
           </View>
         </View>
 
@@ -167,21 +177,15 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
         <View style={styles.priceRow}>
           <View style={styles.priceBlock}>
             <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Offer Price</Text>
-            <Text style={[styles.priceVal, { color: colors.foreground }]}>
-              ₹{buyback.offerPrice.toLocaleString()}
-            </Text>
+            <Text style={[styles.priceVal, { color: colors.foreground }]}>₹{buyback.offerPrice.toLocaleString()}</Text>
           </View>
           <View style={[styles.arrowBox, { backgroundColor: colors.successLight }]}>
             <Feather name="trending-up" size={18} color={colors.success} />
-            <Text style={[styles.premiumPct, { color: colors.success }]}>
-              +{premiumPct.toFixed(1)}%
-            </Text>
+            <Text style={[styles.premiumPct, { color: colors.success }]}>+{premiumPct.toFixed(1)}%</Text>
           </View>
           <View style={styles.priceBlock}>
             <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Market Price</Text>
-            <Text style={[styles.priceVal, { color: colors.foreground }]}>
-              ₹{buyback.marketPrice.toLocaleString()}
-            </Text>
+            <Text style={[styles.priceVal, { color: colors.foreground }]}>₹{buyback.marketPrice.toLocaleString()}</Text>
           </View>
         </View>
 
@@ -209,10 +213,11 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
         </View>
 
         {buyback.status === "open" && (
-          <Pressable style={[styles.applyBtn, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.applyBtnText, { color: colors.primaryForeground }]}>
-              Apply Now
-            </Text>
+          <Pressable
+            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+            style={[styles.applyBtn, { backgroundColor: colors.primary }]}
+          >
+            <Text style={[styles.applyBtnText, { color: colors.primaryForeground }]}>Apply Now</Text>
             <Feather name="arrow-right" size={15} color={colors.primaryForeground} />
           </Pressable>
         )}
@@ -231,8 +236,16 @@ const styles = StyleSheet.create({
       web: { boxShadow: "0 2px 8px rgba(26,26,46,0.06)" },
     }),
   },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2, paddingHorizontal: 16 },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular", paddingHorizontal: 16, marginBottom: 14 },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    marginBottom: 14,
+  },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  refreshBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8 },
   filterBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
   filterBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
@@ -252,6 +265,8 @@ const styles = StyleSheet.create({
   summaryIconBox: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   summaryVal: { fontSize: 20, fontFamily: "Inter_700Bold" },
   summaryLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
+  loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   card: {
     borderRadius: 16,
     padding: 16,
@@ -265,7 +280,6 @@ const styles = StyleSheet.create({
   logoRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   logo: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   logoText: { fontSize: 18, fontFamily: "Inter_700Bold" },
-  nameBlock: {},
   name: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
   industry: { fontSize: 12, fontFamily: "Inter_400Regular" },
   statusBadge: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, gap: 4 },

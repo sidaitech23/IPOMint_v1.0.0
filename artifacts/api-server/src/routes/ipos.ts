@@ -686,6 +686,211 @@ const BUYBACK_DB: BuybackRecord[] = [
   },
 ];
 
+// ─── IPOGuru.in API Integration ──────────────────────────────────────────────
+//
+// Free tier: 300 req/day · 15 req/min — 5-min cache = ~288 req/day ✅
+// Auth: X-API-KEY header
+// Docs: https://www.ipoguru.in/api/v1
+
+const IPOGURU_KEY = process.env.IPOGURU_API_KEY ?? "";
+const IPOGURU_BASE = "https://www.ipoguru.in/api/v1";
+const IPOGURU_TTL = 5 * 60 * 1000;
+
+// Flexible shape — field names may be snake_case or camelCase
+interface IpoGuruItem {
+  id?: string | number;
+  name?: string;
+  company_name?: string;
+  companyName?: string;
+  symbol?: string;
+  ticker?: string;
+  price_band?: string;
+  priceBand?: string;
+  price_range?: string;
+  issue_price?: number;
+  issuePrice?: number;
+  lot_size?: number;
+  lotSize?: number;
+  issue_size?: string;
+  issueSize?: string;
+  open_date?: string;
+  openDate?: string;
+  close_date?: string;
+  closeDate?: string;
+  listing_date?: string;
+  listingDate?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  gmp?: number;
+  gmp_price?: number;
+  gmpPrice?: number;
+  gmp_percent?: number;
+  gmpPercent?: number;
+  subscription?: number;
+  subscription_times?: number;
+  subscriptionTimes?: number;
+  total_subscription?: number;
+  retail?: number;
+  retail_subscription?: number;
+  retailSubscription?: number;
+  qib?: number;
+  qib_subscription?: number;
+  qibSubscription?: number;
+  nii?: number;
+  nii_subscription?: number;
+  niiSubscription?: number;
+  hni?: number;
+  industry?: string;
+  sector?: string;
+  rating?: number;
+}
+
+interface IpoGuruResponse {
+  data?: IpoGuruItem[];
+  ipos?: IpoGuruItem[];
+  result?: IpoGuruItem[];
+  success?: boolean;
+}
+
+let ipoGuruCache: { data: IPORecord[]; fetchedAt: number } | null = null;
+
+const LOGO_COLORS = [
+  "#0EA5E9","#8B5CF6","#EC4899","#F59E0B","#16A34A",
+  "#DC2626","#1E3A8A","#0F766E","#7C3AED","#EF4444",
+];
+
+function mapIpoGuruItem(item: IpoGuruItem, idx: number): IPORecord {
+  const name = item.name ?? item.company_name ?? item.companyName ?? `IPO ${idx}`;
+  const rawId = String(item.id ?? name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32));
+
+  // Normalize status: ipoguru uses "open" for live subscriptions
+  const rawStatus = (item.status ?? "upcoming").toLowerCase();
+  const status: "live" | "upcoming" | "closed" =
+    rawStatus === "open" || rawStatus === "live" ? "live" :
+    rawStatus === "closed" || rawStatus === "listed" || rawStatus === "allotment" ? "closed" :
+    "upcoming";
+
+  // Normalize category
+  const rawType = (item.type ?? item.category ?? "mainboard").toLowerCase();
+  const category: "mainboard" | "sme" = rawType.includes("sme") ? "sme" : "mainboard";
+
+  const issuePrice = item.issue_price ?? item.issuePrice ?? 0;
+  const priceBand = item.price_band ?? item.priceBand ?? item.price_range ??
+    (issuePrice ? `₹${issuePrice}` : "TBA");
+
+  const gmp = item.gmp ?? item.gmp_price ?? item.gmpPrice ?? 0;
+  const gmpPercent = item.gmp_percent ?? item.gmpPercent ??
+    (issuePrice ? Math.round((gmp / issuePrice) * 1000) / 10 : 0);
+
+  const subscription = item.subscription ?? item.subscription_times ?? item.subscriptionTimes ??
+    item.total_subscription ?? 0;
+  const retail = item.retail ?? item.retail_subscription ?? item.retailSubscription ?? 0;
+  const qib = item.qib ?? item.qib_subscription ?? item.qibSubscription ?? 0;
+  const nii = item.nii ?? item.nii_subscription ?? item.niiSubscription ?? item.hni ?? 0;
+
+  const openDateStr = item.open_date ?? item.openDate ?? "TBA";
+  const closeDateStr = item.close_date ?? item.closeDate ?? "TBA";
+  const listingDateStr = item.listing_date ?? item.listingDate ?? "TBA";
+
+  const parseD = (s: string): Date | null => {
+    if (!s || s === "TBA") return null;
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  return {
+    id: rawId,
+    name,
+    ticker: item.symbol ?? item.ticker ?? rawId.toUpperCase().slice(0, 8),
+    yahooSymbol: null,
+    logoColor: LOGO_COLORS[idx % LOGO_COLORS.length],
+    logoInitial: name.charAt(0).toUpperCase(),
+    priceRange: priceBand,
+    issuePrice,
+    lotSize: item.lot_size ?? item.lotSize ?? 0,
+    issueSize: item.issue_size ?? item.issueSize ?? "TBA",
+    openDate: openDateStr,
+    closeDate: closeDateStr,
+    listingDate: listingDateStr,
+    status,
+    category,
+    baseSubscription: subscription,
+    baseRetail: retail,
+    baseQIB: qib,
+    baseNII: nii,
+    baseGmp: gmp,
+    baseGmpPercent: gmpPercent,
+    industry: item.industry ?? item.sector ?? "—",
+    rating: item.rating ?? 3,
+    openDateObj: status !== "closed" ? parseD(openDateStr) : null,
+    closeDateObj: status !== "closed" ? parseD(closeDateStr) : null,
+  };
+}
+
+async function fetchIpoGuruData(): Promise<IPORecord[] | null> {
+  if (!IPOGURU_KEY) return null;
+  if (ipoGuruCache && Date.now() - ipoGuruCache.fetchedAt < IPOGURU_TTL) return ipoGuruCache.data;
+
+  try {
+    const res = await fetch(`${IPOGURU_BASE}/ipos`, {
+      headers: {
+        "X-API-KEY": IPOGURU_KEY,
+        Accept: "application/json",
+        "User-Agent": "IPOMint/1.0",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      logger.warn({ status: res.status }, "IPOGuru API request failed");
+      return null;
+    }
+
+    const json = (await res.json()) as IpoGuruItem[] | IpoGuruResponse;
+    const items: IpoGuruItem[] = Array.isArray(json)
+      ? json
+      : (json.data ?? json.ipos ?? json.result ?? []);
+
+    const mapped = items.map((item, idx) => mapIpoGuruItem(item, idx));
+
+    // Overlay Yahoo symbols from our curated DB where we know them
+    mapped.forEach((m) => {
+      const match = IPO_DB.find((d) =>
+        d.name.toLowerCase().includes(m.name.toLowerCase().slice(0, 8)) ||
+        m.name.toLowerCase().includes(d.name.toLowerCase().slice(0, 8))
+      );
+      if (match?.yahooSymbol) m.yahooSymbol = match.yahooSymbol;
+    });
+
+    ipoGuruCache = { data: mapped, fetchedAt: Date.now() };
+    logger.info({ count: mapped.length }, "IPOGuru data fetched");
+    return mapped;
+  } catch (err) {
+    logger.warn({ err }, "IPOGuru fetch failed — falling back to curated DB");
+    return null;
+  }
+}
+
+// Merge ipoguru live data with our curated historical listings
+function buildActiveDb(ipoGuruData: IPORecord[] | null): IPORecord[] {
+  if (!ipoGuruData || ipoGuruData.length === 0) return IPO_DB;
+
+  // Historical listed IPOs from our DB that have Yahoo symbols (for live prices)
+  const historicalListed = IPO_DB.filter(
+    (d) => d.status === "closed" && d.yahooSymbol
+  ).filter(
+    // Skip any that also appear in ipoguru data (by rough name match)
+    (d) => !ipoGuruData.some(
+      (g) =>
+        g.name.toLowerCase().includes(d.name.toLowerCase().slice(0, 8)) ||
+        d.name.toLowerCase().includes(g.name.toLowerCase().slice(0, 8))
+    )
+  );
+
+  return [...ipoGuruData, ...historicalListed];
+}
+
 // ─── Yahoo Finance Live Price Fetcher ─────────────────────────────────────────
 
 interface YFPrice {
@@ -1117,10 +1322,14 @@ async function fetchAllNews(): Promise<NewsArticle[]> {
 router.get("/ipos", async (req, res) => {
   const { status, category } = req.query as Record<string, string>;
 
-  const symbols = IPO_DB.filter((i) => i.yahooSymbol).map((i) => i.yahooSymbol as string);
+  // Fetch from IPOGuru.in if key configured; fallback to curated DB
+  const ipoGuruData = await fetchIpoGuruData();
+  const activeDB = buildActiveDb(ipoGuruData);
+
+  const symbols = activeDB.filter((i) => i.yahooSymbol).map((i) => i.yahooSymbol as string);
   const prices = await batchFetchPrices(symbols);
 
-  const enriched = IPO_DB.map((ipo) => {
+  const enriched = activeDB.map((ipo) => {
     const livePrice = ipo.yahooSymbol ? (prices.get(ipo.yahooSymbol) ?? null) : null;
     const sub = liveSubscriptionTimes(ipo);
     const gmpData = liveGmp(ipo, livePrice);

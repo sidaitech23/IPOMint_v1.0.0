@@ -1,26 +1,26 @@
-// IPO Mint — Brand Theme
-// Dark navy (#0B1A2E) + Forest green (#16A34A / #22C55E) + Gold (#D4AF37)
+// IPO Mint — Brand Theme (Light Mode)
+// White/light background + Forest green (#16A34A) primary + Gold (#D4AF37) accent
 // Derived from official IPO Mint logo
 
 const colors = {
   light: {
-    text: "#F0F6FF",
-    tint: "#22C55E",
+    text: "#0B1A2E",
+    tint: "#16A34A",
 
-    background: "#0B1A2E",
-    foreground: "#F0F6FF",
+    background: "#F4FAF6",
+    foreground: "#0B1A2E",
 
-    card: "#112236",
-    cardForeground: "#F0F6FF",
+    card: "#FFFFFF",
+    cardForeground: "#0B1A2E",
 
-    primary: "#22C55E",
-    primaryForeground: "#0B1A2E",
+    primary: "#16A34A",
+    primaryForeground: "#FFFFFF",
 
-    secondary: "#1A3352",
-    secondaryForeground: "#22C55E",
+    secondary: "#DCFCE7",
+    secondaryForeground: "#14532D",
 
-    muted: "#1A3352",
-    mutedForeground: "#7E9EC0",
+    muted: "#EFF6F2",
+    mutedForeground: "#6B7280",
 
     accent: "#D4AF37",
     accentForeground: "#0B1A2E",
@@ -28,21 +28,21 @@ const colors = {
     destructive: "#EF4444",
     destructiveForeground: "#FFFFFF",
 
-    border: "#1E3A5C",
-    input: "#1E3A5C",
+    border: "#D1EAD9",
+    input: "#D1EAD9",
 
-    success: "#22C55E",
-    successLight: "#0D2E1A",
-    warning: "#D4AF37",
-    warningLight: "#2A1E04",
-    liveRed: "#EF4444",
-    liveRedLight: "#2E0A0A",
+    success: "#16A34A",
+    successLight: "#DCFCE7",
+    warning: "#B45309",
+    warningLight: "#FEF3C7",
+    liveRed: "#DC2626",
+    liveRedLight: "#FEE2E2",
 
     gradientStart: "#0B1A2E",
-    gradientEnd: "#22C55E",
+    gradientEnd: "#16A34A",
 
-    tabBar: "#0B1A2E",
-    headerBg: "#0B1A2E",
+    tabBar: "#FFFFFF",
+    headerBg: "#FFFFFF",
   },
   radius: 14,
 };

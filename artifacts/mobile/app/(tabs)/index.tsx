@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -13,11 +14,15 @@ import {
   Text,
   View,
 } from "react-native";
+
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 import { IPOCard } from "@/components/IPOCard";
+
 import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
+
+const mLogoImage = require("@/assets/images/m-logo.png");
 
 type CategoryTab = IpoCategory | "watchlist" | "all";
 type StatusFilter = IpoStatus | "all";
@@ -93,9 +98,8 @@ export default function DashboardScreen() {
       >
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
-            <View style={[styles.logoBox, { backgroundColor: colors.primary }]}>
-              <Text style={styles.logoBoxText}>M</Text>
-              <View style={[styles.redDot, { backgroundColor: colors.accent }]} />
+            <View style={[styles.logoBox, { backgroundColor: colors.secondary }]}>
+              <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
             </View>
             <View>
               <View style={styles.brandNameRow}>
@@ -276,6 +280,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  logoImg: { width: 34, height: 34 },
   logoBoxText: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
   redDot: {
     position: "absolute",

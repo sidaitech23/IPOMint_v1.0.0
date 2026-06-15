@@ -6,18 +6,22 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/icon.png",
+      "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#3B4CF8"
+      "backgroundColor": "#0B1A2E"
     },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.ipomint.mobile"
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#0B1A2E"
+      },
       "package": "com.ipomint.mobile"
     },
     "web": {

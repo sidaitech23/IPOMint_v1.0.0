@@ -271,13 +271,13 @@ const styles = StyleSheet.create({
     padding: 16,
     ...Platform.select({
       ios: {
-        shadowColor: "#1A1A2E",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
+        shadowColor: "#000000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.35,
         shadowRadius: 12,
       },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 2px 12px rgba(26,26,46,0.06)" },
+      android: { elevation: 6 },
+      web: { boxShadow: "0 4px 16px rgba(0,0,0,0.40)" },
     }),
   },
   header: {

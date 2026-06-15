@@ -19,10 +19,11 @@ import { useWatchlist } from "@/context/WatchlistContext";
 import { IPOCard } from "@/components/IPOCard";
 import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
 
-type CategoryTab = IpoCategory | "watchlist";
+type CategoryTab = IpoCategory | "watchlist" | "all";
 type StatusFilter = IpoStatus | "all";
 
 const CATEGORY_TABS: { key: CategoryTab; label: string }[] = [
+  { key: "all", label: "All" },
   { key: "mainboard", label: "Mainboard" },
   { key: "sme", label: "SME" },
   { key: "watchlist", label: "My Watchlist" },
@@ -38,7 +39,7 @@ export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { watchlist } = useWatchlist();
-  const [categoryTab, setCategoryTab] = useState<CategoryTab>("mainboard");
+  const [categoryTab, setCategoryTab] = useState<CategoryTab>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("live");
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -59,7 +60,7 @@ export default function DashboardScreen() {
 
   const filteredIPOs = allIpos.filter((ipo) => {
     if (categoryTab === "watchlist") return watchlist.includes(ipo.id);
-    if (ipo.category !== categoryTab) return false;
+    if (categoryTab !== "all" && ipo.category !== categoryTab) return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
     return true;
   });

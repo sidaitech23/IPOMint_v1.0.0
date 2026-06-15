@@ -52,6 +52,62 @@ interface BuybackRecord {
   industry: string;
 }
 
+// ─── Date Helpers & Dynamic Status Computation ────────────────────────────────
+//
+// Status is NEVER hardcoded — always computed from openDate/closeDate vs today.
+// This means IPOs automatically promote: upcoming → live → closed as dates pass.
+
+const MONTH_MAP: Record<string, number> = {
+  jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11,
+  january:0, february:1, march:2, april:3, june:5, july:6, august:7,
+  september:8, october:9, november:10, december:11,
+};
+
+function parseDateStr(s: string): Date | null {
+  if (!s || s === "TBA" || s === "—") return null;
+  // "Jun 11, 2026" or "Jun 11 2026"
+  const m1 = s.match(/^(\w+)\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (m1) {
+    const mon = MONTH_MAP[m1[1].toLowerCase()];
+    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
+  }
+  // "11 Jun 2026" or "11 June, 2026"
+  const m2 = s.match(/^(\d{1,2})\s+(\w+),?\s+(\d{4})$/);
+  if (m2) {
+    const mon = MONTH_MAP[m2[2].toLowerCase()];
+    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function computeStatus(openDate: string, closeDate: string): "live" | "upcoming" | "closed" {
+  const open = parseDateStr(openDate);
+  const close = parseDateStr(closeDate);
+  if (!open || !close) return "closed";
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const closeEnd = new Date(close.getFullYear(), close.getMonth(), close.getDate(), 23, 59, 59);
+  if (today < open) return "upcoming";
+  if (now <= closeEnd) return "live";
+  return "closed";
+}
+
+// Apply date-driven status + populate openDateObj/closeDateObj for all records
+function refreshStatuses(db: IPORecord[]): IPORecord[] {
+  return db.map((ipo) => {
+    const status = computeStatus(ipo.openDate, ipo.closeDate);
+    const openDateObj = parseDateStr(ipo.openDate);
+    const closeDateObj = parseDateStr(ipo.closeDate);
+    return {
+      ...ipo,
+      status,
+      openDateObj: status === "live" ? openDateObj : null,
+      closeDateObj: status === "live" ? closeDateObj : null,
+    };
+  });
+}
+
 // ─── Master IPO Database (Real Companies, Verified Data) ──────────────────────
 //
 // Sources: Economic Times live blogs, Yahoo Finance, BSE/NSE public filings
@@ -872,15 +928,25 @@ async function fetchIpoGuruData(): Promise<IPORecord[] | null> {
   }
 }
 
-// Merge ipoguru live data with our curated historical listings
-function buildActiveDb(ipoGuruData: IPORecord[] | null): IPORecord[] {
-  if (!ipoGuruData || ipoGuruData.length === 0) return IPO_DB;
+// Merge all data sources — statuses always recomputed from real dates
+function buildActiveDb(ipoGuruData: IPORecord[] | null, alertIPOs: IPORecord[]): IPORecord[] {
+  // Refresh status on every curated record from its dates
+  const refreshed = refreshStatuses(IPO_DB);
 
-  // Historical listed IPOs from our DB that have Yahoo symbols (for live prices)
-  const historicalListed = IPO_DB.filter(
+  // De-duplicate ipoalert IPOs against curated DB by name prefix
+  const curatedNames = new Set(refreshed.map((d) => d.name.toLowerCase().slice(0, 8)));
+  const freshAlertIPOs = alertIPOs.filter(
+    (a) => !curatedNames.has(a.name.toLowerCase().slice(0, 8))
+  );
+
+  if (!ipoGuruData || ipoGuruData.length === 0) {
+    return [...refreshed, ...freshAlertIPOs];
+  }
+
+  // Historical listed IPOs from our DB with Yahoo symbols (for live prices)
+  const historicalListed = refreshed.filter(
     (d) => d.status === "closed" && d.yahooSymbol
   ).filter(
-    // Skip any that also appear in ipoguru data (by rough name match)
     (d) => !ipoGuruData.some(
       (g) =>
         g.name.toLowerCase().includes(d.name.toLowerCase().slice(0, 8)) ||
@@ -888,7 +954,7 @@ function buildActiveDb(ipoGuruData: IPORecord[] | null): IPORecord[] {
     )
   );
 
-  return [...ipoGuruData, ...historicalListed];
+  return [...ipoGuruData, ...historicalListed, ...freshAlertIPOs];
 }
 
 // ─── Yahoo Finance Live Price Fetcher ─────────────────────────────────────────
@@ -978,7 +1044,10 @@ function liveSubscriptionTimes(ipo: IPORecord): {
   qib: number;
   nii: number;
 } {
-  if (ipo.status !== "live" || !ipo.openDateObj || !ipo.closeDateObj) {
+  const status = computeStatus(ipo.openDate, ipo.closeDate);
+  const openDateObj = ipo.openDateObj ?? parseDateStr(ipo.openDate);
+  const closeDateObj = ipo.closeDateObj ?? parseDateStr(ipo.closeDate);
+  if (status !== "live" || !openDateObj || !closeDateObj) {
     return {
       total: ipo.baseSubscription,
       retail: ipo.baseRetail,
@@ -988,8 +1057,8 @@ function liveSubscriptionTimes(ipo: IPORecord): {
   }
 
   const now = Date.now();
-  const open = ipo.openDateObj.getTime();
-  const close = ipo.closeDateObj.getTime() + 18 * 3600 * 1000; // close at 5pm
+  const open = openDateObj.getTime();
+  const close = closeDateObj.getTime() + 18 * 3600 * 1000; // close at 5pm
   const totalWindow = close - open;
   const elapsed = Math.max(0, Math.min(now - open, totalWindow));
   const progress = elapsed / totalWindow;
@@ -1011,8 +1080,9 @@ function liveSubscriptionTimes(ipo: IPORecord): {
 }
 
 function liveGmp(ipo: IPORecord, livePrice: YFPrice | null): { gmp: number; gmpPercent: number } {
+  const status = computeStatus(ipo.openDate, ipo.closeDate);
   // For listed IPOs: compute actual gain/loss vs issue price using real market data
-  if (ipo.status === "closed" && livePrice) {
+  if (status === "closed" && livePrice) {
     const gmp = Math.round(livePrice.price - ipo.issuePrice);
     const gmpPercent = Math.round((gmp / ipo.issuePrice) * 1000) / 10;
     return { gmp, gmpPercent };
@@ -1283,6 +1353,146 @@ async function fetchIpoAlertNews(): Promise<NewsArticle[]> {
   }
 }
 
+// ─── IPOAlert.in IPO Data Extractor ──────────────────────────────────────────
+//
+// Uses the same IPOALERT_API_KEY (WP REST API) to fetch IPO detail posts and
+// parse structured fields: company name, price band, dates, GMP, lot size.
+// Posts are in Hindi/mixed. Status is always computed from extracted dates.
+
+let ipoAlertIPOCache: { data: IPORecord[]; fetchedAt: number } | null = null;
+const IPOALERT_IPO_TTL = 30 * 60 * 1000; // 30 min
+
+function extractEnglishName(raw: string): string | null {
+  const title = cleanTitle(raw);
+  // "ShadowFax Technologies IPO 2026: ..."
+  const m1 = title.match(/^([A-Za-z0-9][A-Za-z0-9\s\(\)&\-\.,']+?)\s+IPO\b/i);
+  if (m1 && m1[1].trim().length >= 3) return m1[1].trim();
+  // English words before colon (for mixed titles)
+  const beforeColon = title.split(":")[0];
+  const english = beforeColon.replace(/[^\u0000-\u007F]+/g, " ").replace(/\s+/g, " ").trim();
+  if (english.length >= 5 && /[A-Za-z]{3}/.test(english)) return english;
+  return null;
+}
+
+function extractPriceBandFromText(text: string): { priceRange: string; issuePrice: number } | null {
+  // ₹118 से ₹124 | ₹118 to ₹124 | ₹118–₹124
+  const m = text.match(/₹\s*([\d,]+)\s*(?:से|to|[-–])\s*₹\s*([\d,]+)/);
+  if (!m) return null;
+  const lo = parseInt(m[1].replace(/,/g, ""));
+  const hi = parseInt(m[2].replace(/,/g, ""));
+  if (isNaN(lo) || isNaN(hi) || hi <= lo || hi > 150000) return null;
+  return { priceRange: `₹${lo} – ₹${hi}`, issuePrice: hi };
+}
+
+function extractDatesFromText(text: string): string[] {
+  const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+  const found: Date[] = [];
+  for (const m of text.matchAll(new RegExp(`(\\d{1,2})\\s+(${MONTHS}),?\\s+(20\\d{2})`, "gi"))) {
+    const d = parseDateStr(`${m[2]} ${m[1]}, ${m[3]}`);
+    if (d) found.push(d);
+  }
+  for (const m of text.matchAll(new RegExp(`(${MONTHS})\\s+(\\d{1,2}),?\\s+(20\\d{2})`, "gi"))) {
+    const d = parseDateStr(`${m[1]} ${m[2]}, ${m[3]}`);
+    if (d) found.push(d);
+  }
+  const unique = [...new Set(found.map((d) => d.getTime()))].sort().map((t) => new Date(t));
+  return unique.map((d) =>
+    d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+  );
+}
+
+async function fetchIpoAlertIPOs(): Promise<IPORecord[]> {
+  if (!IPOALERT_KEY) return [];
+  if (ipoAlertIPOCache && Date.now() - ipoAlertIPOCache.fetchedAt < IPOALERT_IPO_TTL) {
+    return ipoAlertIPOCache.data;
+  }
+
+  try {
+    // Fetch IPO detail posts (categories 10=ipo, 23=sme-ipo) — use per_page=30 for coverage
+    const url = `${IPOALERT_BASE}/posts?categories=10,23&per_page=30&orderby=date&order=desc&_fields=id,date,title,content,link`;
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${IPOALERT_KEY}`,
+        Accept: "application/json",
+        "User-Agent": "IPOMint/1.0",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) return [];
+
+    const posts = (await res.json()) as WPPost[];
+    const records: IPORecord[] = [];
+
+    for (const post of posts) {
+      const company = extractEnglishName(post.title?.rendered ?? "");
+      if (!company || company.length < 3) continue;
+
+      const html = post.content?.rendered ?? "";
+      const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+      const priceBand = extractPriceBandFromText(text);
+      if (!priceBand) continue; // only include posts with actual price data
+
+      const dates = extractDatesFromText(text);
+      const postDate = new Date(post.date);
+      const fallback = postDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+      const openDate = dates[0] ?? fallback;
+      const closeDate = dates[1] ?? openDate;
+      const listingDate = dates[2] ?? "TBA";
+
+      const status = computeStatus(openDate, closeDate);
+
+      // Extract lot size, issue size, GMP
+      const lotM = text.match(/(?:lot size|लॉट साइज)[^\d]*(\d+)/i);
+      const lotSize = lotM ? parseInt(lotM[1]) : 100;
+      const issM = text.match(/(?:issue size|इश्यू साइज)[^₹]*(₹[\d,]+\s*(?:करोड़|Cr|crore)?)/i);
+      const issueSize = issM ? issM[1].replace("करोड़", "Cr").trim() : "TBA";
+      const gmpM = text.match(/GMP[^\d₹+-]*([+-]?₹?\s*[\d,]+)/i);
+      const rawGmp = gmpM ? parseInt(gmpM[1].replace(/[₹,\s]/g, "")) : 0;
+      const gmp = isNaN(rawGmp) ? 0 : rawGmp;
+      const gmpPercent = gmp && priceBand.issuePrice ? Math.round((gmp / priceBand.issuePrice) * 1000) / 10 : 0;
+
+      const idx = records.length;
+      records.push({
+        id: `ipoalert-${post.id}`,
+        name: company,
+        ticker: company.split(" ")[0].toUpperCase().slice(0, 8),
+        yahooSymbol: null,
+        logoColor: LOGO_COLORS[idx % LOGO_COLORS.length],
+        logoInitial: company.charAt(0).toUpperCase(),
+        priceRange: priceBand.priceRange,
+        issuePrice: priceBand.issuePrice,
+        lotSize: lotSize > 0 && lotSize < 100000 ? lotSize : 100,
+        issueSize,
+        openDate,
+        closeDate,
+        listingDate,
+        status,
+        category: (post.title?.rendered ?? "").toLowerCase().includes("sme") ? "sme" : "mainboard",
+        baseSubscription: 0,
+        baseRetail: 0,
+        baseQIB: 0,
+        baseNII: 0,
+        baseGmp: gmp,
+        baseGmpPercent: gmpPercent,
+        industry: "—",
+        rating: 3,
+        openDateObj: status === "live" ? parseDateStr(openDate) : null,
+        closeDateObj: status === "live" ? parseDateStr(closeDate) : null,
+      });
+    }
+
+    ipoAlertIPOCache = { data: records, fetchedAt: Date.now() };
+    logger.info({ count: records.length }, "IPOAlert.in IPOs parsed from WP posts");
+    return records;
+  } catch (err) {
+    logger.warn({ err }, "IPOAlert.in IPO extraction failed");
+    return [];
+  }
+}
+
 async function fetchYahooIPONews(): Promise<NewsArticle[]> {
   const articles: NewsArticle[] = [];
   const queries = [
@@ -1460,9 +1670,12 @@ async function fetchAllNews(): Promise<NewsArticle[]> {
 router.get("/ipos", async (req, res) => {
   const { status, category } = req.query as Record<string, string>;
 
-  // Fetch from IPOGuru.in if key configured; fallback to curated DB
-  const ipoGuruData = await fetchIpoGuruData();
-  const activeDB = buildActiveDb(ipoGuruData);
+  // Fetch all sources in parallel: IPOGuru (if key set) + ipoalert.in WP posts
+  const [ipoGuruData, alertIPOs] = await Promise.all([
+    fetchIpoGuruData(),
+    fetchIpoAlertIPOs(),
+  ]);
+  const activeDB = buildActiveDb(ipoGuruData, alertIPOs);
 
   const symbols = activeDB.filter((i) => i.yahooSymbol).map((i) => i.yahooSymbol as string);
   const prices = await batchFetchPrices(symbols);
@@ -1508,8 +1721,11 @@ router.get("/ipos", async (req, res) => {
 
 router.get("/ipos/:id", async (req, res) => {
   const { id } = req.params;
-  const ipo = IPO_DB.find((i) => i.id === id);
-  if (!ipo) return res.status(404).json({ error: "IPO not found" });
+  const raw = IPO_DB.find((i) => i.id === id);
+  if (!raw) return res.status(404).json({ error: "IPO not found" });
+
+  // Always recompute status from dates
+  const [ipo] = refreshStatuses([raw]);
 
   const livePrice = ipo.yahooSymbol ? await fetchYahooPrice(ipo.yahooSymbol) : null;
   const sub = liveSubscriptionTimes(ipo);

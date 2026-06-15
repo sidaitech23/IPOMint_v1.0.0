@@ -95,10 +95,13 @@ export default function DashboardScreen() {
           <View style={styles.brandRow}>
             <View style={[styles.logoBox, { backgroundColor: colors.primary }]}>
               <Text style={styles.logoBoxText}>M</Text>
-              <View style={[styles.redDot, { backgroundColor: colors.liveRed }]} />
+              <View style={[styles.redDot, { backgroundColor: colors.accent }]} />
             </View>
             <View>
-              <Text style={[styles.brandName, { color: colors.foreground }]}>IPO Mint</Text>
+              <View style={styles.brandNameRow}>
+                <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
+                <Text style={[styles.brandName, { color: colors.primary }]}>Mint</Text>
+              </View>
               <View style={styles.liveIndicator}>
                 <View style={[styles.liveDotSmall, { backgroundColor: isLoading ? colors.warning : colors.success }]} />
                 <Text style={[styles.liveCount, { color: colors.mutedForeground }]}>
@@ -284,6 +287,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#fff",
   },
+  brandNameRow: { flexDirection: "row", alignItems: "baseline" },
   brandName: { fontSize: 18, fontFamily: "Inter_700Bold" },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },

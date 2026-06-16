@@ -184,15 +184,6 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
           ))}
         </View>
 
-        {buyback.status === "open" && (
-          <Pressable
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
-            style={[styles.applyBtn, { backgroundColor: colors.primary }]}
-          >
-            <Text style={[styles.applyBtnText, { color: colors.primaryForeground }]}>Apply Now</Text>
-            <Feather name="arrow-right" size={15} color={colors.primaryForeground} />
-          </Pressable>
-        )}
       </Pressable>
     </Animated.View>
   );

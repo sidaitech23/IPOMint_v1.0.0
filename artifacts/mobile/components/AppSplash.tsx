@@ -122,17 +122,17 @@ const styles = StyleSheet.create({
   },
   // Dark navy — exactly matching brand sheet "IPO"
   brandIpo: {
-    fontSize: 44,
-    fontWeight: "800",
+    fontSize: 48,
+    fontFamily: "Inter_800ExtraBold",
     color: "#0B1A2E",
-    letterSpacing: -0.5,
+    letterSpacing: -1,
   },
   // Bright green — exactly matching brand sheet "Mint"
   brandMint: {
-    fontSize: 44,
-    fontWeight: "800",
+    fontSize: 48,
+    fontFamily: "Inter_800ExtraBold",
     color: "#16A34A",
-    letterSpacing: -0.5,
+    letterSpacing: -1,
   },
   divider: {
     width: width * 0.45,

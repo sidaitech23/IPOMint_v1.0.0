@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   },
   logoImg: { width: 44, height: 44 },
   brandNameRow: { flexDirection: "row", alignItems: "baseline" },
-  brandName: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  brandName: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },
   liveText: { fontSize: 11, fontFamily: "Inter_400Regular" },

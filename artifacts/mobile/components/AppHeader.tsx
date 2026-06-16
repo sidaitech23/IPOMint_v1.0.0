@@ -54,7 +54,7 @@ export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderP
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push("/(tabs)/watchlist");
+              router.push("/watchlist-page");
             }}
             style={[styles.iconBtn, { backgroundColor: colors.muted }]}
           >

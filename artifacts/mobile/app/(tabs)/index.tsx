@@ -217,7 +217,7 @@ export default function DashboardScreen() {
 
             {/* Watchlist shortcut */}
             <Pressable
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/watchlist"); }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/watchlist-page"); }}
               style={[styles.iconBtn, { backgroundColor: colors.muted }]}
             >
               <Feather name="bookmark" size={19} color={colors.foreground} />

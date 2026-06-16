@@ -47,8 +47,8 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { watchlist } = useWatchlist();
 
-  const [categoryTab, setCategoryTab] = useState<CategoryTab>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("live");
+  const [categoryTab, setCategoryTab] = useState<CategoryTab>("mainboard");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("upcoming");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchVisible, setSearchVisible] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -71,6 +71,11 @@ export default function DashboardScreen() {
 
   const liveIpos = allIpos.filter((i) => i.status === "live");
   const liveCount = liveIpos.length;
+
+  // Reset "cleared" state when new live IPOs appear
+  useEffect(() => {
+    if (liveCount > 0) setNotifCleared(false);
+  }, [liveCount]);
 
   const onRefresh = useCallback(() => { refetch(); }, [refetch]);
 
@@ -121,7 +126,6 @@ export default function DashboardScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (opening) {
       closeSearch();
-      setNotifCleared(false);
       setNotifOpen(true);
       Animated.spring(notifAnim, {
         toValue: 1,
@@ -241,7 +245,7 @@ export default function DashboardScreen() {
                 size={19}
                 color={notifOpen ? "#FFF" : colors.foreground}
               />
-              {liveCount > 0 && (
+              {liveCount > 0 && !notifCleared && (
                 <View style={[styles.notifBadge, { backgroundColor: colors.liveRed }]}>
                   <Text style={styles.notifBadgeText}>{liveCount}</Text>
                 </View>
@@ -393,14 +397,20 @@ export default function DashboardScreen() {
               <Text style={[styles.notifTitle, { color: colors.foreground }]}>
                 Live IPO Alerts
               </Text>
-              {liveCount > 0 && !notifCleared && (
-                <View style={[styles.notifCountChip, { backgroundColor: colors.successLight }]}>
-                  <LivePulse color={colors.success} size={5} />
-                  <Text style={[styles.notifCountText, { color: colors.success }]}>
-                    {liveCount} live
-                  </Text>
-                </View>
-              )}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                {liveCount > 0 && !notifCleared && (
+                  <View style={[styles.notifCountChip, { backgroundColor: colors.successLight }]}>
+                    <LivePulse color={colors.success} size={5} />
+                    <Text style={[styles.notifCountText, { color: colors.success }]}>
+                      {liveCount} live
+                    </Text>
+                  </View>
+                )}
+                <Pressable onPress={toggleNotif} hitSlop={10}
+                  style={[styles.notifCloseBtn, { backgroundColor: colors.muted }]}>
+                  <Feather name="x" size={14} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
             </View>
 
             {/* Items */}
@@ -597,6 +607,13 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#FFF",
   },
+  notifCloseBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   // ── Search bar ───────────────────────────────────────────────────────────────
   searchBarWrap: {
@@ -618,8 +635,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_400Regular",
     padding: 0,
-    ...(Platform.OS === "web" ? { outlineWidth: 0 } as any : {}),
-  },
+    outlineWidth: 0,
+    outlineStyle: "none",
+  } as any,
 
   // ── Category tabs ────────────────────────────────────────────────────────────
   categoryScroll: { paddingHorizontal: 16, gap: 8 },

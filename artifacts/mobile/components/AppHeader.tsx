@@ -47,10 +47,10 @@ export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderP
           </View>
         </View>
 
-        {/* Action icons */}
+        {/* Action icons: [rightSlot] → bookmark → bell */}
         <View style={styles.actions}>
           {rightSlot}
-          {/* SME shortcut */}
+          {/* Watchlist */}
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -58,7 +58,7 @@ export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderP
             }}
             style={[styles.iconBtn, { backgroundColor: colors.muted }]}
           >
-            <Feather name="bar-chart-2" size={19} color={colors.foreground} />
+            <Feather name="bookmark" size={19} color={colors.foreground} />
           </Pressable>
           {/* Bell → News */}
           <Pressable

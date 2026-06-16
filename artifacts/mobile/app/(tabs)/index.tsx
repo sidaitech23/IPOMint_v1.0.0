@@ -215,12 +215,12 @@ export default function DashboardScreen() {
               />
             </Pressable>
 
-            {/* SME shortcut */}
+            {/* Watchlist shortcut */}
             <Pressable
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/watchlist"); }}
               style={[styles.iconBtn, { backgroundColor: colors.muted }]}
             >
-              <Feather name="bar-chart-2" size={19} color={colors.foreground} />
+              <Feather name="bookmark" size={19} color={colors.foreground} />
             </Pressable>
 
             {/* Bell */}

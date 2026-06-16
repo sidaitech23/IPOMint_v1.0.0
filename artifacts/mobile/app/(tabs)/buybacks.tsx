@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
+import { AppHeader } from "@/components/AppHeader";
 
 type BuybackFilter = BuybackStatus | "all";
 
@@ -29,8 +30,6 @@ export default function BuybacksScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<BuybackFilter>("all");
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
 
   const filtered: Buyback[] =
@@ -38,26 +37,16 @@ export default function BuybacksScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, paddingTop: topPad + 12 }]}>
-        <View style={styles.titleRow}>
-          <View>
-            <Text style={[styles.title, { color: colors.foreground }]}>Buybacks</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              Share buyback offers & premiums
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => refetch()}
-            style={[styles.refreshBtn, { backgroundColor: colors.muted }]}
-          >
-            <Feather
-              name="refresh-cw"
-              size={16}
-              color={isRefetching ? colors.primary : colors.mutedForeground}
-            />
+      <AppHeader
+        screenTitle="Buybacks"
+        screenSubtitle="Share buyback offers & premiums"
+        rightSlot={
+          <Pressable onPress={() => refetch()} style={[styles.refreshBtn, { backgroundColor: colors.muted }]}>
+            <Feather name="refresh-cw" size={16} color={isRefetching ? colors.primary : colors.mutedForeground} />
           </Pressable>
-        </View>
-
+        }
+      />
+      <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
             <Pressable
@@ -237,23 +226,10 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    paddingBottom: 12,
-    ...Platform.select({
-      ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 2px 8px rgba(26,26,46,0.06)" },
-    }),
+  filterHeader: {
+    borderBottomWidth: 1,
+    paddingVertical: 10,
   },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    marginBottom: 14,
-  },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2 },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
   refreshBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8 },
   filterBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },

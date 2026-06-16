@@ -24,8 +24,8 @@ function NativeTabLayout() {
         <Label>Allotment</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="news">
-        <Icon sf={{ default: "bell", selected: "bell.fill" }} />
-        <Label>News & Alerts</Label>
+        <Icon sf={{ default: "newspaper", selected: "newspaper.fill" }} />
+        <Label>News</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="buybacks">
         <Icon sf={{ default: "arrow.2.circlepath", selected: "arrow.2.circlepath.circle.fill" }} />
@@ -111,12 +111,12 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="news"
         options={{
-          title: "News & Alerts",
+          title: "News",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="bell" tintColor={color} size={22} />
+              <SymbolView name="newspaper" tintColor={color} size={22} />
             ) : (
-              <Feather name="bell" size={22} color={color} />
+              <Feather name="file-text" size={22} color={color} />
             ),
         }}
       />

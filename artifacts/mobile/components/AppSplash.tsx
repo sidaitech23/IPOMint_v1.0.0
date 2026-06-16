@@ -10,15 +10,14 @@ interface Props {
 }
 
 export function AppSplash({ onDone }: Props) {
-  const logoScale = useRef(new Animated.Value(0.4)).current;
+  const logoScale = useRef(new Animated.Value(0.5)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const textOpacity = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const dotScale = useRef(new Animated.Value(0.6)).current;
   const screenOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Phase 1 — logo springs in
+    // All elements animate in together
     Animated.parallel([
       Animated.spring(logoScale, {
         toValue: 1,
@@ -28,51 +27,42 @@ export function AppSplash({ onDone }: Props) {
       }),
       Animated.timing(logoOpacity, {
         toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+      }),
+      Animated.timing(textOpacity, {
+        toValue: 1,
         duration: 400,
+        delay: 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(taglineOpacity, {
+        toValue: 1,
+        duration: 450,
+        delay: 260,
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // Phase 2 — text + tagline fade in
-      Animated.parallel([
-        Animated.timing(textOpacity, {
-          toValue: 1,
-          duration: 350,
+      // Hold then fade out
+      setTimeout(() => {
+        Animated.timing(screenOpacity, {
+          toValue: 0,
+          duration: 480,
           useNativeDriver: true,
-        }),
-        Animated.timing(taglineOpacity, {
-          toValue: 1,
-          duration: 500,
-          delay: 150,
-          useNativeDriver: true,
-        }),
-        Animated.spring(dotScale, {
-          toValue: 1,
-          tension: 120,
-          friction: 7,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        // Phase 3 — hold for 900ms then fade out
-        setTimeout(() => {
-          Animated.timing(screenOpacity, {
-            toValue: 0,
-            duration: 500,
-            useNativeDriver: true,
-          }).start(onDone);
-        }, 900);
-      });
+        }).start(onDone);
+      }, 1100);
     });
   }, []);
 
   return (
     <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: screenOpacity, zIndex: 999 }]}>
       <LinearGradient
-        colors={["#0A1628", "#0D2137", "#0F2D3F"]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
+        colors={["#FFFFFF", "#F0F9F4", "#E8F5EE"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
         style={styles.container}
       >
-        {/* Logo */}
+        {/* M Logo */}
         <Animated.Image
           source={mLogoImage}
           style={[
@@ -85,11 +75,14 @@ export function AppSplash({ onDone }: Props) {
           resizeMode="contain"
         />
 
-        {/* Brand name */}
+        {/* Brand name — dark navy "IPO" + green "Mint" matching branding sheet */}
         <Animated.View style={[styles.brandRow, { opacity: textOpacity }]}>
           <Text style={styles.brandIpo}>IPO </Text>
           <Text style={styles.brandMint}>Mint</Text>
         </Animated.View>
+
+        {/* Divider line matching brand sheet */}
+        <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
 
         {/* Tagline */}
         <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
@@ -97,17 +90,12 @@ export function AppSplash({ onDone }: Props) {
         </Animated.Text>
 
         {/* Live indicator */}
-        <Animated.View
-          style={[
-            styles.liveRow,
-            { opacity: taglineOpacity, transform: [{ scale: dotScale }] },
-          ]}
-        >
+        <Animated.View style={[styles.liveRow, { opacity: taglineOpacity }]}>
           <View style={styles.liveDot} />
           <Text style={styles.liveLabel}>Live Data</Text>
         </Animated.View>
 
-        {/* Bottom wordmark */}
+        {/* Bottom copyright */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>IPO Mint © 2026</Text>
         </View>
@@ -123,33 +111,41 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logo: {
-    width: width * 0.38,
-    height: width * 0.38,
-    marginBottom: 28,
-    tintColor: undefined,
+    width: width * 0.36,
+    height: width * 0.36,
+    marginBottom: 24,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "baseline",
-    marginBottom: 10,
+    marginBottom: 8,
   },
+  // Dark navy — exactly matching brand sheet "IPO"
   brandIpo: {
-    fontSize: 42,
-    fontWeight: "700",
-    color: "#FFFFFF",
+    fontSize: 44,
+    fontWeight: "800",
+    color: "#0B1A2E",
     letterSpacing: -0.5,
   },
+  // Bright green — exactly matching brand sheet "Mint"
   brandMint: {
-    fontSize: 42,
-    fontWeight: "700",
-    color: "#22C55E",
+    fontSize: 44,
+    fontWeight: "800",
+    color: "#16A34A",
     letterSpacing: -0.5,
+  },
+  divider: {
+    width: width * 0.45,
+    height: 2,
+    backgroundColor: "#D4AF37",
+    borderRadius: 1,
+    marginBottom: 12,
   },
   tagline: {
-    fontSize: 13,
-    color: "rgba(255,255,255,0.55)",
-    letterSpacing: 0.4,
-    marginBottom: 20,
+    fontSize: 12.5,
+    color: "#6B7280",
+    letterSpacing: 0.5,
+    marginBottom: 16,
   },
   liveRow: {
     flexDirection: "row",
@@ -160,11 +156,11 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#22C55E",
+    backgroundColor: "#16A34A",
   },
   liveLabel: {
     fontSize: 11,
-    color: "#22C55E",
+    color: "#16A34A",
     fontWeight: "600",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -175,7 +171,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 11,
-    color: "rgba(255,255,255,0.2)",
+    color: "#CBD5E1",
     letterSpacing: 0.3,
   },
 });

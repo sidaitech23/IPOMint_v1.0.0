@@ -6,12 +6,14 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  Keyboard,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 
@@ -19,19 +21,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 import { IPOCard } from "@/components/IPOCard";
+import { LivePulse } from "@/components/LivePulse";
 
 import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
-type CategoryTab = IpoCategory | "watchlist" | "all";
+type CategoryTab = IpoCategory | "watchlist" | null;
 type StatusFilter = IpoStatus | "all";
 
-const CATEGORY_TABS: { key: CategoryTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "mainboard", label: "Mainboard" },
-  { key: "sme", label: "SME" },
-  { key: "watchlist", label: "My Watchlist" },
+const CATEGORY_TABS: { key: Exclude<CategoryTab, null>; label: string; icon: string }[] = [
+  { key: "mainboard", label: "Mainboard", icon: "trending-up" },
+  { key: "sme", label: "SME", icon: "bar-chart-2" },
+  { key: "watchlist", label: "Watchlist", icon: "bookmark" },
 ];
 
 const STATUS_FILTERS: { key: StatusFilter; label: string; icon: string }[] = [
@@ -44,9 +46,19 @@ export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { watchlist } = useWatchlist();
-  const [categoryTab, setCategoryTab] = useState<CategoryTab>("all");
+
+  const [categoryTab, setCategoryTab] = useState<CategoryTab>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("live");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchVisible, setSearchVisible] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
   const scrollY = useRef(new Animated.Value(0)).current;
+  const searchAnim = useRef(new Animated.Value(0)).current;
+  const notifAnim = useRef(new Animated.Value(0)).current;
+  const searchInputRef = useRef<TextInput>(null);
+  const searchOpenRef = useRef(false);
+  const notifOpenRef = useRef(false);
 
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
@@ -55,37 +67,114 @@ export default function DashboardScreen() {
     return () => clearInterval(interval);
   }, [refetch]);
 
+  const liveIpos = allIpos.filter((i) => i.status === "live");
+  const liveCount = liveIpos.length;
+
+  const onRefresh = useCallback(() => { refetch(); }, [refetch]);
+
+  // ─── Search toggle ────────────────────────────────────────────────────────
+  const closeNotif = useCallback(() => {
+    if (!notifOpenRef.current) return;
+    notifOpenRef.current = false;
+    Animated.timing(notifAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() =>
+      setNotifOpen(false)
+    );
+  }, [notifAnim]);
+
+  const closeSearch = useCallback(() => {
+    if (!searchOpenRef.current) return;
+    searchOpenRef.current = false;
+    Keyboard.dismiss();
+    Animated.timing(searchAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() => {
+      setSearchVisible(false);
+      setSearchQuery("");
+    });
+  }, [searchAnim]);
+
+  const toggleSearch = useCallback(() => {
+    const opening = !searchOpenRef.current;
+    searchOpenRef.current = opening;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (opening) {
+      closeNotif();
+      setSearchVisible(true);
+      Animated.spring(searchAnim, {
+        toValue: 1,
+        useNativeDriver: false,
+        tension: 120,
+        friction: 10,
+      }).start(() => setTimeout(() => searchInputRef.current?.focus(), 50));
+    } else {
+      Keyboard.dismiss();
+      Animated.timing(searchAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() => {
+        setSearchVisible(false);
+        setSearchQuery("");
+      });
+    }
+  }, [searchAnim, closeNotif]);
+
+  const toggleNotif = useCallback(() => {
+    const opening = !notifOpenRef.current;
+    notifOpenRef.current = opening;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (opening) {
+      closeSearch();
+      setNotifOpen(true);
+      Animated.spring(notifAnim, {
+        toValue: 1,
+        useNativeDriver: false,
+        tension: 120,
+        friction: 10,
+      }).start();
+    } else {
+      Animated.timing(notifAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() =>
+        setNotifOpen(false)
+      );
+    }
+  }, [notifAnim, closeSearch]);
+
+  // ─── Animated derived values ───────────────────────────────────────────────
   const headerShadowOpacity = scrollY.interpolate({
     inputRange: [0, 30],
     outputRange: [0, 0.08],
     extrapolate: "clamp",
   });
+  const searchBarHeight = searchAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 54] });
+  const searchBarOpacity = searchAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] });
+  const notifPanelHeight = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] });
+  const notifPanelOpacity = notifAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] });
 
-  const onRefresh = useCallback(() => { refetch(); }, [refetch]);
-
+  // ─── Filtering ─────────────────────────────────────────────────────────────
   const filteredIPOs = allIpos.filter((ipo) => {
     if (categoryTab === "watchlist") return watchlist.includes(ipo.id);
-    if (categoryTab !== "all" && ipo.category !== categoryTab) return false;
+    if (categoryTab !== null && ipo.category !== categoryTab) return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        ipo.name.toLowerCase().includes(q) ||
+        (ipo.industry?.toLowerCase().includes(q) ?? false)
+      );
+    }
     return true;
   });
 
-  const liveCount = allIpos.filter((i) => i.status === "live").length;
-
-  const handleCategoryChange = (key: CategoryTab) => {
+  const handleCategoryChange = (key: Exclude<CategoryTab, null>) => {
     Haptics.selectionAsync();
-    setCategoryTab(key);
+    setCategoryTab((prev) => (prev === key ? null : key));
   };
 
   const handleStatusChange = (key: StatusFilter) => {
     Haptics.selectionAsync();
-    setStatusFilter(key);
+    setStatusFilter((prev) => (prev === key ? "all" : key));
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+
+      {/* ── Header ── */}
       <Animated.View
         style={[
           styles.header,
@@ -96,6 +185,7 @@ export default function DashboardScreen() {
           },
         ]}
       >
+        {/* Brand row */}
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
             <View style={[styles.logoBox, { backgroundColor: "#FFFFFF", borderColor: colors.border }]}>
@@ -108,23 +198,79 @@ export default function DashboardScreen() {
               </View>
               <View style={styles.liveIndicator}>
                 <View style={[styles.liveDotSmall, { backgroundColor: isLoading ? colors.warning : colors.success }]} />
-                <Text style={[styles.liveCount, { color: colors.mutedForeground }]}>
-                  {isLoading ? "Fetching live data..." : `${liveCount} IPOs live now`}
+                <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
+                  {isLoading ? "Fetching live data…" : `${liveCount} IPO${liveCount !== 1 ? "s" : ""} live now`}
                 </Text>
               </View>
             </View>
           </View>
+
           <View style={styles.headerActions}>
-            <Pressable style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
-              <Feather name="search" size={20} color={colors.foreground} />
+            {/* Search */}
+            <Pressable
+              onPress={toggleSearch}
+              style={[
+                styles.iconBtn,
+                {
+                  backgroundColor: searchVisible ? colors.primary : colors.muted,
+                },
+              ]}
+            >
+              <Feather
+                name={searchVisible ? "x" : "search"}
+                size={19}
+                color={searchVisible ? "#FFF" : colors.foreground}
+              />
             </Pressable>
-            <Pressable style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
-              <Feather name="bell" size={20} color={colors.foreground} />
-              <View style={[styles.notifDot, { backgroundColor: colors.liveRed }]} />
+
+            {/* Bell */}
+            <Pressable
+              onPress={toggleNotif}
+              style={[
+                styles.iconBtn,
+                { backgroundColor: notifOpen ? colors.primary : colors.muted },
+              ]}
+            >
+              <Feather
+                name="bell"
+                size={19}
+                color={notifOpen ? "#FFF" : colors.foreground}
+              />
+              {liveCount > 0 && (
+                <View style={[styles.notifBadge, { backgroundColor: colors.liveRed }]}>
+                  <Text style={styles.notifBadgeText}>{liveCount}</Text>
+                </View>
+              )}
             </Pressable>
           </View>
         </View>
 
+        {/* Animated search bar */}
+        <Animated.View
+          pointerEvents={searchVisible ? "auto" : "none"}
+          style={[styles.searchBarWrap, { height: searchBarHeight, opacity: searchBarOpacity }]}
+        >
+          <View style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <Feather name="search" size={15} color={colors.mutedForeground} />
+            <TextInput
+              ref={searchInputRef}
+              style={[styles.searchInput, { color: colors.foreground }]}
+              placeholder="Search by name or industry…"
+              placeholderTextColor={colors.mutedForeground}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+                <Feather name="x-circle" size={15} color={colors.mutedForeground} />
+              </Pressable>
+            )}
+          </View>
+        </Animated.View>
+
+        {/* Category tabs */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -141,12 +287,17 @@ export default function DashboardScreen() {
                   : { backgroundColor: colors.muted },
               ]}
             >
+              <Feather
+                name={tab.icon as any}
+                size={13}
+                color={categoryTab === tab.key ? "#FFF" : colors.mutedForeground}
+              />
               <Text
                 style={[
                   styles.categoryTabText,
-                  categoryTab === tab.key
-                    ? { color: colors.primaryForeground }
-                    : { color: colors.mutedForeground },
+                  {
+                    color: categoryTab === tab.key ? "#FFF" : colors.mutedForeground,
+                  },
                 ]}
               >
                 {tab.label}
@@ -157,11 +308,11 @@ export default function DashboardScreen() {
                     styles.countBadge,
                     {
                       backgroundColor:
-                        categoryTab === tab.key ? "rgba(255,255,255,0.3)" : colors.primary,
+                        categoryTab === tab.key ? "rgba(255,255,255,0.28)" : colors.primary,
                     },
                   ]}
                 >
-                  <Text style={[styles.countBadgeText, { color: colors.primaryForeground }]}>
+                  <Text style={[styles.countBadgeText, { color: "#FFF" }]}>
                     {watchlist.length}
                   </Text>
                 </View>
@@ -170,48 +321,119 @@ export default function DashboardScreen() {
           ))}
         </ScrollView>
 
+        {/* Status filter pills */}
         <View style={styles.filterRow}>
-          {STATUS_FILTERS.map((f) => (
-            <Pressable
-              key={f.key}
-              onPress={() => handleStatusChange(f.key)}
-              style={[
-                styles.filterPill,
-                statusFilter === f.key
-                  ? { backgroundColor: colors.successLight, borderColor: colors.success }
-                  : { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              {f.key === "live" && statusFilter === f.key ? (
-                <View style={[styles.liveDotSmall, { backgroundColor: colors.success }]} />
-              ) : (
-                <Feather
-                  name={f.icon as any}
-                  size={13}
-                  color={statusFilter === f.key ? colors.success : colors.mutedForeground}
-                />
-              )}
-              <Text
+          {STATUS_FILTERS.map((f) => {
+            const active = statusFilter === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => handleStatusChange(f.key)}
                 style={[
-                  styles.filterText,
-                  {
-                    color: statusFilter === f.key ? colors.success : colors.mutedForeground,
-                    fontFamily: statusFilter === f.key ? "Inter_600SemiBold" : "Inter_400Regular",
-                  },
+                  styles.filterPill,
+                  active
+                    ? { backgroundColor: colors.successLight, borderColor: colors.success }
+                    : { backgroundColor: colors.card, borderColor: colors.border },
                 ]}
               >
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
+                {f.key === "live" && active ? (
+                  <LivePulse color={colors.success} size={6} />
+                ) : (
+                  <Feather
+                    name={f.icon as any}
+                    size={13}
+                    color={active ? colors.success : colors.mutedForeground}
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.filterText,
+                    {
+                      color: active ? colors.success : colors.mutedForeground,
+                      fontFamily: active ? "Inter_600SemiBold" : "Inter_400Regular",
+                    },
+                  ]}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </Animated.View>
 
+      {/* ── Notification Panel — inline, pushes list down ── */}
+      <Animated.View
+        style={[
+          styles.notifPanel,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            height: notifPanelHeight,
+            opacity: notifPanelOpacity,
+          },
+        ]}
+      >
+            <View style={[styles.notifHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.notifTitle, { color: colors.foreground }]}>
+                Live IPO Alerts
+              </Text>
+              {liveCount > 0 && (
+                <View style={[styles.notifCountChip, { backgroundColor: colors.successLight }]}>
+                  <LivePulse color={colors.success} size={5} />
+                  <Text style={[styles.notifCountText, { color: colors.success }]}>
+                    {liveCount} live
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {liveCount === 0 ? (
+                <View style={styles.notifEmpty}>
+                  <Feather name="bell-off" size={22} color={colors.mutedForeground} />
+                  <Text style={[styles.notifEmptyText, { color: colors.mutedForeground }]}>
+                    No IPOs are live right now
+                  </Text>
+                </View>
+              ) : (
+                liveIpos.map((ipo, idx) => (
+                  <View
+                    key={ipo.id}
+                    style={[
+                      styles.notifItem,
+                      idx < liveIpos.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border },
+                    ]}
+                  >
+                    <View style={[styles.notifDotLive, { backgroundColor: colors.success }]} />
+                    <View style={styles.notifContent}>
+                      <Text style={[styles.notifName, { color: colors.foreground }]} numberOfLines={1}>
+                        {ipo.name}
+                      </Text>
+                      <Text style={[styles.notifMeta, { color: colors.mutedForeground }]}>
+                        {ipo.subscriptionTimes != null
+                          ? `${ipo.subscriptionTimes.toFixed(1)}x subscribed`
+                          : "Subscription open"}{" "}
+                        · Closes {ipo.closeDate}
+                      </Text>
+                    </View>
+                    <View style={[styles.notifLivePill, { backgroundColor: colors.successLight }]}>
+                      <Text style={[styles.notifLiveLabel, { color: colors.success }]}>LIVE</Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+      </Animated.View>
+
+      {/* ── IPO List ── */}
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
-          useNativeDriver: false,
-        })}
+        keyboardShouldPersistTaps="handled"
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
         scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
@@ -225,6 +447,18 @@ export default function DashboardScreen() {
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
       >
+        {searchQuery.trim() && (
+          <View style={[styles.searchResultsBar, { borderBottomColor: colors.border }]}>
+            <Feather name="search" size={13} color={colors.mutedForeground} />
+            <Text style={[styles.searchResultsText, { color: colors.mutedForeground }]}>
+              {filteredIPOs.length} result{filteredIPOs.length !== 1 ? "s" : ""} for{" "}
+              <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold" }}>
+                "{searchQuery}"
+              </Text>
+            </Text>
+          </View>
+        )}
+
         {isLoading ? (
           <View style={styles.loadingState}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -236,11 +470,17 @@ export default function DashboardScreen() {
           <View style={styles.emptyState}>
             <Feather name="inbox" size={40} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {categoryTab === "watchlist" ? "No watchlisted IPOs" : "No IPOs found"}
+              {categoryTab === "watchlist"
+                ? "No watchlisted IPOs"
+                : searchQuery.trim()
+                ? `No results for "${searchQuery}"`
+                : "No IPOs found"}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
               {categoryTab === "watchlist"
                 ? "Bookmark IPOs to track them here"
+                : searchQuery.trim()
+                ? "Try a different search term"
                 : "Try a different filter"}
             </Text>
           </View>
@@ -256,13 +496,15 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+
+  // ── Header ──────────────────────────────────────────────────────────────────
   header: {
     ...Platform.select({
       ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 4 }, shadowRadius: 12 },
       android: { elevation: 4 },
       web: { boxShadow: "0 4px 12px rgba(26,26,46,0.08)" },
     }),
-    zIndex: 10,
+    zIndex: 20,
     paddingBottom: 12,
   },
   headerTop: {
@@ -288,22 +530,11 @@ const styles = StyleSheet.create({
     }),
   },
   logoImg: { width: 44, height: 44 },
-  logoBoxText: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
-  redDot: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: "#fff",
-  },
   brandNameRow: { flexDirection: "row", alignItems: "baseline" },
   brandName: { fontSize: 18, fontFamily: "Inter_700Bold" },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },
-  liveCount: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  liveText: { fontSize: 11, fontFamily: "Inter_400Regular" },
   headerActions: { flexDirection: "row", gap: 8 },
   iconBtn: {
     width: 38,
@@ -312,24 +543,58 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  notifDot: {
+
+  // ── Notification badge ───────────────────────────────────────────────────────
+  notifBadge: {
     position: "absolute",
-    top: 8,
-    right: 8,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: "#fff",
+    top: 6,
+    right: 6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: "#FFF",
   },
+  notifBadgeText: {
+    fontSize: 9,
+    fontFamily: "Inter_700Bold",
+    color: "#FFF",
+  },
+
+  // ── Search bar ───────────────────────────────────────────────────────────────
+  searchBarWrap: {
+    overflow: "hidden",
+    paddingHorizontal: 16,
+    paddingBottom: 2,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === "web" ? 10 : 8,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    padding: 0,
+  },
+
+  // ── Category tabs ────────────────────────────────────────────────────────────
   categoryScroll: { paddingHorizontal: 16, gap: 8 },
   categoryTab: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
   },
   categoryTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   countBadge: {
@@ -341,6 +606,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   countBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold" },
+
+  // ── Status filter pills ──────────────────────────────────────────────────────
   filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8, marginTop: 10 },
   filterPill: {
     flexDirection: "row",
@@ -354,6 +621,69 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   filterText: { fontSize: 12 },
+
+  // ── Notification panel ───────────────────────────────────────────────────────
+  notifPanel: {
+    marginHorizontal: 12,
+    marginTop: 4,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.10, shadowRadius: 12 },
+      android: { elevation: 6 },
+      web: { boxShadow: "0 4px 16px rgba(0,0,0,0.10)" },
+    }),
+  },
+  notifHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  notifTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  notifCountChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 20,
+  },
+  notifCountText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  notifEmpty: { alignItems: "center", justifyContent: "center", paddingVertical: 24, gap: 8 },
+  notifEmptyText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  notifItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 10,
+  },
+  notifDotLive: { width: 8, height: 8, borderRadius: 4 },
+  notifContent: { flex: 1 },
+  notifName: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
+  notifMeta: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  notifLivePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  notifLiveLabel: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+
+  // ── IPO list ─────────────────────────────────────────────────────────────────
+  searchResultsBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    marginBottom: 4,
+  },
+  searchResultsText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   listContent: { paddingTop: 16 },
   loadingState: { alignItems: "center", paddingTop: 80, gap: 14 },
   loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },

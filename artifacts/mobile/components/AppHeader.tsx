@@ -10,7 +10,7 @@ import { useColors } from "@/hooks/useColors";
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 interface AppHeaderProps {
-  screenTitle: string;
+  screenTitle?: string;
   screenSubtitle?: string;
   rightSlot?: React.ReactNode;
 }
@@ -44,7 +44,7 @@ export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderP
               <Text style={[styles.wordmarkIPO, { color: colors.foreground }]}>IPO </Text>
               <GradientMintText fontSize={15} letterSpacing={-0.2} />
             </View>
-            <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text>
+            {screenTitle ? <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text> : null}
           </View>
         </View>
 

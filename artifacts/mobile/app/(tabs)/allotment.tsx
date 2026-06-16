@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOS } from "@/data/ipoData";
+import { AppHeader } from "@/components/AppHeader";
 
 interface AllotmentResult {
   ipoName: string;
@@ -63,8 +64,6 @@ export default function AllotmentScreen() {
   const shakeAnim = useRef(new Animated.Value(0)).current;
   const fadeResult = useRef(new Animated.Value(0)).current;
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const handleCheck = () => {
     if (!panInput || panInput.length < 5) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -94,17 +93,7 @@ export default function AllotmentScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.header,
-          { backgroundColor: colors.card, paddingTop: topPad + 12 },
-        ]}
-      >
-        <Text style={[styles.title, { color: colors.foreground }]}>Allotment Status</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Check your IPO allotment result
-        </Text>
-      </View>
+      <AppHeader screenTitle="Allotment" screenSubtitle="Check your IPO allotment result" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -340,17 +329,6 @@ export default function AllotmentScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    ...Platform.select({
-      ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 2px 8px rgba(26,26,46,0.06)" },
-    }),
-  },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2 },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
   content: { padding: 16, gap: 16 },
   card: {
     borderRadius: 16,

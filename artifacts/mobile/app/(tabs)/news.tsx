@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import type { NewsItem } from "@workspace/api-client-react";
+import { AppHeader } from "@/components/AppHeader";
 
 const CATEGORIES = ["All", "IPO Update", "GMP Alert", "Buyback", "Regulatory", "Analysis", "Market"];
 
@@ -23,8 +24,6 @@ export default function NewsScreen() {
   const insets = useSafeAreaInsets();
   const [selectedCat, setSelectedCat] = useState("All");
   const [alertsEnabled, setAlertsEnabled] = useState(true);
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const { data: news = [], isLoading, refetch } = useListNews();
 
   const filtered = selectedCat === "All" ? news : news.filter((n) => n.category === selectedCat);
@@ -32,40 +31,22 @@ export default function NewsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, paddingTop: topPad + 12 }]}>
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.title, { color: colors.foreground }]}>News & Alerts</Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-              {isLoading ? "Loading…" : `${alertCount} new alerts today`}
-            </Text>
-          </View>
+      <AppHeader
+        screenTitle="News"
+        screenSubtitle={isLoading ? "Loading…" : `${alertCount} new alerts today`}
+        rightSlot={
           <Pressable
-            onPress={() => {
-              setAlertsEnabled(!alertsEnabled);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }}
-            style={[
-              styles.alertToggle,
-              { backgroundColor: alertsEnabled ? colors.secondary : colors.muted },
-            ]}
+            onPress={() => { setAlertsEnabled(!alertsEnabled); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            style={[styles.alertToggle, { backgroundColor: alertsEnabled ? colors.secondary : colors.muted }]}
           >
-            <Feather
-              name={alertsEnabled ? "bell" : "bell-off"}
-              size={16}
-              color={alertsEnabled ? colors.primary : colors.mutedForeground}
-            />
-            <Text
-              style={[
-                styles.alertToggleText,
-                { color: alertsEnabled ? colors.primary : colors.mutedForeground },
-              ]}
-            >
-              Alerts {alertsEnabled ? "On" : "Off"}
+            <Feather name={alertsEnabled ? "bell" : "bell-off"} size={15} color={alertsEnabled ? colors.primary : colors.mutedForeground} />
+            <Text style={[styles.alertToggleText, { color: alertsEnabled ? colors.primary : colors.mutedForeground }]}>
+              {alertsEnabled ? "On" : "Off"}
             </Text>
           </Pressable>
-        </View>
-
+        }
+      />
+      <View style={[styles.catHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -178,23 +159,10 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    paddingBottom: 12,
-    ...Platform.select({
-      ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 2px 8px rgba(26,26,46,0.06)" },
-    }),
+  catHeader: {
+    borderBottomWidth: 1,
+    paddingVertical: 10,
   },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    marginBottom: 14,
-  },
-  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2 },
-  subtitle: { fontSize: 13, fontFamily: "Inter_400Regular" },
   alertToggle: {
     flexDirection: "row",
     alignItems: "center",

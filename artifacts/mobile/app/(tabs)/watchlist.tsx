@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
+import { AppHeader } from "@/components/AppHeader";
 
 const STATUS_FILTERS = [
   { key: "upcoming" as const, label: "Upcoming", icon: "calendar" },
@@ -38,7 +39,6 @@ export default function SMEScreen() {
   });
 
   const liveCount = allIpos.filter((i) => i.category === "sme" && i.status === "live").length;
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const toggleStatus = useCallback((key: StatusFilter) => {
     setStatus((prev) => (prev === key ? "all" : key));
@@ -46,30 +46,18 @@ export default function SMEScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View
-        style={[
-          styles.header,
-          { backgroundColor: colors.card, paddingTop: topPad + 14, borderBottomColor: colors.border },
-        ]}
-      >
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.title, { color: colors.foreground }]}>SME IPOs</Text>
-            <View style={styles.liveRow}>
-              <View style={[styles.liveDot, { backgroundColor: liveCount > 0 ? colors.success : colors.mutedForeground }]} />
-              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                {liveCount > 0 ? `${liveCount} live now` : "Small & Medium Enterprises"}
-              </Text>
-            </View>
-          </View>
+      <AppHeader
+        screenTitle="SME"
+        screenSubtitle={liveCount > 0 ? `${liveCount} live now` : "Small & Medium Enterprises"}
+        rightSlot={
           <View style={[styles.categoryChip, { backgroundColor: colors.successLight }]}>
             <Feather name="bar-chart-2" size={13} color={colors.success} />
             <Text style={[styles.categoryChipText, { color: colors.success }]}>SME</Text>
           </View>
-        </View>
-
-        {/* Status filters */}
+        }
+      />
+      {/* Status filters */}
+      <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.filterRow}>
           {STATUS_FILTERS.map((f) => {
             const active = statusFilter === f.key;
@@ -127,22 +115,11 @@ export default function SMEScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
+  filterHeader: {
     borderBottomWidth: 1,
+    paddingVertical: 10,
     paddingHorizontal: 16,
-    paddingBottom: 12,
-    ...Platform.select({
-      ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 10 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 4px 10px rgba(26,26,46,0.06)" },
-    }),
-    zIndex: 10,
   },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  title: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
-  liveRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  liveDot: { width: 6, height: 6, borderRadius: 3 },
-  subtitle: { fontSize: 12, fontFamily: "Inter_400Regular" },
   categoryChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
   categoryChipText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   filterRow: { flexDirection: "row", gap: 8 },

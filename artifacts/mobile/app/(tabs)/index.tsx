@@ -22,7 +22,7 @@ import { IPOCard } from "@/components/IPOCard";
 
 import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
 
-const mLogoImage = require("@/assets/images/m-logo.png");
+const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 type CategoryTab = IpoCategory | "watchlist" | "all";
 type StatusFilter = IpoStatus | "all";
@@ -98,7 +98,7 @@ export default function DashboardScreen() {
       >
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
-            <View style={[styles.logoBox, { backgroundColor: colors.secondary }]}>
+            <View style={[styles.logoBox, { backgroundColor: "#FFFFFF", borderColor: colors.border }]}>
               <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
             </View>
             <View>
@@ -274,13 +274,20 @@ const styles = StyleSheet.create({
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   logoBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1.5,
+    overflow: "hidden",
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.10, shadowRadius: 6 },
+      android: { elevation: 3 },
+      web: { boxShadow: "0 2px 6px rgba(0,0,0,0.10)" },
+    }),
   },
-  logoImg: { width: 34, height: 34 },
+  logoImg: { width: 44, height: 44 },
   logoBoxText: { color: "#FFFFFF", fontSize: 20, fontFamily: "Inter_700Bold" },
   redDot: {
     position: "absolute",

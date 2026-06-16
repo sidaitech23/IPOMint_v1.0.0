@@ -75,12 +75,20 @@ export function AppSplash({ onDone }: Props) {
           resizeMode="contain"
         />
 
-        {/* Brand name — dark navy "IPO" + green "Mint" with leaf crown matching branding sheet */}
+        {/* Brand name — "IPO" dark navy + "Mint" green with two leaves above the "i" */}
         <Animated.View style={[styles.brandRow, { opacity: textOpacity }]}>
           <Text style={styles.brandIpo}>IPO </Text>
-          <View style={styles.mintWrapper}>
-            <Text style={styles.leafCrown}>🌿</Text>
-            <Text style={styles.brandMint}>Mint</Text>
+          {/* Mint rendered letter-by-letter so leaves sit above the "i" */}
+          <View style={styles.mintWord}>
+            <Text style={styles.brandMint}>M</Text>
+            <View style={styles.mintIBox}>
+              <View style={styles.leavesRow}>
+                <Text style={[styles.leafEmoji, styles.leafL]}>🍃</Text>
+                <Text style={[styles.leafEmoji, styles.leafR]}>🍃</Text>
+              </View>
+              <Text style={styles.brandMint}>i</Text>
+            </View>
+            <Text style={styles.brandMint}>nt</Text>
           </View>
         </Animated.View>
 
@@ -144,14 +152,28 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     lineHeight: 60,
   },
-  mintWrapper: {
-    alignItems: "center",
-    position: "relative",
+  mintWord: {
+    flexDirection: "row",
+    alignItems: "flex-end",
   },
-  leafCrown: {
-    fontSize: 14,
-    lineHeight: 18,
-    marginBottom: -2,
+  mintIBox: {
+    alignItems: "center",
+  },
+  leavesRow: {
+    flexDirection: "row",
+    marginBottom: -6,
+  },
+  leafEmoji: {
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  leafL: {
+    transform: [{ scaleX: -1 }, { rotate: "-10deg" }],
+    marginRight: -2,
+  },
+  leafR: {
+    transform: [{ rotate: "10deg" }],
+    marginLeft: -2,
   },
   // Bright green — exactly matching brand sheet "Mint"
   brandMint: {

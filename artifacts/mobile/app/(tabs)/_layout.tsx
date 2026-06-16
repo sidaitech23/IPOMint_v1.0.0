@@ -4,6 +4,7 @@ import { Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useColors } from "@/hooks/useColors";
@@ -38,9 +39,12 @@ function NativeTabLayout() {
 function ClassicTabLayout() {
   const colors = useColors();
   const colorScheme = useColorScheme();
+  const queryClient = useQueryClient();
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
+
+  const refreshAll = () => { queryClient.invalidateQueries(); };
 
   return (
     <Tabs
@@ -74,6 +78,7 @@ function ClassicTabLayout() {
     >
       <Tabs.Screen
         name="index"
+        listeners={{ tabPress: refreshAll }}
         options={{
           title: "Mainboard",
           tabBarIcon: ({ color }) =>
@@ -86,6 +91,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="watchlist"
+        listeners={{ tabPress: refreshAll }}
         options={{
           title: "SME",
           tabBarIcon: ({ color }) =>
@@ -98,6 +104,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="allotment"
+        listeners={{ tabPress: refreshAll }}
         options={{
           title: "Allotment",
           tabBarIcon: ({ color }) =>
@@ -110,6 +117,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="news"
+        listeners={{ tabPress: refreshAll }}
         options={{
           title: "News",
           tabBarIcon: ({ color }) =>
@@ -122,6 +130,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="buybacks"
+        listeners={{ tabPress: refreshAll }}
         options={{
           title: "Buybacks",
           tabBarIcon: ({ color }) =>

@@ -75,10 +75,13 @@ export function AppSplash({ onDone }: Props) {
           resizeMode="contain"
         />
 
-        {/* Brand name — dark navy "IPO" + green "Mint" matching branding sheet */}
+        {/* Brand name — dark navy "IPO" + green "Mint" with leaf crown matching branding sheet */}
         <Animated.View style={[styles.brandRow, { opacity: textOpacity }]}>
           <Text style={styles.brandIpo}>IPO </Text>
-          <Text style={styles.brandMint}>Mint</Text>
+          <View style={styles.mintWrapper}>
+            <Text style={styles.leafCrown}>🌿</Text>
+            <Text style={styles.brandMint}>Mint</Text>
+          </View>
         </Animated.View>
 
         {/* Divider line matching brand sheet */}
@@ -130,22 +133,33 @@ const styles = StyleSheet.create({
   },
   brandRow: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "flex-end",
     marginBottom: 8,
   },
   // Dark navy — exactly matching brand sheet "IPO"
   brandIpo: {
-    fontSize: 48,
+    fontSize: 52,
     fontFamily: "Inter_800ExtraBold",
     color: "#0B1A2E",
     letterSpacing: -1,
+    lineHeight: 60,
+  },
+  mintWrapper: {
+    alignItems: "center",
+    position: "relative",
+  },
+  leafCrown: {
+    fontSize: 14,
+    lineHeight: 18,
+    marginBottom: -2,
   },
   // Bright green — exactly matching brand sheet "Mint"
   brandMint: {
-    fontSize: 48,
+    fontSize: 52,
     fontFamily: "Inter_800ExtraBold",
     color: "#16A34A",
     letterSpacing: -1,
+    lineHeight: 60,
   },
   divider: {
     width: width * 0.45,

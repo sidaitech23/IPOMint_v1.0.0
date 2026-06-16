@@ -678,8 +678,8 @@ const styles = StyleSheet.create({
   // ── Notification panel ───────────────────────────────────────────────────────
   notifPanel: {
     position: "absolute",
-    left: 12,
     right: 12,
+    width: 300,
     zIndex: 50,
     borderRadius: 16,
     borderWidth: 1,

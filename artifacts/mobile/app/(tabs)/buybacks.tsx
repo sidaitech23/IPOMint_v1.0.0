@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F0F0F0",
     borderRadius: 24,
     padding: 4,
-    alignSelf: "flex-start",
+    alignSelf: "center",
     gap: 0,
   },
   filterPill: {

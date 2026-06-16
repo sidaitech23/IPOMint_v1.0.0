@@ -93,7 +93,7 @@ export default function AllotmentScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader screenTitle="Allotment" screenSubtitle="Check your IPO allotment result" />
+      <AppHeader screenTitle="Allotment" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

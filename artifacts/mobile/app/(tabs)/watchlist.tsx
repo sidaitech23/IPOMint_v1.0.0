@@ -1,5 +1,6 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React, { useCallback } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +29,7 @@ type StatusFilter = "upcoming" | "live" | "closed" | "all";
 export default function SMEScreen() {
   const colors  = useColors();
   const insets  = useSafeAreaInsets();
+  const router  = useRouter();
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
   const [statusFilter, setStatus] = React.useState<StatusFilter>("upcoming");
@@ -50,10 +52,12 @@ export default function SMEScreen() {
         screenTitle="SME"
         screenSubtitle={liveCount > 0 ? `${liveCount} live now` : "Small & Medium Enterprises"}
         rightSlot={
-          <View style={[styles.categoryChip, { backgroundColor: colors.successLight }]}>
-            <Feather name="bar-chart-2" size={13} color={colors.success} />
-            <Text style={[styles.categoryChipText, { color: colors.success }]}>SME</Text>
-          </View>
+          <Pressable
+            onPress={() => { router.push("/(tabs)/watchlist"); }}
+            style={[styles.watchlistBtn, { backgroundColor: colors.muted }]}
+          >
+            <Feather name="bookmark" size={19} color={colors.foreground} />
+          </Pressable>
         }
       />
       {/* Status filters */}
@@ -120,8 +124,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  categoryChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 },
-  categoryChipText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  watchlistBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   filterRow: { flexDirection: "row", gap: 8 },
   filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
   filterText: { fontSize: 12 },

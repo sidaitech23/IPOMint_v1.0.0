@@ -39,7 +39,6 @@ export default function BuybacksScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         screenTitle="Buybacks"
-        screenSubtitle="Share buyback offers & premiums"
         rightSlot={
           <Pressable onPress={() => refetch()} style={[styles.refreshBtn, { backgroundColor: colors.muted }]}>
             <Feather name="refresh-cw" size={16} color={isRefetching ? colors.primary : colors.mutedForeground} />
@@ -82,24 +81,6 @@ export default function BuybacksScreen() {
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
       >
-        <View style={[styles.summaryCard, { backgroundColor: colors.card }]}>
-          <View style={styles.summaryRow}>
-            {[
-              { label: "Total", val: allBuybacks.length.toString(), icon: "package" },
-              { label: "Open Now", val: allBuybacks.filter((b) => b.status === "open").length.toString(), icon: "zap" },
-              { label: "Upcoming", val: allBuybacks.filter((b) => b.status === "upcoming").length.toString(), icon: "calendar" },
-            ].map((s) => (
-              <View key={s.label} style={styles.summaryItem}>
-                <View style={[styles.summaryIconBox, { backgroundColor: colors.secondary }]}>
-                  <Feather name={s.icon as any} size={16} color={colors.primary} />
-                </View>
-                <Text style={[styles.summaryVal, { color: colors.foreground }]}>{s.val}</Text>
-                <Text style={[styles.summaryLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
         {isLoading ? (
           <View style={styles.loadingState}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -185,13 +166,6 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
               </Text>
             )}
           </View>
-        </View>
-
-        <View style={[styles.premiumRow, { backgroundColor: colors.secondary }]}>
-          <Feather name="gift" size={14} color={colors.primary} />
-          <Text style={[styles.premiumText, { color: colors.primary }]}>
-            Premium: ₹{buyback.premium} per share ({buyback.premiumPercent}%)
-          </Text>
         </View>
 
         <View style={styles.detailsRow}>

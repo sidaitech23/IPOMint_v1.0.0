@@ -61,7 +61,7 @@ export default function DashboardScreen() {
     return () => clearInterval(interval);
   }, [refetch]);
 
-  const liveIpos = allIpos.filter((i) => i.status === "live");
+  const liveIpos = allIpos.filter((i) => i.status === "live" && i.category === "mainboard");
   const liveCount = liveIpos.length;
 
   // Reset "cleared" state when new live IPOs appear
@@ -144,8 +144,9 @@ export default function DashboardScreen() {
   const notifPanelTranslateY = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
   const notifPanelScale = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] });
 
-  // ─── Filtering ─────────────────────────────────────────────────────────────
+  // ─── Filtering — Mainboard category only ───────────────────────────────────
   const filteredIPOs = allIpos.filter((ipo) => {
+    if (ipo.category !== "mainboard") return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -212,12 +213,12 @@ export default function DashboardScreen() {
               />
             </Pressable>
 
-            {/* Watchlist shortcut */}
+            {/* SME shortcut */}
             <Pressable
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/watchlist"); }}
               style={[styles.iconBtn, { backgroundColor: colors.muted }]}
             >
-              <Feather name="bookmark" size={19} color={colors.foreground} />
+              <Feather name="bar-chart-2" size={19} color={colors.foreground} />
             </Pressable>
 
             {/* Bell */}

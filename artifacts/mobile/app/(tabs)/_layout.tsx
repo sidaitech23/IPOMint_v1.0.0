@@ -12,12 +12,12 @@ function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Dashboard</Label>
+        <Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} />
+        <Label>Mainboard</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="watchlist">
-        <Icon sf={{ default: "bookmark", selected: "bookmark.fill" }} />
-        <Label>Watchlist</Label>
+        <Icon sf={{ default: "building.2", selected: "building.2.fill" }} />
+        <Label>SME</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="allotment">
         <Icon sf={{ default: "checkmark.circle", selected: "checkmark.circle.fill" }} />
@@ -75,24 +75,24 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Dashboard",
+          title: "Mainboard",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="house" tintColor={color} size={22} />
+              <SymbolView name="chart.bar" tintColor={color} size={22} />
             ) : (
-              <Feather name="home" size={22} color={color} />
+              <Feather name="trending-up" size={22} color={color} />
             ),
         }}
       />
       <Tabs.Screen
         name="watchlist"
         options={{
-          title: "Watchlist",
+          title: "SME",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="bookmark" tintColor={color} size={22} />
+              <SymbolView name="building.2" tintColor={color} size={22} />
             ) : (
-              <Feather name="bookmark" size={22} color={color} />
+              <Feather name="bar-chart-2" size={22} color={color} />
             ),
         }}
       />

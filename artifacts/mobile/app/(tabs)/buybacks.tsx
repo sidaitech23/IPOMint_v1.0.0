@@ -17,34 +17,23 @@ import { useColors } from "@/hooks/useColors";
 import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
 import { AppHeader } from "@/components/AppHeader";
 
-type BuybackFilter = BuybackStatus | "all";
-
-const FILTERS: { key: BuybackFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "open", label: "Open" },
+const FILTERS: { key: BuybackStatus; label: string }[] = [
   { key: "upcoming", label: "Upcoming" },
+  { key: "open", label: "Open" },
   { key: "closed", label: "Closed" },
 ];
 
 export default function BuybacksScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [filter, setFilter] = useState<BuybackFilter>("all");
-  const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
+  const [filter, setFilter] = useState<BuybackStatus>("upcoming");
+  const { data: allBuybacks = [], isLoading } = useListBuybacks();
 
-  const filtered: Buyback[] =
-    filter === "all" ? allBuybacks : allBuybacks.filter((b) => b.status === filter);
+  const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader
-        screenTitle="Buybacks"
-        rightSlot={
-          <Pressable onPress={() => refetch()} style={[styles.refreshBtn, { backgroundColor: colors.muted }]}>
-            <Feather name="refresh-cw" size={16} color={isRefetching ? colors.primary : colors.mutedForeground} />
-          </Pressable>
-        }
-      />
+      <AppHeader />
       <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.filterRow}>
           {FILTERS.map((f) => (
@@ -170,7 +159,7 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
         <View style={styles.detailsRow}>
           {[
-            { label: "Issue Size", val: buyback.issueSize, icon: "dollar-sign" },
+            { label: "Issue Size", val: buyback.issueSize, icon: "indian-rupee" },
             { label: "Record Date", val: buyback.recordDate, icon: "bookmark" },
             { label: "Close Date", val: buyback.closeDate, icon: "calendar" },
           ].map((d) => (

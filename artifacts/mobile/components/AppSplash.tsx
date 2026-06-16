@@ -1,9 +1,87 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Dimensions, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, {
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Stop,
+  Text as SvgText,
+  Path,
+  G,
+} from "react-native-svg";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 const { width } = Dimensions.get("window");
+
+// Single SVG wordmark: "IPO Mint" with gradient Mint + SVG leaves above "i"
+function BrandWordmark() {
+  // ViewBox: 300w × 85h
+  // "IPO " baseline at y=72, "Mint" baseline at y=72
+  // Leaves sit at roughly y=6-30, centered above the "i" in "Mint"
+  // At fontSize=52 ExtraBold: "IPO " ≈ 130px, "M" ≈ 42px → "i" center ≈ x=186
+  return (
+    <Svg width={280} height={85} viewBox="0 0 280 85">
+      <Defs>
+        {/* Vertical gradient for "Mint" — bright green top → deep forest bottom */}
+        <SvgLinearGradient id="mintGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0%" stopColor="#22C55E" />
+          <Stop offset="60%" stopColor="#16A34A" />
+          <Stop offset="100%" stopColor="#15803D" />
+        </SvgLinearGradient>
+        {/* Gradient for SVG leaves */}
+        <SvgLinearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0%" stopColor="#86EFAC" />
+          <Stop offset="100%" stopColor="#16A34A" />
+        </SvgLinearGradient>
+      </Defs>
+
+      {/* ── "IPO" — deep navy, ultra-bold ── */}
+      <SvgText
+        fill="#0B1A2E"
+        fontSize={54}
+        fontWeight="800"
+        fontFamily="Inter_800ExtraBold"
+        letterSpacing={-1}
+        x={2}
+        y={72}
+      >
+        IPO
+      </SvgText>
+
+      {/* ── "Mint" — green gradient ── */}
+      <SvgText
+        fill="url(#mintGrad)"
+        fontSize={54}
+        fontWeight="800"
+        fontFamily="Inter_800ExtraBold"
+        letterSpacing={-1}
+        x={108}
+        y={72}
+      >
+        Mint
+      </SvgText>
+
+      {/* ── Two SVG leaves above the "i" in "Mint" ── */}
+      {/* Mint starts at x=108, "M" ≈ 42px wide → "i" center ≈ 108+42+8 = 158 */}
+      <G transform="translate(153, 22)">
+        {/* Left leaf — tilted outward to the left */}
+        <G transform="rotate(-28)">
+          <Path
+            d="M 0,16 C -5.5,10 -5.5,2 0,-8 C 5.5,2 5.5,10 0,16 Z"
+            fill="url(#leafGrad)"
+          />
+        </G>
+        {/* Right leaf — tilted outward to the right */}
+        <G transform="translate(6,0) rotate(28)">
+          <Path
+            d="M 0,16 C -5.5,10 -5.5,2 0,-8 C 5.5,2 5.5,10 0,16 Z"
+            fill="url(#leafGrad)"
+          />
+        </G>
+      </G>
+    </Svg>
+  );
+}
 
 interface Props {
   onDone: () => void;
@@ -17,7 +95,6 @@ export function AppSplash({ onDone }: Props) {
   const screenOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // All elements animate in together
     Animated.parallel([
       Animated.spring(logoScale, {
         toValue: 1,
@@ -43,7 +120,6 @@ export function AppSplash({ onDone }: Props) {
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // Hold then fade out
       setTimeout(() => {
         Animated.timing(screenOpacity, {
           toValue: 0,
@@ -67,35 +143,20 @@ export function AppSplash({ onDone }: Props) {
           source={mLogoImage}
           style={[
             styles.logo,
-            {
-              opacity: logoOpacity,
-              transform: [{ scale: logoScale }],
-            },
+            { opacity: logoOpacity, transform: [{ scale: logoScale }] },
           ]}
           resizeMode="contain"
         />
 
-        {/* Brand name — "IPO" dark navy + "Mint" green with two leaves above the "i" */}
-        <Animated.View style={[styles.brandRow, { opacity: textOpacity }]}>
-          <Text style={styles.brandIpo}>IPO </Text>
-          {/* Mint rendered letter-by-letter so leaves sit above the "i" */}
-          <View style={styles.mintWord}>
-            <Text style={styles.brandMint}>M</Text>
-            <View style={styles.mintIBox}>
-              <View style={styles.leavesRow}>
-                <Text style={[styles.leafEmoji, styles.leafL]}>🍃</Text>
-                <Text style={[styles.leafEmoji, styles.leafR]}>🍃</Text>
-              </View>
-              <Text style={styles.brandMint}>i</Text>
-            </View>
-            <Text style={styles.brandMint}>nt</Text>
-          </View>
+        {/* SVG brand wordmark */}
+        <Animated.View style={[styles.wordmarkWrap, { opacity: textOpacity }]}>
+          <BrandWordmark />
         </Animated.View>
 
-        {/* Divider line matching brand sheet */}
+        {/* Gold divider */}
         <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
 
-        {/* Tagline with icon */}
+        {/* Tagline */}
         <Animated.View style={[styles.taglineRow, { opacity: taglineOpacity }]}>
           <Text style={styles.taglineIcon}>🇮🇳</Text>
           <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
@@ -119,7 +180,7 @@ export function AppSplash({ onDone }: Props) {
           </View>
         </Animated.View>
 
-        {/* Bottom copyright */}
+        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>IPO Mint © 2026</Text>
         </View>
@@ -137,54 +198,13 @@ const styles = StyleSheet.create({
   logo: {
     width: width * 0.36,
     height: width * 0.36,
-    marginBottom: 24,
+    marginBottom: 20,
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    marginBottom: 8,
-  },
-  // Dark navy — exactly matching brand sheet "IPO"
-  brandIpo: {
-    fontSize: 52,
-    fontFamily: "Inter_800ExtraBold",
-    color: "#0B1A2E",
-    letterSpacing: -1,
-    lineHeight: 60,
-  },
-  mintWord: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-  },
-  mintIBox: {
-    alignItems: "center",
-  },
-  leavesRow: {
-    flexDirection: "row",
-    marginBottom: -6,
-  },
-  leafEmoji: {
-    fontSize: 13,
-    lineHeight: 16,
-  },
-  leafL: {
-    transform: [{ scaleX: -1 }, { rotate: "-10deg" }],
-    marginRight: -2,
-  },
-  leafR: {
-    transform: [{ rotate: "10deg" }],
-    marginLeft: -2,
-  },
-  // Bright green — exactly matching brand sheet "Mint"
-  brandMint: {
-    fontSize: 52,
-    fontFamily: "Inter_800ExtraBold",
-    color: "#16A34A",
-    letterSpacing: -1,
-    lineHeight: 60,
+  wordmarkWrap: {
+    marginBottom: 4,
   },
   divider: {
-    width: width * 0.45,
+    width: width * 0.48,
     height: 2,
     backgroundColor: "#D4AF37",
     borderRadius: 1,
@@ -209,7 +229,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginBottom: 18,
   },
   pill: {
     flexDirection: "row",
@@ -236,30 +255,6 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: "#D4AF37",
-  },
-  liveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(22, 163, 74, 0.10)",
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: "rgba(22, 163, 74, 0.25)",
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#16A34A",
-  },
-  liveLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: "#16A34A",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   footer: {
     position: "absolute",

@@ -16,25 +16,18 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
-import { useWatchlist } from "@/context/WatchlistContext";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
 
-import type { Ipo, IpoStatus, IpoCategory } from "@workspace/api-client-react";
+import type { IpoStatus } from "@workspace/api-client-react";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
-type CategoryTab = IpoCategory | "watchlist" | null;
 type StatusFilter = IpoStatus | "all";
-
-const CATEGORY_TABS: { key: Exclude<CategoryTab, null>; label: string; icon: string }[] = [
-  { key: "mainboard", label: "Mainboard", icon: "trending-up" },
-  { key: "sme", label: "SME", icon: "bar-chart-2" },
-  { key: "watchlist", label: "Watchlist", icon: "bookmark" },
-];
 
 const STATUS_FILTERS: { key: StatusFilter; label: string; icon: string }[] = [
   { key: "upcoming", label: "Upcoming", icon: "calendar" },
@@ -45,9 +38,8 @@ const STATUS_FILTERS: { key: StatusFilter; label: string; icon: string }[] = [
 export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { watchlist } = useWatchlist();
+  const router = useRouter();
 
-  const [categoryTab, setCategoryTab] = useState<CategoryTab>("mainboard");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("upcoming");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchVisible, setSearchVisible] = useState(false);
@@ -154,8 +146,6 @@ export default function DashboardScreen() {
 
   // ─── Filtering ─────────────────────────────────────────────────────────────
   const filteredIPOs = allIpos.filter((ipo) => {
-    if (categoryTab === "watchlist") return watchlist.includes(ipo.id);
-    if (categoryTab !== null && ipo.category !== categoryTab) return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -166,11 +156,6 @@ export default function DashboardScreen() {
     }
     return true;
   });
-
-  const handleCategoryChange = (key: Exclude<CategoryTab, null>) => {
-    Haptics.selectionAsync();
-    setCategoryTab((prev) => (prev === key ? null : key));
-  };
 
   const handleStatusChange = (key: StatusFilter) => {
     Haptics.selectionAsync();
@@ -218,12 +203,7 @@ export default function DashboardScreen() {
             {/* Search */}
             <Pressable
               onPress={toggleSearch}
-              style={[
-                styles.iconBtn,
-                {
-                  backgroundColor: searchVisible ? colors.primary : colors.muted,
-                },
-              ]}
+              style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
             >
               <Feather
                 name={searchVisible ? "x" : "search"}
@@ -232,19 +212,20 @@ export default function DashboardScreen() {
               />
             </Pressable>
 
+            {/* Watchlist shortcut */}
+            <Pressable
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/watchlist"); }}
+              style={[styles.iconBtn, { backgroundColor: colors.muted }]}
+            >
+              <Feather name="bookmark" size={19} color={colors.foreground} />
+            </Pressable>
+
             {/* Bell */}
             <Pressable
               onPress={toggleNotif}
-              style={[
-                styles.iconBtn,
-                { backgroundColor: notifOpen ? colors.primary : colors.muted },
-              ]}
+              style={[styles.iconBtn, { backgroundColor: notifOpen ? colors.primary : colors.muted }]}
             >
-              <Feather
-                name="bell"
-                size={19}
-                color={notifOpen ? "#FFF" : colors.foreground}
-              />
+              <Feather name="bell" size={19} color={notifOpen ? "#FFF" : colors.foreground} />
               {liveCount > 0 && !notifCleared && (
                 <View style={[styles.notifBadge, { backgroundColor: colors.liveRed }]}>
                   <Text style={styles.notifBadgeText}>{liveCount}</Text>
@@ -278,57 +259,6 @@ export default function DashboardScreen() {
             )}
           </View>
         </Animated.View>
-
-        {/* Category tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
-        >
-          {CATEGORY_TABS.map((tab) => (
-            <Pressable
-              key={tab.key}
-              onPress={() => handleCategoryChange(tab.key)}
-              style={[
-                styles.categoryTab,
-                categoryTab === tab.key
-                  ? { backgroundColor: colors.primary }
-                  : { backgroundColor: colors.muted },
-              ]}
-            >
-              <Feather
-                name={tab.icon as any}
-                size={13}
-                color={categoryTab === tab.key ? "#FFF" : colors.mutedForeground}
-              />
-              <Text
-                style={[
-                  styles.categoryTabText,
-                  {
-                    color: categoryTab === tab.key ? "#FFF" : colors.mutedForeground,
-                  },
-                ]}
-              >
-                {tab.label}
-              </Text>
-              {tab.key === "watchlist" && watchlist.length > 0 && (
-                <View
-                  style={[
-                    styles.countBadge,
-                    {
-                      backgroundColor:
-                        categoryTab === tab.key ? "rgba(255,255,255,0.28)" : colors.primary,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.countBadgeText, { color: "#FFF" }]}>
-                    {watchlist.length}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          ))}
-        </ScrollView>
 
         {/* Status filter pills */}
         <View style={styles.filterRow}>
@@ -514,18 +444,10 @@ export default function DashboardScreen() {
           <View style={styles.emptyState}>
             <Feather name="inbox" size={40} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              {categoryTab === "watchlist"
-                ? "No watchlisted IPOs"
-                : searchQuery.trim()
-                ? `No results for "${searchQuery}"`
-                : "No IPOs found"}
+              {searchQuery.trim() ? `No results for "${searchQuery}"` : "No IPOs found"}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-              {categoryTab === "watchlist"
-                ? "Bookmark IPOs to track them here"
-                : searchQuery.trim()
-                ? "Try a different search term"
-                : "Try a different filter"}
+              {searchQuery.trim() ? "Try a different search term" : "Try a different filter"}
             </Text>
           </View>
         ) : (
@@ -638,27 +560,6 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
     outlineStyle: "none",
   } as any,
-
-  // ── Category tabs ────────────────────────────────────────────────────────────
-  categoryScroll: { paddingHorizontal: 16, gap: 8 },
-  categoryTab: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  categoryTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  countBadge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  countBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold" },
 
   // ── Status filter pills ──────────────────────────────────────────────────────
   filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8, marginTop: 10 },

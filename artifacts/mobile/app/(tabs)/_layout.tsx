@@ -15,6 +15,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "house", selected: "house.fill" }} />
         <Label>Dashboard</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="watchlist">
+        <Icon sf={{ default: "bookmark", selected: "bookmark.fill" }} />
+        <Label>Watchlist</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="allotment">
         <Icon sf={{ default: "checkmark.circle", selected: "checkmark.circle.fill" }} />
         <Label>Allotment</Label>
@@ -77,6 +81,18 @@ function ClassicTabLayout() {
               <SymbolView name="house" tintColor={color} size={22} />
             ) : (
               <Feather name="home" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="watchlist"
+        options={{
+          title: "Watchlist",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="bookmark" tintColor={color} size={22} />
+            ) : (
+              <Feather name="bookmark" size={22} color={color} />
             ),
         }}
       />

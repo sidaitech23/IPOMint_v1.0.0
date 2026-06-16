@@ -84,6 +84,12 @@ export function AppSplash({ onDone }: Props) {
         {/* Divider line matching brand sheet */}
         <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
 
+        {/* Tagline with icon */}
+        <Animated.View style={[styles.taglineRow, { opacity: taglineOpacity }]}>
+          <Text style={styles.taglineIcon}>🇮🇳</Text>
+          <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
+        </Animated.View>
+
         {/* Three keyword chips */}
         <Animated.View style={[styles.pillRow, { opacity: taglineOpacity }]}>
           <View style={styles.pill}>
@@ -100,12 +106,6 @@ export function AppSplash({ onDone }: Props) {
             <Text style={styles.pillIcon}>🔍</Text>
             <Text style={styles.pillText}>Track</Text>
           </View>
-        </Animated.View>
-
-        {/* Live data badge */}
-        <Animated.View style={[styles.liveBadge, { opacity: taglineOpacity }]}>
-          <View style={styles.liveDot} />
-          <Text style={styles.liveLabel}>Live IPO Data</Text>
         </Animated.View>
 
         {/* Bottom copyright */}
@@ -153,6 +153,21 @@ const styles = StyleSheet.create({
     backgroundColor: "#D4AF37",
     borderRadius: 1,
     marginBottom: 12,
+  },
+  taglineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 20,
+  },
+  taglineIcon: {
+    fontSize: 16,
+  },
+  tagline: {
+    fontSize: 13.5,
+    fontFamily: "Inter_600SemiBold",
+    color: "#374151",
+    letterSpacing: 0.2,
   },
   pillRow: {
     flexDirection: "row",

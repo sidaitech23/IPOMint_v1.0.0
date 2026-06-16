@@ -52,6 +52,8 @@ export default function DashboardScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchVisible, setSearchVisible] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [notifCleared, setNotifCleared] = useState(false);
 
   const scrollY = useRef(new Animated.Value(0)).current;
   const searchAnim = useRef(new Animated.Value(0)).current;
@@ -76,7 +78,7 @@ export default function DashboardScreen() {
   const closeNotif = useCallback(() => {
     if (!notifOpenRef.current) return;
     notifOpenRef.current = false;
-    Animated.timing(notifAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() =>
+    Animated.timing(notifAnim, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
       setNotifOpen(false)
     );
   }, [notifAnim]);
@@ -119,15 +121,16 @@ export default function DashboardScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (opening) {
       closeSearch();
+      setNotifCleared(false);
       setNotifOpen(true);
       Animated.spring(notifAnim, {
         toValue: 1,
-        useNativeDriver: false,
-        tension: 120,
-        friction: 10,
+        useNativeDriver: true,
+        tension: 160,
+        friction: 12,
       }).start();
     } else {
-      Animated.timing(notifAnim, { toValue: 0, duration: 220, useNativeDriver: false }).start(() =>
+      Animated.timing(notifAnim, { toValue: 0, duration: 200, useNativeDriver: true }).start(() =>
         setNotifOpen(false)
       );
     }
@@ -141,8 +144,9 @@ export default function DashboardScreen() {
   });
   const searchBarHeight = searchAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 54] });
   const searchBarOpacity = searchAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] });
-  const notifPanelHeight = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] });
-  const notifPanelOpacity = notifAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] });
+  const notifPanelOpacity = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const notifPanelTranslateY = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] });
+  const notifPanelScale = notifAnim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] });
 
   // ─── Filtering ─────────────────────────────────────────────────────────────
   const filteredIPOs = allIpos.filter((ipo) => {
@@ -176,6 +180,7 @@ export default function DashboardScreen() {
 
       {/* ── Header ── */}
       <Animated.View
+        onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
         style={[
           styles.header,
           {
@@ -362,23 +367,33 @@ export default function DashboardScreen() {
         </View>
       </Animated.View>
 
-      {/* ── Notification Panel — inline, pushes list down ── */}
-      <Animated.View
-        style={[
-          styles.notifPanel,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-            height: notifPanelHeight,
-            opacity: notifPanelOpacity,
-          },
-        ]}
-      >
+      {/* ── Notification Popup — floating overlay ── */}
+      {notifOpen && (
+        <>
+          {/* Transparent backdrop — tap to close */}
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={toggleNotif} />
+
+          <Animated.View
+            style={[
+              styles.notifPanel,
+              {
+                top: headerHeight + 6,
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                opacity: notifPanelOpacity,
+                transform: [
+                  { translateY: notifPanelTranslateY },
+                  { scale: notifPanelScale },
+                ],
+              },
+            ]}
+          >
+            {/* Panel header */}
             <View style={[styles.notifHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.notifTitle, { color: colors.foreground }]}>
                 Live IPO Alerts
               </Text>
-              {liveCount > 0 && (
+              {liveCount > 0 && !notifCleared && (
                 <View style={[styles.notifCountChip, { backgroundColor: colors.successLight }]}>
                   <LivePulse color={colors.success} size={5} />
                   <Text style={[styles.notifCountText, { color: colors.success }]}>
@@ -388,8 +403,9 @@ export default function DashboardScreen() {
               )}
             </View>
 
+            {/* Items */}
             <ScrollView showsVerticalScrollIndicator={false}>
-              {liveCount === 0 ? (
+              {liveCount === 0 || notifCleared ? (
                 <View style={styles.notifEmpty}>
                   <Feather name="bell-off" size={22} color={colors.mutedForeground} />
                   <Text style={[styles.notifEmptyText, { color: colors.mutedForeground }]}>
@@ -424,7 +440,25 @@ export default function DashboardScreen() {
                 ))
               )}
             </ScrollView>
-      </Animated.View>
+
+            {/* Footer — Clear all */}
+            {liveCount > 0 && !notifCleared && (
+              <Pressable
+                style={[styles.notifClearBtn, { borderTopColor: colors.border }]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setNotifCleared(true);
+                }}
+              >
+                <Feather name="x-circle" size={14} color={colors.mutedForeground} />
+                <Text style={[styles.notifClearText, { color: colors.mutedForeground }]}>
+                  Clear all
+                </Text>
+              </Pressable>
+            )}
+          </Animated.View>
+        </>
+      )}
 
       {/* ── IPO List ── */}
       <Animated.ScrollView
@@ -584,6 +618,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_400Regular",
     padding: 0,
+    ...(Platform.OS === "web" ? { outlineWidth: 0 } as any : {}),
   },
 
   // ── Category tabs ────────────────────────────────────────────────────────────
@@ -624,15 +659,17 @@ const styles = StyleSheet.create({
 
   // ── Notification panel ───────────────────────────────────────────────────────
   notifPanel: {
-    marginHorizontal: 12,
-    marginTop: 4,
+    position: "absolute",
+    left: 12,
+    right: 12,
+    zIndex: 50,
     borderRadius: 16,
     borderWidth: 1,
     overflow: "hidden",
     ...Platform.select({
-      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.10, shadowRadius: 12 },
-      android: { elevation: 6 },
-      web: { boxShadow: "0 4px 16px rgba(0,0,0,0.10)" },
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.14, shadowRadius: 20 },
+      android: { elevation: 12 },
+      web: { boxShadow: "0 8px 28px rgba(0,0,0,0.14)" },
     }),
   },
   notifHeader: {
@@ -672,6 +709,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   notifLiveLabel: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+  notifClearBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+  },
+  notifClearText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
   // ── IPO list ─────────────────────────────────────────────────────────────────
   searchResultsBar: {

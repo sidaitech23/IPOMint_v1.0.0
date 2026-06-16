@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  LayoutChangeEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -31,28 +32,52 @@ export default function BuybacksScreen() {
 
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
+  // Animated sliding pill
+  const pillX = useRef(new Animated.Value(0)).current;
+  const tabWidths = useRef<number[]>([]);
+  const tabOffsets = useRef<number[]>([]);
+  const [pillW, setPillW] = useState(0);
+
+  const handleTabLayout = (idx: number) => (e: LayoutChangeEvent) => {
+    tabWidths.current[idx] = e.nativeEvent.layout.width;
+    tabOffsets.current[idx] = e.nativeEvent.layout.x;
+    if (idx === FILTERS.findIndex((f) => f.key === filter)) {
+      setPillW(e.nativeEvent.layout.width);
+      pillX.setValue(e.nativeEvent.layout.x);
+    }
+  };
+
+  const selectFilter = (key: BuybackStatus, idx: number) => {
+    Haptics.selectionAsync();
+    setFilter(key);
+    const w = tabWidths.current[idx] ?? 0;
+    const x = tabOffsets.current[idx] ?? 0;
+    setPillW(w);
+    Animated.spring(pillX, { toValue: x, useNativeDriver: false, tension: 70, friction: 10 }).start();
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader />
       <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.filterRow}>
-          {FILTERS.map((f) => (
+        <View style={styles.filterTrack}>
+          {/* Sliding pill */}
+          <Animated.View
+            style={[
+              styles.filterPill,
+              { backgroundColor: colors.primary, width: pillW || 90, left: pillX },
+            ]}
+          />
+          {FILTERS.map((f, idx) => (
             <Pressable
               key={f.key}
-              onPress={() => {
-                setFilter(f.key);
-                Haptics.selectionAsync();
-              }}
-              style={[
-                styles.filterBtn,
-                filter === f.key
-                  ? { backgroundColor: colors.primary }
-                  : { backgroundColor: colors.muted },
-              ]}
+              onLayout={handleTabLayout(idx)}
+              onPress={() => selectFilter(f.key, idx)}
+              style={styles.filterTab}
             >
               <Text
                 style={[
-                  styles.filterBtnText,
+                  styles.filterTabText,
                   { color: filter === f.key ? colors.primaryForeground : colors.mutedForeground },
                 ]}
               >
@@ -159,7 +184,7 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
         <View style={styles.detailsRow}>
           {[
-            { label: "Issue Size", val: buyback.issueSize, icon: "indian-rupee" },
+            { label: "Issue Size", val: buyback.issueSize, icon: "package" },
             { label: "Record Date", val: buyback.recordDate, icon: "bookmark" },
             { label: "Close Date", val: buyback.closeDate, icon: "calendar" },
           ].map((d) => (
@@ -183,11 +208,25 @@ const styles = StyleSheet.create({
   filterHeader: {
     borderBottomWidth: 1,
     paddingVertical: 10,
+    paddingHorizontal: 16,
   },
-  refreshBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  filterRow: { flexDirection: "row", paddingHorizontal: 16, gap: 8 },
-  filterBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
-  filterBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  filterTrack: {
+    flexDirection: "row",
+    position: "relative",
+    backgroundColor: "#F0F0F0",
+    borderRadius: 24,
+    padding: 4,
+    alignSelf: "flex-start",
+    gap: 0,
+  },
+  filterPill: {
+    position: "absolute",
+    top: 4,
+    bottom: 4,
+    borderRadius: 20,
+  },
+  filterTab: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, zIndex: 1 },
+  filterTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   content: { padding: 16, gap: 12 },
   summaryCard: {
     borderRadius: 16,

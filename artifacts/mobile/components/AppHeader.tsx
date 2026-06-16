@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { GradientMintText } from "@/components/GradientMintText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 
@@ -41,7 +42,7 @@ export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderP
           <View>
             <View style={styles.wordmarkRow}>
               <Text style={[styles.wordmarkIPO, { color: colors.foreground }]}>IPO </Text>
-              <Text style={[styles.wordmarkMint, { color: colors.primary }]}>Mint</Text>
+              <GradientMintText fontSize={15} letterSpacing={-0.2} />
             </View>
             <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text>
           </View>

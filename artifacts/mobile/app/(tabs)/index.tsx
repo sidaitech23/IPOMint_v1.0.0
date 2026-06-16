@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
+import { GradientMintText } from "@/components/GradientMintText";
 
 import type { IpoStatus } from "@workspace/api-client-react";
 
@@ -189,7 +190,7 @@ export default function DashboardScreen() {
             <View>
               <View style={styles.brandNameRow}>
                 <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
-                <Text style={[styles.brandName, { color: colors.primary }]}>Mint</Text>
+                <GradientMintText fontSize={22} letterSpacing={-0.3} />
               </View>
               {(isLoading || liveCount > 0) && (
                 <View style={styles.liveIndicator}>

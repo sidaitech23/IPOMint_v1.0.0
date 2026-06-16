@@ -191,12 +191,14 @@ export default function DashboardScreen() {
                 <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
                 <Text style={[styles.brandName, { color: colors.primary }]}>Mint</Text>
               </View>
-              <View style={styles.liveIndicator}>
-                <View style={[styles.liveDotSmall, { backgroundColor: isLoading ? colors.warning : colors.success }]} />
-                <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
-                  {isLoading ? "Fetching live data…" : `${liveCount} IPO${liveCount !== 1 ? "s" : ""} live now`}
-                </Text>
-              </View>
+              {(isLoading || liveCount > 0) && (
+                <View style={styles.liveIndicator}>
+                  <View style={[styles.liveDotSmall, { backgroundColor: isLoading ? colors.warning : colors.success }]} />
+                  <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
+                    {isLoading ? "Fetching live data…" : `${liveCount} IPO${liveCount !== 1 ? "s" : ""} live now`}
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
 

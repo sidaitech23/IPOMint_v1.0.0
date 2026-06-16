@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Dimensions, StyleSheet, Text, View } from "react-native";
+import { Animated, Dimensions, StyleSheet, Text, View, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, {
   Defs,
@@ -88,37 +88,33 @@ interface Props {
 }
 
 export function AppSplash({ onDone }: Props) {
-  const logoScale = useRef(new Animated.Value(0.5)).current;
+  const logoScale   = useRef(new Animated.Value(0.5)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const textOpacity = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const pill1Anim   = useRef(new Animated.Value(0)).current;
+  const pill2Anim   = useRef(new Animated.Value(0)).current;
+  const pill3Anim   = useRef(new Animated.Value(0)).current;
   const screenOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    const pillIn = (anim: Animated.Value, delay: number) =>
+      Animated.spring(anim, {
+        toValue: 1,
+        tension: 80,
+        friction: 9,
+        delay,
+        useNativeDriver: true,
+      });
+
     Animated.parallel([
-      Animated.spring(logoScale, {
-        toValue: 1,
-        tension: 100,
-        friction: 8,
-        useNativeDriver: true,
-      }),
-      Animated.timing(logoOpacity, {
-        toValue: 1,
-        duration: 350,
-        useNativeDriver: true,
-      }),
-      Animated.timing(textOpacity, {
-        toValue: 1,
-        duration: 400,
-        delay: 120,
-        useNativeDriver: true,
-      }),
-      Animated.timing(taglineOpacity, {
-        toValue: 1,
-        duration: 450,
-        delay: 260,
-        useNativeDriver: true,
-      }),
+      Animated.spring(logoScale, { toValue: 1, tension: 100, friction: 8, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+      Animated.timing(textOpacity, { toValue: 1, duration: 400, delay: 120, useNativeDriver: true }),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 380, delay: 280, useNativeDriver: true }),
+      pillIn(pill1Anim, 420),
+      pillIn(pill2Anim, 530),
+      pillIn(pill3Anim, 640),
     ]).start(() => {
       setTimeout(() => {
         Animated.timing(screenOpacity, {
@@ -156,29 +152,42 @@ export function AppSplash({ onDone }: Props) {
         {/* Gold divider */}
         <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
 
-        {/* Tagline */}
-        <Animated.View style={[styles.taglineRow, { opacity: taglineOpacity }]}>
-          <Text style={styles.taglineIcon}>🇮🇳</Text>
-          <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
-        </Animated.View>
+        {/* Tagline — no flag, clean professional */}
+        <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
+          India's IPO Intelligence Platform
+        </Animated.Text>
 
-        {/* Three keyword chips */}
-        <Animated.View style={[styles.pillRow, { opacity: taglineOpacity }]}>
-          <View style={styles.pill}>
-            <Text style={styles.pillIcon}>📈</Text>
+        {/* Three keyword chips — staggered spring-in, no emojis */}
+        <View style={styles.pillRow}>
+          <Animated.View style={[styles.pill, {
+            opacity: pill1Anim,
+            transform: [{ scale: pill1Anim }],
+          }]}>
             <Text style={styles.pillText}>Invest</Text>
-          </View>
-          <View style={styles.pillDot} />
-          <View style={styles.pill}>
-            <Text style={styles.pillIcon}>🌱</Text>
+          </Animated.View>
+
+          <Animated.View style={[styles.pillSep, { opacity: pill2Anim }]}>
+            <View style={styles.pillDot} />
+          </Animated.View>
+
+          <Animated.View style={[styles.pill, {
+            opacity: pill2Anim,
+            transform: [{ scale: pill2Anim }],
+          }]}>
             <Text style={styles.pillText}>Grow</Text>
-          </View>
-          <View style={styles.pillDot} />
-          <View style={styles.pill}>
-            <Text style={styles.pillIcon}>🔍</Text>
+          </Animated.View>
+
+          <Animated.View style={[styles.pillSep, { opacity: pill3Anim }]}>
+            <View style={styles.pillDot} />
+          </Animated.View>
+
+          <Animated.View style={[styles.pill, {
+            opacity: pill3Anim,
+            transform: [{ scale: pill3Anim }],
+          }]}>
             <Text style={styles.pillText}>Track</Text>
-          </View>
-        </Animated.View>
+          </Animated.View>
+        </View>
 
         {/* Footer */}
         <View style={styles.footer}>
@@ -210,45 +219,35 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     marginBottom: 12,
   },
-  taglineRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 20,
-  },
-  taglineIcon: {
-    fontSize: 16,
-  },
   tagline: {
-    fontSize: 13.5,
-    fontFamily: "Inter_600SemiBold",
-    color: "#374151",
-    letterSpacing: 0.2,
+    fontSize: 12.5,
+    fontFamily: "Inter_500Medium",
+    color: "#6B7280",
+    letterSpacing: 0.35,
+    marginBottom: 18,
   },
   pillRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
   },
   pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(22, 163, 74, 0.08)",
+    backgroundColor: "rgba(22, 163, 74, 0.07)",
     borderWidth: 1,
-    borderColor: "rgba(22, 163, 74, 0.22)",
+    borderColor: "rgba(22, 163, 74, 0.20)",
     borderRadius: 20,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 7,
   },
-  pillIcon: {
-    fontSize: 14,
+  pillSep: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   pillText: {
-    fontSize: 13,
-    fontFamily: "Inter_700Bold",
-    color: "#0B1A2E",
-    letterSpacing: 0.2,
+    fontSize: 12.5,
+    fontFamily: "Inter_600SemiBold",
+    color: "#15803D",
+    letterSpacing: 0.4,
   },
   pillDot: {
     width: 4,

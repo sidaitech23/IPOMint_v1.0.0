@@ -1,7 +1,8 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useRef, useState, useMemo } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useRef, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -61,6 +62,18 @@ export default function AllotmentScreen() {
   const [result, setResult] = useState<AllotmentResult | null>(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      setSelectedId(null);
+      setPanInput("");
+      setResult(null);
+      setSearched(false);
+      setLoading(false);
+      setDropdownOpen(false);
+      setDropSearch("");
+    }, [])
+  );
 
   const shakeAnim = useRef(new Animated.Value(0)).current;
   const fadeResult = useRef(new Animated.Value(0)).current;

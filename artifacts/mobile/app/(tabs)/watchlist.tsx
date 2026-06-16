@@ -74,8 +74,6 @@ export default function SMEScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
-        screenTitle="SME"
-        screenSubtitle={liveCount > 0 ? `${liveCount} live now` : "Small & Medium Enterprises"}
         rightSlot={
           <Pressable
             onPress={toggleSearch}

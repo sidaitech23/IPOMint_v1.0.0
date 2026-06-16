@@ -84,15 +84,28 @@ export function AppSplash({ onDone }: Props) {
         {/* Divider line matching brand sheet */}
         <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
 
-        {/* Tagline */}
-        <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-          India's IPO Intelligence Platform
-        </Animated.Text>
+        {/* Three keyword chips */}
+        <Animated.View style={[styles.pillRow, { opacity: taglineOpacity }]}>
+          <View style={styles.pill}>
+            <Text style={styles.pillIcon}>📈</Text>
+            <Text style={styles.pillText}>Invest</Text>
+          </View>
+          <View style={styles.pillDot} />
+          <View style={styles.pill}>
+            <Text style={styles.pillIcon}>🌱</Text>
+            <Text style={styles.pillText}>Grow</Text>
+          </View>
+          <View style={styles.pillDot} />
+          <View style={styles.pill}>
+            <Text style={styles.pillIcon}>🔍</Text>
+            <Text style={styles.pillText}>Track</Text>
+          </View>
+        </Animated.View>
 
-        {/* Live indicator */}
-        <Animated.View style={[styles.liveRow, { opacity: taglineOpacity }]}>
+        {/* Live data badge */}
+        <Animated.View style={[styles.liveBadge, { opacity: taglineOpacity }]}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveLabel}>Live Data</Text>
+          <Text style={styles.liveLabel}>Live IPO Data</Text>
         </Animated.View>
 
         {/* Bottom copyright */}
@@ -141,16 +154,48 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     marginBottom: 12,
   },
-  tagline: {
-    fontSize: 12.5,
-    color: "#6B7280",
-    letterSpacing: 0.5,
-    marginBottom: 16,
+  pillRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 18,
   },
-  liveRow: {
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(22, 163, 74, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(22, 163, 74, 0.22)",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  pillIcon: {
+    fontSize: 14,
+  },
+  pillText: {
+    fontSize: 13,
+    fontFamily: "Inter_700Bold",
+    color: "#0B1A2E",
+    letterSpacing: 0.2,
+  },
+  pillDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D4AF37",
+  },
+  liveBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    backgroundColor: "rgba(22, 163, 74, 0.10)",
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(22, 163, 74, 0.25)",
   },
   liveDot: {
     width: 7,
@@ -160,9 +205,9 @@ const styles = StyleSheet.create({
   },
   liveLabel: {
     fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
     color: "#16A34A",
-    fontWeight: "600",
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
     textTransform: "uppercase",
   },
   footer: {

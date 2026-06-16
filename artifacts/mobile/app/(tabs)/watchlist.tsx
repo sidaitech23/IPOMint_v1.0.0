@@ -1,15 +1,18 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,19 +35,41 @@ export default function SMEScreen() {
   const router  = useRouter();
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
-  const [statusFilter, setStatus] = React.useState<StatusFilter>("upcoming");
+  const [statusFilter, setStatus] = useState<StatusFilter>("upcoming");
+  const [searchVisible, setSearchVisible] = useState(false);
+  const [searchQuery, setSearchQuery]     = useState("");
+  const searchInputRef = useRef<TextInput>(null);
+
+  const liveCount = allIpos.filter((i) => i.category === "sme" && i.status === "live").length;
+
+  const toggleSearch = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (searchVisible) {
+      setSearchQuery("");
+      Keyboard.dismiss();
+    } else {
+      setTimeout(() => searchInputRef.current?.focus(), 80);
+    }
+    setSearchVisible((v) => !v);
+  }, [searchVisible]);
+
+  const toggleStatus = useCallback((key: StatusFilter) => {
+    Haptics.selectionAsync();
+    setStatus((prev) => (prev === key ? "all" : key));
+  }, []);
 
   const smeIpos = allIpos.filter((ipo) => {
     if (ipo.category !== "sme") return false;
     if (statusFilter !== "all" && ipo.status !== statusFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        ipo.name.toLowerCase().includes(q) ||
+        (ipo.industry?.toLowerCase().includes(q) ?? false)
+      );
+    }
     return true;
   });
-
-  const liveCount = allIpos.filter((i) => i.category === "sme" && i.status === "live").length;
-
-  const toggleStatus = useCallback((key: StatusFilter) => {
-    setStatus((prev) => (prev === key ? "all" : key));
-  }, []);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -53,13 +78,38 @@ export default function SMEScreen() {
         screenSubtitle={liveCount > 0 ? `${liveCount} live now` : "Small & Medium Enterprises"}
         rightSlot={
           <Pressable
-            onPress={() => { router.push("/(tabs)/watchlist"); }}
-            style={[styles.watchlistBtn, { backgroundColor: colors.muted }]}
+            onPress={toggleSearch}
+            style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
           >
-            <Feather name="bookmark" size={19} color={colors.foreground} />
+            <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
           </Pressable>
         }
       />
+
+      {/* Search bar */}
+      {searchVisible && (
+        <View style={[styles.searchWrap, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+          <View style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <Feather name="search" size={15} color={colors.mutedForeground} />
+            <TextInput
+              ref={searchInputRef}
+              style={[styles.searchInput, { color: colors.foreground }]}
+              placeholder="Search by name or industry…"
+              placeholderTextColor={colors.mutedForeground}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+              onSubmitEditing={() => Keyboard.dismiss()}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <Feather name="x-circle" size={15} color={colors.mutedForeground} />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
       {/* Status filters */}
       <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
         <View style={styles.filterRow}>
@@ -93,6 +143,7 @@ export default function SMEScreen() {
       {/* List */}
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
         contentContainerStyle={[styles.listContent, { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 }]}
       >
@@ -106,7 +157,7 @@ export default function SMEScreen() {
             <Feather name="bar-chart-2" size={44} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No SME IPOs</Text>
             <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
-              {statusFilter !== "all" ? "Try a different status filter" : "No SME IPOs available right now"}
+              {searchQuery ? "No results for your search" : statusFilter !== "all" ? "Try a different status filter" : "No SME IPOs available right now"}
             </Text>
           </View>
         ) : (
@@ -119,12 +170,32 @@ export default function SMEScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    padding: 0,
+  },
   filterHeader: {
     borderBottomWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  watchlistBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   filterRow: { flexDirection: "row", gap: 8 },
   filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
   filterText: { fontSize: 12 },

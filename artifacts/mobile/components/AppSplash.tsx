@@ -1,89 +1,20 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Dimensions, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, {
-  Defs,
-  LinearGradient as SvgLinearGradient,
-  Stop,
-  Text as SvgText,
-  Path,
-  G,
-} from "react-native-svg";
+import { GradientMintText } from "@/components/GradientMintText";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
-
 const { width, height } = Dimensions.get("window");
 
-const LOGO_SIZE = Math.round(width * 0.46);
-const WM_WIDTH  = Math.round(width * 0.82);
-const WM_HEIGHT = Math.round(WM_WIDTH * 0.30);
-const FONT_SIZE = Math.round(WM_WIDTH * 0.205);
-
-function BrandWordmark() {
-  const vw = 320;
-  const vh = 96;
-  const fs = 60;
-
-  return (
-    <Svg width={WM_WIDTH} height={WM_HEIGHT} viewBox={`0 0 ${vw} ${vh}`}>
-      <Defs>
-        <SvgLinearGradient id="mintGrad" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%"   stopColor="#22C55E" />
-          <Stop offset="55%"  stopColor="#16A34A" />
-          <Stop offset="100%" stopColor="#14532D" />
-        </SvgLinearGradient>
-        <SvgLinearGradient id="leafGrad" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%"   stopColor="#86EFAC" />
-          <Stop offset="100%" stopColor="#16A34A" />
-        </SvgLinearGradient>
-      </Defs>
-
-      {/* IPO */}
-      <SvgText
-        fill="#0B1A2E"
-        fontSize={fs}
-        fontWeight="800"
-        fontFamily="Inter_800ExtraBold"
-        letterSpacing={-1.5}
-        x={2}
-        y={78}
-      >
-        IPO
-      </SvgText>
-
-      {/* space gap */}
-      {/* Mint */}
-      <SvgText
-        fill="url(#mintGrad)"
-        fontSize={fs}
-        fontWeight="800"
-        fontFamily="Inter_800ExtraBold"
-        letterSpacing={-1.5}
-        x={122}
-        y={78}
-      >
-        Mint
-      </SvgText>
-
-      {/* Two leaves above the "i" dot */}
-      <G transform="translate(168, 24)">
-        <G transform="rotate(-30)">
-          <Path d="M 0,18 C -6,11 -6,2 0,-9 C 6,2 6,11 0,18 Z" fill="url(#leafGrad)" />
-        </G>
-        <G transform="translate(7,0) rotate(30)">
-          <Path d="M 0,18 C -6,11 -6,2 0,-9 C 6,2 6,11 0,18 Z" fill="url(#leafGrad)" />
-        </G>
-      </G>
-    </Svg>
-  );
-}
+const LOGO_SIZE   = Math.round(width * 0.44);
+const FONT_SIZE   = Math.round(width * 0.135);
 
 interface Props {
   onDone: () => void;
 }
 
 export function AppSplash({ onDone }: Props) {
-  const logoScale      = useRef(new Animated.Value(0.4)).current;
+  const logoScale      = useRef(new Animated.Value(0.5)).current;
   const logoOpacity    = useRef(new Animated.Value(0)).current;
   const textOpacity    = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
@@ -97,13 +28,13 @@ export function AppSplash({ onDone }: Props) {
       Animated.spring(anim, { toValue: 1, tension: 80, friction: 9, delay, useNativeDriver: true });
 
     Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, tension: 90, friction: 8, useNativeDriver: true }),
+      Animated.spring(logoScale,   { toValue: 1, tension: 90, friction: 8, useNativeDriver: true }),
       Animated.timing(logoOpacity,    { toValue: 1, duration: 380, useNativeDriver: true }),
-      Animated.timing(textOpacity,    { toValue: 1, duration: 420, delay: 140, useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 380, delay: 300, useNativeDriver: true }),
-      pillIn(pill1Anim, 450),
-      pillIn(pill2Anim, 560),
-      pillIn(pill3Anim, 670),
+      Animated.timing(textOpacity,    { toValue: 1, duration: 420, delay: 160, useNativeDriver: true }),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 380, delay: 320, useNativeDriver: true }),
+      pillIn(pill1Anim, 460),
+      pillIn(pill2Anim, 570),
+      pillIn(pill3Anim, 680),
     ]).start(() => {
       setTimeout(() => {
         Animated.timing(screenOpacity, { toValue: 0, duration: 480, useNativeDriver: true }).start(onDone);
@@ -119,16 +50,17 @@ export function AppSplash({ onDone }: Props) {
         end={{ x: 0.5, y: 1 }}
         style={styles.container}
       >
-        {/* Logo */}
+        {/* Logo — same transparent M image as header, scaled up */}
         <Animated.Image
           source={mLogoImage}
           style={[styles.logo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
           resizeMode="contain"
         />
 
-        {/* Wordmark */}
-        <Animated.View style={[styles.wordmarkWrap, { opacity: textOpacity }]}>
-          <BrandWordmark />
+        {/* Wordmark — same pattern as header: "IPO " dark + GradientMintText */}
+        <Animated.View style={[styles.wordmarkRow, { opacity: textOpacity }]}>
+          <Text style={styles.ipoText}>IPO </Text>
+          <GradientMintText fontSize={FONT_SIZE} letterSpacing={-0.5} />
         </Animated.View>
 
         {/* Gold divider */}
@@ -141,21 +73,22 @@ export function AppSplash({ onDone }: Props) {
 
         {/* Keyword chips */}
         <View style={styles.pillRow}>
-          <Animated.View style={[styles.pill, { opacity: pill1Anim, transform: [{ scale: pill1Anim }] }]}>
-            <Text style={styles.pillText}>Invest</Text>
-          </Animated.View>
-          <Animated.View style={[styles.pillSep, { opacity: pill2Anim }]}>
-            <View style={styles.pillDot} />
-          </Animated.View>
-          <Animated.View style={[styles.pill, { opacity: pill2Anim, transform: [{ scale: pill2Anim }] }]}>
-            <Text style={styles.pillText}>Grow</Text>
-          </Animated.View>
-          <Animated.View style={[styles.pillSep, { opacity: pill3Anim }]}>
-            <View style={styles.pillDot} />
-          </Animated.View>
-          <Animated.View style={[styles.pill, { opacity: pill3Anim, transform: [{ scale: pill3Anim }] }]}>
-            <Text style={styles.pillText}>Track</Text>
-          </Animated.View>
+          {[
+            { anim: pill1Anim, label: "Invest" },
+            { anim: pill2Anim, label: "Grow" },
+            { anim: pill3Anim, label: "Track" },
+          ].map(({ anim, label }, i, arr) => (
+            <React.Fragment key={label}>
+              <Animated.View style={[styles.pill, { opacity: anim, transform: [{ scale: anim }] }]}>
+                <Text style={styles.pillText}>{label}</Text>
+              </Animated.View>
+              {i < arr.length - 1 && (
+                <Animated.View style={[styles.pillSep, { opacity: anim }]}>
+                  <View style={styles.pillDot} />
+                </Animated.View>
+              )}
+            </React.Fragment>
+          ))}
         </View>
 
         {/* Footer */}
@@ -177,11 +110,19 @@ const styles = StyleSheet.create({
   logo: {
     width: LOGO_SIZE,
     height: LOGO_SIZE,
-    marginBottom: height * 0.032,
+    marginBottom: height * 0.028,
   },
-  wordmarkWrap: {
-    marginBottom: height * 0.018,
+  wordmarkRow: {
+    flexDirection: "row",
     alignItems: "center",
+    marginBottom: height * 0.018,
+  },
+  ipoText: {
+    fontSize: FONT_SIZE,
+    fontFamily: "Inter_800ExtraBold",
+    color: "#0B1A2E",
+    letterSpacing: -0.5,
+    lineHeight: FONT_SIZE * 1.15,
   },
   divider: {
     width: width * 0.52,
@@ -195,7 +136,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     color: "#6B7280",
     letterSpacing: 0.3,
-    marginBottom: height * 0.028,
+    marginBottom: height * 0.030,
     textAlign: "center",
   },
   pillRow: {

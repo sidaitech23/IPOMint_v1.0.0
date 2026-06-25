@@ -180,6 +180,14 @@ export default function DashboardScreen() {
               <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
             </Pressable>
 
+            {/* Watchlist */}
+            <Pressable
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/watchlist-page"); }}
+              style={[styles.iconBtn, { backgroundColor: colors.muted }]}
+            >
+              <Feather name="bookmark" size={19} color={colors.foreground} />
+            </Pressable>
+
             {/* Bell */}
             <Pressable
               onPress={toggleNotif}
@@ -221,7 +229,7 @@ export default function DashboardScreen() {
         </Animated.View>
 
         {/* Status filter pills */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+        <View style={styles.filterRow}>
           {STATUS_FILTERS.map((f) => {
             const active = statusFilter === f.key;
             return (
@@ -251,7 +259,7 @@ export default function DashboardScreen() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
       </Animated.View>
 
       {/* ── Notification Popup ── */}
@@ -397,8 +405,8 @@ const styles = StyleSheet.create({
   searchBarWrap: { overflow: "hidden", paddingHorizontal: 16, paddingBottom: 2 },
   searchBar: { flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: Platform.OS === "web" ? 10 : 8, gap: 8 },
   searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0, outlineWidth: 0, outlineStyle: "none" } as any,
-  filterRow: { paddingHorizontal: 16, gap: 8, flexDirection: "row", paddingBottom: 4 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5 },
+  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
+  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
   filterText: { fontSize: 12 },
   notifPanel: {
     position: "absolute", right: 12, width: 300, zIndex: 50, borderRadius: 16, borderWidth: 1, overflow: "hidden",

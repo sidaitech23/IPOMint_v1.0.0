@@ -161,7 +161,7 @@ export default function DashboardScreen() {
         {/* Brand row */}
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
-            <View style={[styles.logoBox, { backgroundColor: "#FFFFFF", borderColor: colors.border }]}>
+            <View style={styles.logoBox}>
               <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
             </View>
             <View>
@@ -404,15 +404,11 @@ const styles = StyleSheet.create({
   logoBox: {
     width: 48, height: 48, borderRadius: 14,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, overflow: "hidden",
-    ...Platform.select({
-      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.10, shadowRadius: 6 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 2px 6px rgba(0,0,0,0.10)" },
-    }),
+    backgroundColor: "transparent",
+    overflow: "hidden",
   },
-  logoImg: { width: 44, height: 44 },
-  brandNameRow: { flexDirection: "row", alignItems: "baseline" },
+  logoImg: { width: 48, height: 48 },
+  brandNameRow: { flexDirection: "row", alignItems: "center" },
   brandName: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },

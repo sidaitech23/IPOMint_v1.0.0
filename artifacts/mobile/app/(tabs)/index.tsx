@@ -21,9 +21,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
+import { GradientMintText } from "@/components/GradientMintText";
 import type { IpoStatus } from "@workspace/api-client-react";
 
-const ipoMintLogo = require("@/assets/ipo-mint-logo-full.png");
+const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 type StatusFilter = IpoStatus | "listed" | "all";
 
@@ -160,21 +161,29 @@ export default function DashboardScreen() {
         {/* Brand row */}
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
-            <Image source={ipoMintLogo} style={styles.mainLogo} resizeMode="contain" />
-            <View style={styles.liveIndicator}>
-              {isLoading ? (
-                <>
-                  <View style={[styles.liveDotSmall, { backgroundColor: colors.warning }]} />
-                  <Text style={[styles.liveText, { color: colors.mutedForeground }]}>Syncing…</Text>
-                </>
-              ) : (
-                <>
-                  <View style={[styles.liveDotSmall, { backgroundColor: colors.success }]} />
-                  <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
-                    Updated {formatLastUpdated(lastUpdated)}
-                  </Text>
-                </>
-              )}
+            <View style={[styles.logoBox, { backgroundColor: "#FFFFFF", borderColor: colors.border }]}>
+              <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
+            </View>
+            <View>
+              <View style={styles.brandNameRow}>
+                <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
+                <GradientMintText fontSize={22} letterSpacing={-0.3} />
+              </View>
+              <View style={styles.liveIndicator}>
+                {isLoading ? (
+                  <>
+                    <View style={[styles.liveDotSmall, { backgroundColor: colors.warning }]} />
+                    <Text style={[styles.liveText, { color: colors.mutedForeground }]}>Syncing…</Text>
+                  </>
+                ) : (
+                  <>
+                    <View style={[styles.liveDotSmall, { backgroundColor: colors.success }]} />
+                    <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
+                      Updated {formatLastUpdated(lastUpdated)}
+                    </Text>
+                  </>
+                )}
+              </View>
             </View>
           </View>
 
@@ -391,8 +400,20 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 14 },
-  brandRow: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
-  mainLogo: { height: 36, width: 160 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  logoBox: {
+    width: 48, height: 48, borderRadius: 14,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, overflow: "hidden",
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.10, shadowRadius: 6 },
+      android: { elevation: 3 },
+      web: { boxShadow: "0 2px 6px rgba(0,0,0,0.10)" },
+    }),
+  },
+  logoImg: { width: 44, height: 44 },
+  brandNameRow: { flexDirection: "row", alignItems: "baseline" },
+  brandName: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },
   liveText: { fontSize: 11, fontFamily: "Inter_400Regular" },

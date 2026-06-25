@@ -89,33 +89,14 @@ export default function SMEScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         rightSlot={
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={onRefresh}
-              style={[styles.iconBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
-            >
-              <Feather name="refresh-cw" size={18} color={isRefetching ? colors.primary : colors.foreground} />
-            </Pressable>
-            <Pressable
-              onPress={toggleSearch}
-              style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
-            >
-              <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={toggleSearch}
+            style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
+          >
+            <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
+          </Pressable>
         }
       />
-
-      {/* Sub-header: last updated */}
-      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.syncRow}>
-          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
-          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
-            {isLoading || isRefetching ? "Refreshing SME IPOs…" : `Updated ${formatTime(lastUpdated)}`}
-          </Text>
-        </View>
-        <Text style={[styles.smeLabel, { color: colors.mutedForeground }]}>SME Exchange</Text>
-      </View>
 
       {/* Search bar */}
       {searchVisible && (

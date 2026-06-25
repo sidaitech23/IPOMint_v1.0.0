@@ -16,4 +16,5 @@ export interface NewsItem {
   logoColor: string;
   logoInitial: string;
   summary: string;
+  link?: string;
 }

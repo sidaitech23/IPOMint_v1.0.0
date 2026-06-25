@@ -1,0 +1,162 @@
+import { logger } from "../lib/logger";
+
+export interface NseIpo {
+  id: string;
+  name: string;
+  symbol: string;
+  type: "Mainboard" | "SME";
+  exchange: "NSE";
+  priceBand: string;
+  lotSize: number;
+  issueSize: string;
+  openDate: string;
+  closeDate: string;
+  listingDate: string;
+  status: "upcoming" | "live" | "closed" | "listed";
+  logoColor: string;
+  logoInitial: string;
+  industry: string;
+  retail: number;
+  qib: number;
+  nii: number;
+  total: number;
+}
+
+const LOGO_COLORS = [
+  "#0EA5E9","#8B5CF6","#EC4899","#F59E0B","#16A34A",
+  "#DC2626","#1E3A8A","#0F766E","#7C3AED","#EF4444",
+];
+
+function computeStatus(openDate: string, closeDate: string, listingDate: string): "upcoming" | "live" | "closed" | "listed" {
+  const parse = (s: string) => { const d = new Date(s); return isNaN(d.getTime()) ? null : d; };
+  const open = parse(openDate);
+  const close = parse(closeDate);
+  const listing = parse(listingDate);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (listing && today > listing) return "listed";
+  if (!open || !close) return "upcoming";
+  const closeEnd = new Date(close.getFullYear(), close.getMonth(), close.getDate(), 23, 59, 59);
+  if (today < open) return "upcoming";
+  if (now <= closeEnd) return "live";
+  return "closed";
+}
+
+function isoToDisplay(s: string): string {
+  if (!s || s === "TBA") return "TBA";
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+interface NseApiItem {
+  companyName?: string;
+  symbol?: string;
+  issueType?: string;
+  openDate?: string;
+  closeDate?: string;
+  listingDate?: string;
+  issuePrice?: string | number;
+  minBidQuantity?: number | string;
+  issueSize?: number | string;
+  subscriptionStatus?: string;
+  subscription?: number | string;
+}
+
+async function tryNseFetch(): Promise<NseApiItem[]> {
+  try {
+    const homeRes = await fetch("https://www.nseindia.com", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.5",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    const rawCookies = homeRes.headers.get("set-cookie") ?? "";
+    const cookies = rawCookies.split(",").map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
+
+    const apiRes = await fetch("https://www.nseindia.com/api/allIpo", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        Accept: "application/json, text/plain, */*",
+        Referer: "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+        "X-Requested-With": "XMLHttpRequest",
+        Cookie: cookies,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!apiRes.ok) {
+      logger.warn({ status: apiRes.status }, "NSE allIpo API returned non-200");
+      return [];
+    }
+
+    const json = await apiRes.json() as { upcoming?: NseApiItem[]; current?: NseApiItem[]; closed?: NseApiItem[] } | NseApiItem[];
+    if (Array.isArray(json)) return json;
+    return [
+      ...(json.upcoming ?? []),
+      ...(json.current ?? []),
+      ...(json.closed ?? []),
+    ];
+  } catch (err) {
+    logger.warn({ err }, "NSE collector: fetch blocked or timed out (expected in server env)");
+    return [];
+  }
+}
+
+function mapNseItem(item: NseApiItem, idx: number): NseIpo {
+  const name = item.companyName ?? `NSE IPO ${idx + 1}`;
+  const symbol = item.symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8);
+  const rawType = (item.issueType ?? "").toLowerCase();
+  const type: "Mainboard" | "SME" = rawType.includes("sme") ? "SME" : "Mainboard";
+
+  const openDate = isoToDisplay(item.openDate ?? "TBA");
+  const closeDate = isoToDisplay(item.closeDate ?? "TBA");
+  const listingDate = isoToDisplay(item.listingDate ?? "TBA");
+
+  const rawPrice = String(item.issuePrice ?? "").replace(/[^\d-]/g, "");
+  const priceBand = rawPrice ? `₹${rawPrice}` : "TBA";
+
+  const lotSize = typeof item.minBidQuantity === "number"
+    ? item.minBidQuantity
+    : parseInt(String(item.minBidQuantity ?? "0")) || 0;
+
+  const issueSize = item.issueSize ? `₹${item.issueSize} Cr` : "TBA";
+
+  const status = computeStatus(item.openDate ?? "", item.closeDate ?? "", item.listingDate ?? "");
+
+  const sub = typeof item.subscription === "number"
+    ? item.subscription
+    : parseFloat(String(item.subscription ?? "0")) || 0;
+
+  return {
+    id: `nse-${symbol.toLowerCase()}`,
+    name,
+    symbol,
+    type,
+    exchange: "NSE",
+    priceBand,
+    lotSize,
+    issueSize,
+    openDate,
+    closeDate,
+    listingDate,
+    status,
+    logoColor: LOGO_COLORS[idx % LOGO_COLORS.length],
+    logoInitial: name.charAt(0).toUpperCase(),
+    industry: "—",
+    retail: 0,
+    qib: 0,
+    nii: 0,
+    total: sub,
+  };
+}
+
+export async function collectNseIpos(): Promise<NseIpo[]> {
+  const raw = await tryNseFetch();
+  if (raw.length === 0) return [];
+  const mapped = raw.map((item, idx) => mapNseItem(item, idx));
+  logger.info({ count: mapped.length }, "NSE collector: fetched IPOs");
+  return mapped;
+}

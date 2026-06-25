@@ -13,4 +13,5 @@ export const IpoStatus = {
   upcoming: 'upcoming',
   live: 'live',
   closed: 'closed',
+  listed: 'listed',
 } as const;

@@ -39,7 +39,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [upcoming, live, closed]
+            enum: [upcoming, live, closed, listed]
         - name: category
           in: query
           required: false
@@ -104,7 +104,7 @@ paths:
     get:
       operationId: listNews
       tags: [ipos]
-      summary: List IPO news
+      summary: List live IPO news from NSE/BSE announcements
       responses:
         "200":
           description: News list
@@ -167,7 +167,7 @@ components:
           type: string
         status:
           type: string
-          enum: [upcoming, live, closed]
+          enum: [upcoming, live, closed, listed]
         category:
           type: string
           enum: [mainboard, sme]
@@ -291,6 +291,8 @@ components:
         logoInitial:
           type: string
         summary:
+          type: string
+        link:
           type: string
       required:
         - id

@@ -2,7 +2,7 @@ import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -23,11 +23,16 @@ import { AppHeader } from "@/components/AppHeader";
 
 const STATUS_FILTERS = [
   { key: "upcoming" as const, label: "Upcoming", icon: "calendar" },
-  { key: "live"     as const, label: "Live",     icon: "radio" },
+  { key: "live"     as const, label: "Open",     icon: "radio" },
   { key: "closed"   as const, label: "Closed",   icon: "check-circle" },
+  { key: "listed"   as const, label: "Listed",   icon: "trending-up" },
 ];
 
-type StatusFilter = "upcoming" | "live" | "closed" | "all";
+type StatusFilter = "upcoming" | "live" | "closed" | "listed" | "all";
+
+function formatTime(d: Date): string {
+  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
 
 export default function SMEScreen() {
   const colors  = useColors();
@@ -38,9 +43,18 @@ export default function SMEScreen() {
   const [statusFilter, setStatus] = useState<StatusFilter>("upcoming");
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery]     = useState("");
+  const [lastUpdated, setLastUpdated]     = useState<Date>(new Date());
   const searchInputRef = useRef<TextInput>(null);
 
   const liveCount = allIpos.filter((i) => i.category === "sme" && i.status === "live").length;
+
+  // Auto-refresh every 5 minutes
+  useEffect(() => {
+    const interval = setInterval(() => { refetch(); setLastUpdated(new Date()); }, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [refetch]);
+
+  const onRefresh = useCallback(() => { refetch(); setLastUpdated(new Date()); }, [refetch]);
 
   const toggleSearch = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -75,14 +89,33 @@ export default function SMEScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         rightSlot={
-          <Pressable
-            onPress={toggleSearch}
-            style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
-          >
-            <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={onRefresh}
+              style={[styles.iconBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
+            >
+              <Feather name="refresh-cw" size={18} color={isRefetching ? colors.primary : colors.foreground} />
+            </Pressable>
+            <Pressable
+              onPress={toggleSearch}
+              style={[styles.iconBtn, { backgroundColor: searchVisible ? colors.primary : colors.muted }]}
+            >
+              <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
+            </Pressable>
+          </View>
         }
       />
+
+      {/* Sub-header: last updated */}
+      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <View style={styles.syncRow}>
+          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
+          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
+            {isLoading || isRefetching ? "Refreshing SME IPOs…" : `Updated ${formatTime(lastUpdated)}`}
+          </Text>
+        </View>
+        <Text style={[styles.smeLabel, { color: colors.mutedForeground }]}>SME Exchange</Text>
+      </View>
 
       {/* Search bar */}
       {searchVisible && (
@@ -142,8 +175,8 @@ export default function SMEScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
         contentContainerStyle={[styles.listContent, { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 }]}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         {isLoading ? (
           <View style={styles.centeredState}>
@@ -168,7 +201,13 @@ export default function SMEScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  headerActions: { flexDirection: "row", gap: 8 },
   iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4 },
+  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  smeLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
   searchWrap: {
     paddingHorizontal: 16,
     paddingVertical: 10,

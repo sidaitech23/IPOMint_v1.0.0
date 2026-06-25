@@ -1,6 +1,6 @@
 import { useListNews } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -16,37 +16,67 @@ import { useColors } from "@/hooks/useColors";
 import type { NewsItem } from "@workspace/api-client-react";
 import { AppHeader } from "@/components/AppHeader";
 
+function formatTime(d: Date): string {
+  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
 export default function NewsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { data: news = [], isLoading } = useListNews();
+  const { data: news = [], isLoading, refetch, isRefetching } = useListNews();
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  const ipoNews = news.filter((n) => n.category === "IPO Update");
+  // Auto-refresh every 2 minutes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refetch();
+      setLastUpdated(new Date());
+    }, 2 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [refetch]);
+
+  const onRefresh = () => { refetch(); setLastUpdated(new Date()); };
+
+  const ipoNews = news.filter((n) => n.category === "IPO Update" || n.category === "GMP Alert" || n.category === "Allotment" || n.category === "Subscription" || n.category === "Listing" || n.category === "Analysis");
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader />
 
+      {/* Sub-header: last updated + refresh */}
+      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <View style={styles.syncRow}>
+          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
+          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
+            {isLoading || isRefetching ? "Refreshing…" : `Updated ${formatTime(lastUpdated)}`}
+          </Text>
+        </View>
+        <Pressable
+          onPress={onRefresh}
+          style={[styles.refreshBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
+        >
+          <Feather name="refresh-cw" size={14} color={isRefetching ? colors.primary : colors.mutedForeground} />
+          <Text style={[styles.refreshText, { color: isRefetching ? colors.primary : colors.mutedForeground }]}>Refresh</Text>
+        </Pressable>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 }]}
       >
         {isLoading ? (
           <View style={styles.loadingState}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-              Loading news…
-            </Text>
+            <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>Loading live IPO news…</Text>
           </View>
         ) : ipoNews.length === 0 ? (
           <View style={styles.emptyState}>
             <Feather name="file-text" size={40} color={colors.mutedForeground} />
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              No IPO news available right now
-            </Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No live news available</Text>
+            <Pressable onPress={onRefresh} style={[styles.retryBtn, { backgroundColor: colors.secondary }]}>
+              <Feather name="refresh-cw" size={14} color={colors.primary} />
+              <Text style={[styles.retryText, { color: colors.primary }]}>Try again</Text>
+            </Pressable>
           </View>
         ) : (
           ipoNews.map((item, i) => <NewsCard key={item.id} item={item} index={i} colors={colors} />)
@@ -67,14 +97,24 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
     ]).start();
   }, []);
 
+  const catColors: Record<string, string> = {
+    "GMP Alert": colors.warning,
+    "Allotment": colors.success,
+    "Listing": colors.primary,
+    "Subscription": "#8B5CF6",
+    "Analysis": "#6B7280",
+    "IPO Update": colors.primary,
+  };
+  const catColor = catColors[item.category] ?? colors.primary;
+
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
       <Pressable style={[styles.newsCard, { backgroundColor: colors.card }]}>
-        {item.isAlert && <View style={[styles.alertStripe, { backgroundColor: colors.primary }]} />}
+        {item.isAlert && <View style={[styles.alertStripe, { backgroundColor: catColor }]} />}
         <View style={styles.newsContent}>
           <View style={styles.newsTop}>
-            <View style={[styles.catBadge, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.catBadgeText, { color: colors.primary }]}>IPO Update</Text>
+            <View style={[styles.catBadge, { backgroundColor: catColor + "18" }]}>
+              <Text style={[styles.catBadgeText, { color: catColor }]}>{item.category}</Text>
             </View>
             <Text style={[styles.newsTime, { color: colors.mutedForeground }]}>{item.time}</Text>
           </View>
@@ -97,15 +137,21 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4 },
+  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   content: { padding: 16, gap: 12 },
   loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
   loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   emptyState: { alignItems: "center", paddingTop: 80, gap: 14 },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  retryBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, marginTop: 4 },
+  retryText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   newsCard: {
-    borderRadius: 16,
-    overflow: "hidden",
-    flexDirection: "row",
+    borderRadius: 16, overflow: "hidden", flexDirection: "row",
     ...Platform.select({
       ios: { shadowColor: "#1A1A2E", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10 },
       android: { elevation: 2 },

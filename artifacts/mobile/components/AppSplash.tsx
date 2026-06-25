@@ -50,17 +50,22 @@ export function AppSplash({ onDone }: Props) {
         end={{ x: 0.5, y: 1 }}
         style={styles.container}
       >
-        {/* Logo — same transparent M image as header, scaled up */}
-        <Animated.Image
-          source={mLogoImage}
-          style={[styles.logo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
-          resizeMode="contain"
-        />
-
-        {/* Wordmark — same pattern as header: "IPO " dark + GradientMintText */}
-        <Animated.View style={[styles.wordmarkRow, { opacity: textOpacity }]}>
-          <Text style={styles.ipoText}>IPO </Text>
-          <GradientMintText fontSize={FONT_SIZE} letterSpacing={-0.5} />
+        {/* Logo + wordmark on one line — mirrors the header exactly */}
+        <Animated.View
+          style={[
+            styles.brandRow,
+            { opacity: logoOpacity, transform: [{ scale: logoScale }] },
+          ]}
+        >
+          <Animated.Image
+            source={mLogoImage}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+          <Animated.View style={[styles.wordmarkRow, { opacity: textOpacity }]}>
+            <Text style={styles.ipoText}>IPO </Text>
+            <GradientMintText fontSize={FONT_SIZE} letterSpacing={-0.5} />
+          </Animated.View>
         </Animated.View>
 
         {/* Gold divider */}
@@ -107,15 +112,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 24,
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: height * 0.032,
+  },
   logo: {
     width: LOGO_SIZE,
     height: LOGO_SIZE,
-    marginBottom: height * 0.028,
   },
   wordmarkRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: height * 0.018,
   },
   ipoText: {
     fontSize: FONT_SIZE,

@@ -1,0 +1,201 @@
+import { eq } from "drizzle-orm";
+import { db } from "@workspace/db";
+import { iposTable, subscriptionsTable, listingsTable } from "@workspace/db";
+import { logger } from "../lib/logger";
+import { collectNseIpos, type NseIpo } from "./nseCollector";
+import { collectBseIpos, type BseIpo } from "./bseCollector";
+
+type IpoRecord = NseIpo | BseIpo;
+
+const LOGO_COLORS = [
+  "#0EA5E9","#8B5CF6","#EC4899","#F59E0B","#16A34A",
+  "#DC2626","#1E3A8A","#0F766E","#7C3AED","#EF4444",
+];
+
+const MONTH_MAP: Record<string, number> = {
+  jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11,
+  january:0, february:1, march:2, april:3, june:5, july:6, august:7,
+  september:8, october:9, november:10, december:11,
+};
+
+function parseDateStr(s: string): Date | null {
+  if (!s || s === "TBA" || s === "—") return null;
+  const m1 = s.match(/^(\w+)\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (m1) {
+    const mon = MONTH_MAP[m1[1].toLowerCase()];
+    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
+  }
+  const m2 = s.match(/^(\d{1,2})\s+(\w+),?\s+(\d{4})$/);
+  if (m2) {
+    const mon = MONTH_MAP[m2[2].toLowerCase()];
+    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function computeStatus(openDate: string, closeDate: string, listingDate: string): string {
+  const open = parseDateStr(openDate);
+  const close = parseDateStr(closeDate);
+  const listing = parseDateStr(listingDate);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (listing && today > listing) return "listed";
+  if (!open || !close) return "upcoming";
+  const closeEnd = new Date(close.getFullYear(), close.getMonth(), close.getDate(), 23, 59, 59);
+  if (today < open) return "upcoming";
+  if (now <= closeEnd) return "live";
+  return "closed";
+}
+
+const SEED_IPOS = [
+  { id:"ather-energy", name:"Ather Energy Ltd", symbol:"ATHER", type:"Mainboard", exchange:"NSE", priceBand:"₹304 – 321", lotSize:46, issueSize:"₹3,100 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#0EA5E9", logoInitial:"A", industry:"EV Manufacturing", rating:4, retail:4.2, qib:11.3, nii:5.9, total:6.8 },
+  { id:"rajsree-elec", name:"Rajsree Electricals", symbol:"RAJSREE", type:"SME", exchange:"NSE", priceBand:"₹82 – 87", lotSize:1600, issueSize:"₹38 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#F59E0B", logoInitial:"R", industry:"Electrical Components", rating:3, retail:22.1, qib:0, nii:11.2, total:18.4 },
+  { id:"orion-infra", name:"Orion Infra Projects", symbol:"ORIONINF", type:"SME", exchange:"NSE", priceBand:"₹115 – 122", lotSize:1200, issueSize:"₹29 Cr", openDate:"Jun 12, 2026", closeDate:"Jun 16, 2026", listingDate:"Jun 19, 2026", logoColor:"#7C3AED", logoInitial:"O", industry:"Infrastructure", rating:3, retail:13.4, qib:0, nii:7.8, total:11.6 },
+  { id:"tata-capital", name:"Tata Capital Ltd", symbol:"TATACAP", type:"Mainboard", exchange:"NSE", priceBand:"₹310 – 326", lotSize:46, issueSize:"₹15,512 Cr", openDate:"Jun 9, 2026", closeDate:"Jun 11, 2026", listingDate:"Jun 17, 2026", logoColor:"#1E3A8A", logoInitial:"T", industry:"Financial Services", rating:5, retail:8.4, qib:22.1, nii:17.3, total:14.2 },
+  { id:"zepto", name:"Zepto (Kiranakart)", symbol:"ZEPTO", type:"Mainboard", exchange:"NSE", priceBand:"₹180 – 190", lotSize:78, issueSize:"₹4,500 Cr", openDate:"Jun 18, 2026", closeDate:"Jun 20, 2026", listingDate:"Jun 25, 2026", logoColor:"#8B5CF6", logoInitial:"Z", industry:"Quick Commerce", rating:4, retail:0, qib:0, nii:0, total:0 },
+  { id:"boat", name:"boAt (Imagine Marketing)", symbol:"BOAT", type:"Mainboard", exchange:"NSE", priceBand:"₹270 – 285", lotSize:52, issueSize:"₹2,000 Cr", openDate:"Jun 24, 2026", closeDate:"Jun 26, 2026", listingDate:"Jul 1, 2026", logoColor:"#DC2626", logoInitial:"B", industry:"Consumer Electronics", rating:4, retail:0, qib:0, nii:0, total:0 },
+  { id:"vedic-agro", name:"Vedic Agro Sciences", symbol:"VEDAGRO", type:"SME", exchange:"NSE", priceBand:"₹62 – 66", lotSize:2000, issueSize:"₹21 Cr", openDate:"Jun 19, 2026", closeDate:"Jun 23, 2026", listingDate:"Jun 27, 2026", logoColor:"#16A34A", logoInitial:"V", industry:"Agrochemicals", rating:3, retail:0, qib:0, nii:0, total:0 },
+  { id:"pine-labs", name:"Pine Labs Ltd", symbol:"PINELABS", type:"Mainboard", exchange:"NSE", priceBand:"₹210 – 221", lotSize:67, issueSize:"₹3,900 Cr", openDate:"Nov 7, 2025", closeDate:"Nov 11, 2025", listingDate:"Nov 14, 2025", logoColor:"#F59E0B", logoInitial:"P", industry:"FinTech / Payments", rating:3, retail:2.1, qib:9.1, nii:3.2, total:4.8 },
+  { id:"groww", name:"Groww (Billionbrains)", symbol:"GROWW", type:"Mainboard", exchange:"NSE", priceBand:"₹96 – 100", lotSize:150, issueSize:"₹6,632 Cr", openDate:"Nov 5, 2025", closeDate:"Nov 7, 2025", listingDate:"Nov 12, 2025", logoColor:"#8B5CF6", logoInitial:"G", industry:"FinTech / Investing", rating:4, retail:9.43, qib:22.02, nii:14.20, total:17.60 },
+  { id:"meesho", name:"Meesho Inc.", symbol:"MEESHO", type:"Mainboard", exchange:"NSE", priceBand:"₹143 – 150", lotSize:100, issueSize:"₹4,200 Cr", openDate:"Sep 15, 2025", closeDate:"Sep 17, 2025", listingDate:"Sep 22, 2025", logoColor:"#EC4899", logoInitial:"M", industry:"Social Commerce", rating:4, retail:12.1, qib:31.4, nii:18.9, total:22.3 },
+  { id:"swiggy", name:"Swiggy Ltd", symbol:"SWIGGY", type:"Mainboard", exchange:"NSE", priceBand:"₹371 – 390", lotSize:38, issueSize:"₹11,327 Cr", openDate:"Nov 6, 2024", closeDate:"Nov 8, 2024", listingDate:"Nov 13, 2024", logoColor:"#FF6900", logoInitial:"S", industry:"Food Delivery", rating:3, retail:1.14, qib:6.02, nii:3.11, total:3.59 },
+  { id:"hyundai", name:"Hyundai Motor India", symbol:"HYUNDAI", type:"Mainboard", exchange:"NSE", priceBand:"₹1,865 – 1,960", lotSize:7, issueSize:"₹27,870 Cr", openDate:"Oct 15, 2024", closeDate:"Oct 17, 2024", listingDate:"Oct 22, 2024", logoColor:"#003087", logoInitial:"H", industry:"Automobile", rating:3, retail:0.50, qib:6.98, nii:0.60, total:2.37 },
+  { id:"waaree", name:"Waaree Energies", symbol:"WAAREEENER", type:"Mainboard", exchange:"NSE", priceBand:"₹1,427 – 1,503", lotSize:9, issueSize:"₹4,321 Cr", openDate:"Oct 21, 2024", closeDate:"Oct 23, 2024", listingDate:"Oct 28, 2024", logoColor:"#F59E0B", logoInitial:"W", industry:"Solar Energy", rating:5, retail:11.31, qib:208.87, nii:62.48, total:76.34 },
+  { id:"bajajhfl", name:"Bajaj Housing Finance", symbol:"BAJAJHFL", type:"Mainboard", exchange:"NSE", priceBand:"₹66 – 70", lotSize:214, issueSize:"₹6,560 Cr", openDate:"Sep 9, 2024", closeDate:"Sep 11, 2024", listingDate:"Sep 16, 2024", logoColor:"#1E3A8A", logoInitial:"B", industry:"Housing Finance", rating:5, retail:10.18, qib:209.36, nii:43.35, total:63.61 },
+  { id:"sagility", name:"Sagility India", symbol:"SAGILITY", type:"Mainboard", exchange:"NSE", priceBand:"₹28 – 30", lotSize:500, issueSize:"₹2,107 Cr", openDate:"Nov 5, 2024", closeDate:"Nov 7, 2024", listingDate:"Nov 12, 2024", logoColor:"#7C3AED", logoInitial:"S", industry:"Healthcare IT", rating:3, retail:1.84, qib:5.10, nii:2.40, total:3.20 },
+  { id:"ntpcgreen", name:"NTPC Green Energy", symbol:"NTPCGREEN", type:"Mainboard", exchange:"NSE", priceBand:"₹108 – 113", lotSize:132, issueSize:"₹10,000 Cr", openDate:"Nov 19, 2024", closeDate:"Nov 22, 2024", listingDate:"Nov 27, 2024", logoColor:"#16A34A", logoInitial:"N", industry:"Renewable Energy", rating:4, retail:1.20, qib:3.54, nii:1.89, total:2.55 },
+  { id:"ixigo", name:"Ixigo (Le Travenues)", symbol:"IXIGO", type:"Mainboard", exchange:"NSE", priceBand:"₹88 – 93", lotSize:161, issueSize:"₹740 Cr", openDate:"Jun 10, 2024", closeDate:"Jun 12, 2024", listingDate:"Jun 18, 2024", logoColor:"#EF4444", logoInitial:"I", industry:"Travel Tech", rating:4, retail:39.97, qib:175.33, nii:80.21, total:98.34 },
+  { id:"emcure", name:"Emcure Pharmaceuticals", symbol:"EMCURE", type:"Mainboard", exchange:"NSE", priceBand:"₹960 – 1,008", lotSize:14, issueSize:"₹1,952 Cr", openDate:"Jul 3, 2024", closeDate:"Jul 5, 2024", listingDate:"Jul 10, 2024", logoColor:"#0F766E", logoInitial:"E", industry:"Pharmaceuticals", rating:4, retail:27.56, qib:132.10, nii:58.43, total:68.50 },
+  { id:"awfis", name:"Awfis Space Solutions", symbol:"AWFIS", type:"Mainboard", exchange:"NSE", priceBand:"₹364 – 383", lotSize:39, issueSize:"₹598 Cr", openDate:"May 22, 2024", closeDate:"May 24, 2024", listingDate:"May 30, 2024", logoColor:"#0EA5E9", logoInitial:"A", industry:"Flexible Workspace", rating:4, retail:28.42, qib:253.50, nii:92.18, total:108.47 },
+] as const;
+
+function deduplicateByName(records: IpoRecord[]): IpoRecord[] {
+  const seen = new Map<string, IpoRecord>();
+  for (const r of records) {
+    const key = r.name.toLowerCase().slice(0, 12).replace(/\s+/g, "");
+    if (!seen.has(key)) seen.set(key, r);
+  }
+  return [...seen.values()];
+}
+
+async function upsertIpos(records: IpoRecord[]): Promise<void> {
+  for (const r of records) {
+    const status = computeStatus(r.openDate, r.closeDate, r.listingDate);
+    try {
+      await db
+        .insert(iposTable)
+        .values({
+          id: r.id,
+          name: r.name,
+          symbol: r.symbol,
+          type: r.type,
+          exchange: r.exchange,
+          priceBand: r.priceBand,
+          lotSize: r.lotSize,
+          issueSize: r.issueSize,
+          openDate: r.openDate,
+          closeDate: r.closeDate,
+          listingDate: r.listingDate,
+          status,
+          source: r.exchange,
+          logoColor: r.logoColor,
+          logoInitial: r.logoInitial,
+          industry: r.industry,
+          rating: "rating" in r ? (r as { rating?: number }).rating ?? 3 : 3,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: iposTable.id,
+          set: {
+            status,
+            priceBand: r.priceBand,
+            lotSize: r.lotSize,
+            issueSize: r.issueSize,
+            openDate: r.openDate,
+            closeDate: r.closeDate,
+            listingDate: r.listingDate,
+            updatedAt: new Date(),
+          },
+        });
+
+      await db
+        .insert(subscriptionsTable)
+        .values({
+          ipoId: r.id,
+          retail: r.retail,
+          qib: r.qib,
+          nii: r.nii,
+          employee: 0,
+          total: r.total,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: subscriptionsTable.ipoId,
+          set: {
+            retail: r.retail > 0 ? r.retail : undefined,
+            qib: r.qib > 0 ? r.qib : undefined,
+            nii: r.nii > 0 ? r.nii : undefined,
+            total: r.total > 0 ? r.total : undefined,
+            updatedAt: new Date(),
+          },
+        });
+    } catch (err) {
+      logger.warn({ err, id: r.id }, "upsert failed for IPO");
+    }
+  }
+}
+
+async function seedIfEmpty(): Promise<void> {
+  try {
+    const count = await db.$count(iposTable);
+    if (count > 0) return;
+    logger.info("DB empty — seeding curated IPO data");
+    const seedRecords = SEED_IPOS.map((s, idx) => ({
+      ...s,
+      logoColor: s.logoColor ?? LOGO_COLORS[idx % LOGO_COLORS.length],
+    }));
+    await upsertIpos(seedRecords as unknown as IpoRecord[]);
+    logger.info({ count: seedRecords.length }, "Seed complete");
+  } catch (err) {
+    logger.warn({ err }, "Seed check failed");
+  }
+}
+
+export async function runAggregator(): Promise<void> {
+  logger.info("IPO aggregator: starting sync");
+  await seedIfEmpty();
+
+  const [nseIpos, bseIpos] = await Promise.allSettled([
+    collectNseIpos(),
+    collectBseIpos(),
+  ]);
+
+  const all: IpoRecord[] = [
+    ...(nseIpos.status === "fulfilled" ? nseIpos.value : []),
+    ...(bseIpos.status === "fulfilled" ? bseIpos.value : []),
+  ];
+
+  if (all.length === 0) {
+    logger.info("NSE/BSE returned no data — refreshing statuses from DB");
+    await refreshDbStatuses();
+    return;
+  }
+
+  const deduped = deduplicateByName(all);
+  await upsertIpos(deduped);
+  logger.info({ count: deduped.length }, "IPO aggregator: sync complete");
+}
+
+async function refreshDbStatuses(): Promise<void> {
+  try {
+    const ipos = await db.select({ id: iposTable.id, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate }).from(iposTable);
+    for (const ipo of ipos) {
+      const status = computeStatus(ipo.openDate ?? "", ipo.closeDate ?? "", ipo.listingDate ?? "");
+      await db.update(iposTable).set({ status, updatedAt: new Date() }).where(eq(iposTable.id, ipo.id));
+    }
+    logger.info({ count: ipos.length }, "Refreshed IPO statuses in DB");
+  } catch (err) {
+    logger.warn({ err }, "Failed to refresh DB statuses");
+  }
+}

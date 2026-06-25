@@ -26,6 +26,7 @@ export const IpoStatus = {
   upcoming: 'upcoming',
   live: 'live',
   closed: 'closed',
+  listed: 'listed',
 } as const;
 
 export type IpoCategory = typeof IpoCategory[keyof typeof IpoCategory];
@@ -101,6 +102,7 @@ export interface NewsItem {
   logoColor: string;
   logoInitial: string;
   summary: string;
+  link?: string;
 }
 
 export type ListIposParams = {
@@ -115,6 +117,7 @@ export const ListIposStatus = {
   upcoming: 'upcoming',
   live: 'live',
   closed: 'closed',
+  listed: 'listed',
 } as const;
 
 export type ListIposCategory = typeof ListIposCategory[keyof typeof ListIposCategory];

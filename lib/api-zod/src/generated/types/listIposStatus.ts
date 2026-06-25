@@ -13,4 +13,5 @@ export const ListIposStatus = {
   upcoming: 'upcoming',
   live: 'live',
   closed: 'closed',
+  listed: 'listed',
 } as const;

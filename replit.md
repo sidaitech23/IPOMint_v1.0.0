@@ -1,6 +1,6 @@
-# [Project name]
+# IPO Mint
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+India's IPO intelligence platform — track mainboard & SME IPOs, live subscriptions, GMP alerts, and live news in one place.
 
 ## Run & Operate
 
@@ -15,30 +15,46 @@ _Replace the heading above with the project's name, and this line with one sente
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - API: Express 5
-- DB: PostgreSQL + Drizzle ORM
+- DB: PostgreSQL + Drizzle ORM (4 tables: ipos, subscriptions, news, listings)
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Mobile: Expo (React Native) — light mode only
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/db/src/schema/index.ts` — DB schema (ipos, subscriptions, news, listings tables)
+- `lib/api-spec/openapi.yaml` — API contract (source of truth for codegen)
+- `artifacts/api-server/src/routes/ipos.ts` — IPO, news, buyback route handlers
+- `artifacts/api-server/src/collectors/` — NSE/BSE collectors + aggregator (auto-sync every 5 min)
+- `artifacts/mobile/app/(tabs)/` — Mainboard tab (index.tsx), SME tab (watchlist.tsx), News tab (news.tsx)
+- `artifacts/mobile/hooks/useColors.ts` — light-mode-only design tokens
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **DB as source of truth**: All IPO data lives in PostgreSQL. NSE/BSE APIs are best-effort (they block server-side); aggregator falls back to 19 curated seed IPOs and refreshes statuses from dates.
+- **5-min auto-sync**: `ipoAggregator.ts` runs at startup + every 5 min. Refreshes status fields (upcoming → live → closed → listed) based on real dates.
+- **60s IPO cache / 120s news cache**: In-memory LRU-style caches reduce DB + external API load.
+- **Yahoo Finance only for live data**: NSE/BSE block server-side. Yahoo Finance works for live stock prices and IPO news.
+- **Light mode enforced**: `useColors()` always returns light tokens; dark mode variant removed entirely.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Mainboard tab**: Filter by Upcoming / Open / Closed / Listed, search by name/industry, live subscription data, Last Updated timestamp, pull-to-refresh + manual Refresh button.
+- **SME tab**: Same filter pills (Upcoming/Open/Closed/Listed), sub-header with Last Updated, Refresh button.
+- **News tab**: Live Yahoo Finance IPO news, auto-refresh every 2 min, sub-header with Last Updated + Refresh button.
+- **Buybacks**: Live IT sector buyback data with Yahoo Finance prices and premium calculations.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Light mode only — no dark mode.
+- NSE/BSE as sole official data sources (NSE/BSE block server-side; collector retries are best-effort).
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- NSE and BSE both block server-side fetch requests. Collectors log a WARN and return `[]` gracefully; DB seed data is the live fallback.
+- Do not run `pnpm dev` at workspace root — use `restart_workflow` instead.
+- `db.$count()` is valid Drizzle ORM API — do not remove.
 
 ## Pointers
 

@@ -21,7 +21,7 @@ export const HealthCheckResponse = zod.object({
  * @summary List all IPOs
  */
 export const ListIposQueryParams = zod.object({
-  "status": zod.enum(['upcoming', 'live', 'closed']).optional(),
+  "status": zod.enum(['upcoming', 'live', 'closed', 'listed']).optional(),
   "category": zod.enum(['mainboard', 'sme']).optional()
 })
 
@@ -37,7 +37,7 @@ export const ListIposResponseItem = zod.object({
   "openDate": zod.string(),
   "closeDate": zod.string(),
   "listingDate": zod.string(),
-  "status": zod.enum(['upcoming', 'live', 'closed']),
+  "status": zod.enum(['upcoming', 'live', 'closed', 'listed']),
   "category": zod.enum(['mainboard', 'sme']),
   "subscriptionTimes": zod.number(),
   "gmp": zod.number(),
@@ -76,7 +76,7 @@ export const GetIpoResponse = zod.object({
   "openDate": zod.string(),
   "closeDate": zod.string(),
   "listingDate": zod.string(),
-  "status": zod.enum(['upcoming', 'live', 'closed']),
+  "status": zod.enum(['upcoming', 'live', 'closed', 'listed']),
   "category": zod.enum(['mainboard', 'sme']),
   "subscriptionTimes": zod.number(),
   "gmp": zod.number(),
@@ -125,7 +125,7 @@ export const ListBuybacksResponse = zod.array(ListBuybacksResponseItem)
 
 
 /**
- * @summary List IPO news
+ * @summary List live IPO news from NSE/BSE announcements
  */
 export const ListNewsResponseItem = zod.object({
   "id": zod.string(),
@@ -136,7 +136,8 @@ export const ListNewsResponseItem = zod.object({
   "isAlert": zod.boolean(),
   "logoColor": zod.string(),
   "logoInitial": zod.string(),
-  "summary": zod.string()
+  "summary": zod.string(),
+  "link": zod.string().optional()
 })
 export const ListNewsResponse = zod.array(ListNewsResponseItem)
 

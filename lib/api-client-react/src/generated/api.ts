@@ -369,7 +369,7 @@ export const getListNewsUrl = () => {
 }
 
 /**
- * @summary List IPO news
+ * @summary List live IPO news from NSE/BSE announcements
  */
 export const listNews = async ( options?: RequestInit): Promise<NewsItem[]> => {
 
@@ -416,7 +416,7 @@ export type ListNewsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List IPO news
+ * @summary List live IPO news from NSE/BSE announcements
  */
 
 export function useListNews<TData = Awaited<ReturnType<typeof listNews>>, TError = ErrorType<unknown>>(

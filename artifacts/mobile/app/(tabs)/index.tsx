@@ -188,14 +188,6 @@ export default function DashboardScreen() {
           </View>
 
           <View style={styles.headerActions}>
-            {/* Refresh */}
-            <Pressable
-              onPress={onRefresh}
-              style={[styles.iconBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
-            >
-              <Feather name="refresh-cw" size={18} color={isRefetching ? colors.primary : colors.foreground} />
-            </Pressable>
-
             {/* Search */}
             <Pressable
               onPress={toggleSearch}

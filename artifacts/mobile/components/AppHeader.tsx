@@ -11,73 +11,56 @@ const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 interface AppHeaderProps {
   screenTitle?: string;
-  screenSubtitle?: string;
   rightSlot?: React.ReactNode;
 }
 
-export function AppHeader({ screenTitle, screenSubtitle, rightSlot }: AppHeaderProps) {
-  const colors  = useColors();
-  const insets  = useSafeAreaInsets();
-  const router  = useRouter();
-  const topPad  = Platform.OS === "web" ? 67 : insets.top;
+export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <View
       style={[
         styles.header,
-        {
-          backgroundColor: colors.card,
-          paddingTop: topPad + 12,
-          borderBottomColor: colors.border,
-        },
+        { backgroundColor: colors.card, paddingTop: topPad + 12, borderBottomColor: colors.border },
       ]}
     >
-      {/* Brand row */}
       <View style={styles.brandRow}>
-        {/* Logo + wordmark */}
+        {/* Logo + wordmark — same style as Mainboard */}
         <View style={styles.brandLeft}>
-          <View style={[styles.logoBox, { backgroundColor: "#FFFFFF", borderColor: colors.border }]}>
+          <View style={styles.logoBox}>
             <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
           </View>
           <View>
             <View style={styles.wordmarkRow}>
               <Text style={[styles.wordmarkIPO, { color: colors.foreground }]}>IPO </Text>
-              <GradientMintText fontSize={15} letterSpacing={-0.2} />
+              <GradientMintText fontSize={22} letterSpacing={-0.3} />
             </View>
-            {screenTitle ? <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text> : null}
+            {screenTitle ? (
+              <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text>
+            ) : null}
           </View>
         </View>
 
-        {/* Action icons: [rightSlot] → bookmark → bell */}
+        {/* Action slot + bookmark + bell */}
         <View style={styles.actions}>
           {rightSlot}
-          {/* Watchlist */}
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push("/watchlist-page");
-            }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/watchlist-page"); }}
             style={[styles.iconBtn, { backgroundColor: colors.muted }]}
           >
             <Feather name="bookmark" size={19} color={colors.foreground} />
           </Pressable>
-          {/* Bell → News */}
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push("/(tabs)/news");
-            }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/news"); }}
             style={[styles.iconBtn, { backgroundColor: colors.muted }]}
           >
             <Feather name="bell" size={19} color={colors.foreground} />
           </Pressable>
         </View>
       </View>
-
-      {/* Optional subtitle row below brand */}
-      {screenSubtitle ? (
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>{screenSubtitle}</Text>
-      ) : null}
     </View>
   );
 }
@@ -94,37 +77,21 @@ const styles = StyleSheet.create({
     }),
     zIndex: 10,
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   brandLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
   logoBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    backgroundColor: "transparent",
     overflow: "hidden",
   },
-  logoImg: { width: 28, height: 28 },
-  wordmarkRow: { flexDirection: "row", alignItems: "baseline" },
-  wordmarkIPO: { fontSize: 15, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
-  wordmarkMint: { fontSize: 15, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.2 },
+  logoImg: { width: 48, height: 48 },
+  wordmarkRow: { flexDirection: "row", alignItems: "center" },
+  wordmarkIPO: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   screenLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
   actions: { flexDirection: "row", gap: 8 },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  subtitle: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: 6,
-  },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
 });

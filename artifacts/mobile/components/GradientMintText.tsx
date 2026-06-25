@@ -8,7 +8,7 @@ interface GradientMintTextProps {
 
 export function GradientMintText({ fontSize, letterSpacing = -0.3 }: GradientMintTextProps) {
   const width  = Math.ceil(fontSize * 3.2);
-  const height = Math.ceil(fontSize * 1.4);
+  const height = Math.ceil(fontSize * 1.2);
 
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>

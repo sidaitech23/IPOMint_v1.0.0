@@ -210,6 +210,8 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
     marginBottom: s(10),
   },
   ipoText: {

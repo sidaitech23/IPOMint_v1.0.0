@@ -32,7 +32,6 @@ const STATUS_FILTERS: { key: StatusFilter; label: string; icon: string }[] = [
   { key: "upcoming", label: "Upcoming", icon: "calendar" },
   { key: "live",     label: "Open",     icon: "radio" },
   { key: "closed",   label: "Closed",   icon: "check-circle" },
-  { key: "listed",   label: "Listed",   icon: "trending-up" },
 ];
 
 function formatLastUpdated(d: Date): string {
@@ -168,21 +167,6 @@ export default function DashboardScreen() {
               <View style={styles.brandNameRow}>
                 <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
                 <GradientMintText fontSize={22} letterSpacing={-0.3} />
-              </View>
-              <View style={styles.liveIndicator}>
-                {isLoading ? (
-                  <>
-                    <View style={[styles.liveDotSmall, { backgroundColor: colors.warning }]} />
-                    <Text style={[styles.liveText, { color: colors.mutedForeground }]}>Syncing…</Text>
-                  </>
-                ) : (
-                  <>
-                    <View style={[styles.liveDotSmall, { backgroundColor: colors.success }]} />
-                    <Text style={[styles.liveText, { color: colors.mutedForeground }]}>
-                      Updated {formatLastUpdated(lastUpdated)}
-                    </Text>
-                  </>
-                )}
               </View>
             </View>
           </View>

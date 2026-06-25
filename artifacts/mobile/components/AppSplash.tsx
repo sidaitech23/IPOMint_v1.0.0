@@ -1,104 +1,186 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Dimensions, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { GradientMintText } from "@/components/GradientMintText";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
+
 const { width, height } = Dimensions.get("window");
 
-const LOGO_SIZE   = Math.round(width * 0.44);
-const FONT_SIZE   = Math.round(width * 0.135);
+// Responsive scale helper — baseline 390pt wide
+const s = (n: number) => Math.round((width / 390) * n);
 
-interface Props {
-  onDone: () => void;
-}
+const LOGO_SIZE  = s(112);   // ~29% width — reduced 25-30% from old 44%
+const BRAND_FS   = s(44);    // "IPO Mint" font size
+const TAG_FS     = Math.max(12, s(14));
+const PILL_FS    = Math.max(11, s(13));
+const CHIP_PH    = s(20);
+const CHIP_PV    = s(9);
 
-export function AppSplash({ onDone }: Props) {
-  const logoScale      = useRef(new Animated.Value(0.5)).current;
-  const logoOpacity    = useRef(new Animated.Value(0)).current;
-  const textOpacity    = useRef(new Animated.Value(0)).current;
-  const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const pill1Anim      = useRef(new Animated.Value(0)).current;
-  const pill2Anim      = useRef(new Animated.Value(0)).current;
-  const pill3Anim      = useRef(new Animated.Value(0)).current;
-  const screenOpacity  = useRef(new Animated.Value(1)).current;
+// ── Loading Dots ────────────────────────────────────────────────────────────
+function LoadingDots() {
+  const dots = [
+    useRef(new Animated.Value(0)).current,
+    useRef(new Animated.Value(0)).current,
+    useRef(new Animated.Value(0)).current,
+  ];
 
   useEffect(() => {
-    const pillIn = (anim: Animated.Value, delay: number) =>
-      Animated.spring(anim, { toValue: 1, tension: 80, friction: 9, delay, useNativeDriver: true });
+    const pulse = (anim: Animated.Value, delay: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: 1, duration: 380, delay, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(anim, { toValue: 0.25, duration: 380, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ])
+      );
+    const anims = dots.map((d, i) => pulse(d, i * 160));
+    anims.forEach((a) => a.start());
+    return () => anims.forEach((a) => a.stop());
+  }, []);
 
-    Animated.parallel([
-      Animated.spring(logoScale,   { toValue: 1, tension: 90, friction: 8, useNativeDriver: true }),
-      Animated.timing(logoOpacity,    { toValue: 1, duration: 380, useNativeDriver: true }),
-      Animated.timing(textOpacity,    { toValue: 1, duration: 420, delay: 160, useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 380, delay: 320, useNativeDriver: true }),
-      pillIn(pill1Anim, 460),
-      pillIn(pill2Anim, 570),
-      pillIn(pill3Anim, 680),
+  return (
+    <View style={dotStyles.row}>
+      {dots.map((anim, i) => (
+        <Animated.View
+          key={i}
+          style={[dotStyles.dot, { opacity: anim, transform: [{ scale: anim }] }]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const dotStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: s(8) },
+  dot: {
+    width: s(8),
+    height: s(8),
+    borderRadius: s(4),
+    backgroundColor: "#10B981",
+  },
+});
+
+// ── Main Splash ─────────────────────────────────────────────────────────────
+interface Props { onDone: () => void }
+
+export function AppSplash({ onDone }: Props) {
+  // Logo
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale   = useRef(new Animated.Value(0.72)).current;
+
+  // Text block (brand + tagline) — slide up
+  const textOpacity   = useRef(new Animated.Value(0)).current;
+  const textTranslate = useRef(new Animated.Value(22)).current;
+
+  // Chips staggered
+  const chip1 = useRef(new Animated.Value(0)).current;
+  const chip2 = useRef(new Animated.Value(0)).current;
+  const chip3 = useRef(new Animated.Value(0)).current;
+
+  // Dots fade
+  const dotsOpacity = useRef(new Animated.Value(0)).current;
+
+  // Screen fade-out
+  const screenOpacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const chipIn = (anim: Animated.Value, delay: number) =>
+      Animated.spring(anim, { toValue: 1, tension: 85, friction: 8, delay, useNativeDriver: true });
+
+    Animated.sequence([
+      // 1) Logo pops in
+      Animated.parallel([
+        Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.spring(logoScale,   { toValue: 1, tension: 100, friction: 8, useNativeDriver: true }),
+      ]),
+      // 2) Text slides up
+      Animated.parallel([
+        Animated.timing(textOpacity,   { toValue: 1, duration: 360, delay: 60, useNativeDriver: true }),
+        Animated.timing(textTranslate, { toValue: 0, duration: 360, delay: 60, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]),
+      // 3) Chips stagger + dots
+      Animated.parallel([
+        chipIn(chip1, 0),
+        chipIn(chip2, 110),
+        chipIn(chip3, 220),
+        Animated.timing(dotsOpacity, { toValue: 1, duration: 300, delay: 300, useNativeDriver: true }),
+      ]),
     ]).start(() => {
       setTimeout(() => {
-        Animated.timing(screenOpacity, { toValue: 0, duration: 480, useNativeDriver: true }).start(onDone);
-      }, 1100);
+        Animated.timing(screenOpacity, { toValue: 0, duration: 500, useNativeDriver: true }).start(onDone);
+      }, 1200);
     });
   }, []);
 
   return (
     <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: screenOpacity, zIndex: 999 }]}>
       <LinearGradient
-        colors={["#FFFFFF", "#F0F9F4", "#E6F5EC"]}
-        start={{ x: 0.2, y: 0 }}
+        colors={["#F8FFFC", "#E8F8F0", "#FFFFFF"]}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.container}
       >
-        {/* Logo + wordmark on one line — mirrors the header exactly */}
+        {/* ── Logo ── */}
+        <Animated.Image
+          source={mLogoImage}
+          style={[styles.logo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
+          resizeMode="contain"
+        />
+
+        {/* ── Brand name + tagline (slide up) ── */}
         <Animated.View
-          style={[
-            styles.brandRow,
-            { opacity: logoOpacity, transform: [{ scale: logoScale }] },
-          ]}
+          style={[styles.textBlock, { opacity: textOpacity, transform: [{ translateY: textTranslate }] }]}
         >
-          <Animated.Image
-            source={mLogoImage}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-          <Animated.View style={[styles.wordmarkRow, { opacity: textOpacity }]}>
+          {/* "IPO Mint" — same components as header, just larger */}
+          <View style={styles.brandRow}>
             <Text style={styles.ipoText}>IPO </Text>
-            <GradientMintText fontSize={FONT_SIZE} letterSpacing={-0.5} />
-          </Animated.View>
+            <GradientMintText fontSize={BRAND_FS} letterSpacing={-0.6} />
+          </View>
+
+          {/* Divider */}
+          <View style={styles.divider} />
+
+          {/* Tagline */}
+          <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
         </Animated.View>
 
-        {/* Gold divider */}
-        <Animated.View style={[styles.divider, { opacity: taglineOpacity }]} />
-
-        {/* Tagline */}
-        <Animated.Text style={[styles.tagline, { opacity: taglineOpacity }]}>
-          India's IPO Intelligence Platform
-        </Animated.Text>
-
-        {/* Keyword chips */}
-        <View style={styles.pillRow}>
+        {/* ── Glassmorphism chips ── */}
+        <View style={styles.chipRow}>
           {[
-            { anim: pill1Anim, label: "Invest" },
-            { anim: pill2Anim, label: "Grow" },
-            { anim: pill3Anim, label: "Track" },
+            { anim: chip1, label: "Invest" },
+            { anim: chip2, label: "Grow"   },
+            { anim: chip3, label: "Track"  },
           ].map(({ anim, label }, i, arr) => (
             <React.Fragment key={label}>
-              <Animated.View style={[styles.pill, { opacity: anim, transform: [{ scale: anim }] }]}>
-                <Text style={styles.pillText}>{label}</Text>
+              <Animated.View
+                style={[
+                  styles.chip,
+                  { opacity: anim, transform: [{ scale: anim }] },
+                ]}
+              >
+                <Text style={styles.chipText}>{label}</Text>
               </Animated.View>
-              {i < arr.length - 1 && (
-                <Animated.View style={[styles.pillSep, { opacity: anim }]}>
-                  <View style={styles.pillDot} />
-                </Animated.View>
-              )}
+              {i < arr.length - 1 && <View style={styles.chipDot} />}
             </React.Fragment>
           ))}
         </View>
 
-        {/* Footer */}
+        {/* ── Loading dots ── */}
+        <Animated.View style={[styles.dotsWrap, { opacity: dotsOpacity }]}>
+          <LoadingDots />
+        </Animated.View>
+
+        {/* ── Footer (pinned) ── */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>IPO Mint © 2026</Text>
+          <Text style={styles.footerText}>© 2026 IPO Mint</Text>
         </View>
       </LinearGradient>
     </Animated.View>
@@ -110,65 +192,96 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: s(28),
+  },
+
+  // Logo
+  logo: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    marginBottom: s(20),
+  },
+
+  // Text block
+  textBlock: {
+    alignItems: "center",
+    marginBottom: s(28),
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    marginBottom: height * 0.032,
-  },
-  logo: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-  },
-  wordmarkRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    marginBottom: s(10),
   },
   ipoText: {
-    fontSize: FONT_SIZE,
+    fontSize: BRAND_FS,
     fontFamily: "Inter_800ExtraBold",
-    color: "#0B1A2E",
-    letterSpacing: -0.5,
-    lineHeight: FONT_SIZE * 1.15,
+    color: "#0F172A",
+    letterSpacing: -0.6,
+    lineHeight: BRAND_FS * 1.1,
   },
   divider: {
-    width: width * 0.52,
-    height: 2.5,
+    width: s(200),
+    height: 2,
     backgroundColor: "#D4AF37",
-    borderRadius: 2,
-    marginBottom: height * 0.016,
+    borderRadius: 1,
+    marginBottom: s(10),
   },
   tagline: {
-    fontSize: Math.max(12, Math.round(width * 0.034)),
+    fontSize: TAG_FS,
     fontFamily: "Inter_500Medium",
-    color: "#6B7280",
-    letterSpacing: 0.3,
-    marginBottom: height * 0.030,
+    color: "#64748B",
+    letterSpacing: 0.2,
     textAlign: "center",
   },
-  pillRow: {
+
+  // Glassmorphism chips
+  chipRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: s(10),
+    marginBottom: s(32),
   },
-  pill: {
-    backgroundColor: "rgba(22, 163, 74, 0.08)",
+  chip: {
+    backgroundColor: "rgba(16, 185, 129, 0.10)",
     borderWidth: 1,
-    borderColor: "rgba(22, 163, 74, 0.22)",
-    borderRadius: 24,
-    paddingHorizontal: Math.round(width * 0.045),
-    paddingVertical: 8,
+    borderColor: "rgba(16, 185, 129, 0.28)",
+    borderRadius: s(32),
+    paddingHorizontal: CHIP_PH,
+    paddingVertical: CHIP_PV,
+    // Glassmorphism shadow
+    shadowColor: "#10B981",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  pillSep: { alignItems: "center", justifyContent: "center" },
-  pillText: {
-    fontSize: Math.max(12, Math.round(width * 0.033)),
+  chipText: {
+    fontSize: PILL_FS,
     fontFamily: "Inter_600SemiBold",
-    color: "#15803D",
-    letterSpacing: 0.4,
+    color: "#059669",
+    letterSpacing: 0.5,
   },
-  pillDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#D4AF37" },
-  footer: { position: "absolute", bottom: Math.max(32, height * 0.055) },
-  footerText: { fontSize: 11, color: "#CBD5E1", letterSpacing: 0.3 },
+  chipDot: {
+    width: s(4),
+    height: s(4),
+    borderRadius: s(2),
+    backgroundColor: "#D4AF37",
+  },
+
+  // Loading dots
+  dotsWrap: {
+    marginBottom: s(4),
+  },
+
+  // Footer
+  footer: {
+    position: "absolute",
+    bottom: Math.max(s(32), height * 0.048),
+  },
+  footerText: {
+    fontSize: s(11),
+    fontFamily: "Inter_400Regular",
+    color: "#94A3B8",
+    letterSpacing: 0.3,
+  },
 });

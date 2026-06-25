@@ -25,10 +25,9 @@ const STATUS_FILTERS = [
   { key: "upcoming" as const, label: "Upcoming", icon: "calendar" },
   { key: "live"     as const, label: "Open",     icon: "radio" },
   { key: "closed"   as const, label: "Closed",   icon: "check-circle" },
-  { key: "listed"   as const, label: "Listed",   icon: "trending-up" },
 ];
 
-type StatusFilter = "upcoming" | "live" | "closed" | "listed" | "all";
+type StatusFilter = "upcoming" | "live" | "closed" | "all";
 
 function formatTime(d: Date): string {
   return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });

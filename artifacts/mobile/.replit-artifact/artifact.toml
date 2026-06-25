@@ -20,8 +20,13 @@ run = "pnpm --filter @workspace/mobile run dev"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/mobile", "run", "build" ]
-run = [ "pnpm", "--filter", "@workspace/mobile", "run", "serve" ]
 
-[services.env]
+[services.production.run]
+args = [ "pnpm", "--filter", "@workspace/mobile", "run", "serve" ]
+
+[services.production.run.env]
 PORT = "18115"
 BASE_PATH = "/"
+
+[services.production.health.startup]
+path = "/status"

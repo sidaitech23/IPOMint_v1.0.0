@@ -240,19 +240,19 @@ export default function DashboardScreen() {
                 style={[
                   styles.filterPill,
                   active
-                    ? { backgroundColor: colors.successLight, borderColor: colors.success }
-                    : { backgroundColor: colors.card, borderColor: colors.border },
+                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                    : { backgroundColor: colors.muted, borderColor: colors.border },
                 ]}
               >
                 {f.key === "live" && active ? (
-                  <LivePulse color={colors.success} size={6} />
+                  <LivePulse color="#fff" size={6} />
                 ) : (
-                  <Feather name={f.icon as any} size={13} color={active ? colors.success : colors.mutedForeground} />
+                  <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
                 )}
                 <Text
                   style={[
                     styles.filterText,
-                    { color: active ? colors.success : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_400Regular" },
+                    { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" },
                   ]}
                 >
                   {f.label}

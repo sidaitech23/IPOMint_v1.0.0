@@ -2,11 +2,12 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { GradientMintText } from "@/components/GradientMintText";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
+
+const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
 interface AppHeaderProps {
   screenTitle?: string;
@@ -28,7 +29,6 @@ export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
       ]}
     >
       <View style={styles.brandRow}>
-        {/* Logo + wordmark — same style as Mainboard */}
         <View style={styles.brandLeft}>
           {!isOpen && (
             <Pressable
@@ -39,17 +39,13 @@ export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
             </Pressable>
           )}
           <View>
-            <View style={styles.wordmarkRow}>
-              <Text style={[styles.wordmarkIPO, { color: colors.foreground }]}>IPO </Text>
-              <GradientMintText fontSize={22} letterSpacing={-0.3} />
-            </View>
+            <Image source={ipoMintLogo} style={styles.wordmarkImg} resizeMode="contain" />
             {screenTitle ? (
               <Text style={[styles.screenLabel, { color: colors.mutedForeground }]}>{screenTitle}</Text>
             ) : null}
           </View>
         </View>
 
-        {/* Action slot + bookmark + bell */}
         <View style={styles.actions}>
           {rightSlot}
           <Pressable
@@ -84,8 +80,7 @@ const styles = StyleSheet.create({
   },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   brandLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
-  wordmarkRow: { flexDirection: "row", alignItems: "center" },
-  wordmarkIPO: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
+  wordmarkImg: { height: 32, width: 120 },
   screenLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
   actions: { flexDirection: "row", gap: 8 },
   iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },

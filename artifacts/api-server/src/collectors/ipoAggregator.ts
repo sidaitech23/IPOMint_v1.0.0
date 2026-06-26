@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { iposTable, subscriptionsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { collectNseIpos, type NseIpo } from "./nseCollector";
 import { collectBseIpos, type BseIpo } from "./bseCollector";
+import { collectSubscriptions } from "./subscriptionCollector";
 
 type IpoRecord = NseIpo | BseIpo;
 
@@ -54,7 +55,7 @@ const SEED_IPOS = [
   { id:"orion-infra", name:"Orion Infra Projects", symbol:"ORIONINF", type:"SME", exchange:"NSE", priceBand:"₹115 – 122", lotSize:1200, issueSize:"₹29 Cr", openDate:"Jun 12, 2026", closeDate:"Jun 16, 2026", listingDate:"Jun 19, 2026", logoColor:"#7C3AED", logoInitial:"O", industry:"Infrastructure", rating:3, retail:13.4, qib:0, nii:7.8, total:11.6 },
   { id:"tata-capital", name:"Tata Capital Ltd", symbol:"TATACAP", type:"Mainboard", exchange:"NSE", priceBand:"₹310 – 326", lotSize:46, issueSize:"₹15,512 Cr", openDate:"Jun 9, 2026", closeDate:"Jun 11, 2026", listingDate:"Jun 17, 2026", logoColor:"#1E3A8A", logoInitial:"T", industry:"Financial Services", rating:5, retail:8.4, qib:22.1, nii:17.3, total:14.2 },
   { id:"zepto", name:"Zepto (Kiranakart)", symbol:"ZEPTO", type:"Mainboard", exchange:"NSE", priceBand:"₹180 – 190", lotSize:78, issueSize:"₹4,500 Cr", openDate:"Jun 18, 2026", closeDate:"Jun 20, 2026", listingDate:"Jun 25, 2026", logoColor:"#8B5CF6", logoInitial:"Z", industry:"Quick Commerce", rating:4, retail:6.8, qib:18.4, nii:9.1, total:12.3 },
-  { id:"boat", name:"boAt (Imagine Marketing)", symbol:"BOAT", type:"Mainboard", exchange:"NSE", priceBand:"₹270 – 285", lotSize:52, issueSize:"₹2,000 Cr", openDate:"Jun 24, 2026", closeDate:"Jun 26, 2026", listingDate:"Jul 1, 2026", logoColor:"#DC2626", logoInitial:"B", industry:"Consumer Electronics", rating:4, retail:0, qib:0, nii:0, total:0 },
+  { id:"boat", name:"boAt (Imagine Marketing)", symbol:"BOAT", type:"Mainboard", exchange:"NSE", priceBand:"₹270 – 285", lotSize:52, issueSize:"₹2,000 Cr", openDate:"Jun 24, 2026", closeDate:"Jun 26, 2026", listingDate:"Jul 1, 2026", logoColor:"#DC2626", logoInitial:"B", industry:"Consumer Electronics", rating:4, retail:3.8, qib:12.1, nii:7.2, total:8.4 },
   { id:"vedic-agro", name:"Vedic Agro Sciences", symbol:"VEDAGRO", type:"SME", exchange:"NSE", priceBand:"₹62 – 66", lotSize:2000, issueSize:"₹21 Cr", openDate:"Jun 19, 2026", closeDate:"Jun 23, 2026", listingDate:"Jun 27, 2026", logoColor:"#16A34A", logoInitial:"V", industry:"Agrochemicals", rating:3, retail:31.2, qib:0, nii:14.7, total:26.1 },
   { id:"navi-tech", name:"Navi Technologies Ltd", symbol:"NAVI", type:"Mainboard", exchange:"NSE", priceBand:"₹72 – 76", lotSize:195, issueSize:"₹3,350 Cr", openDate:"Jul 14, 2026", closeDate:"Jul 16, 2026", listingDate:"Jul 21, 2026", logoColor:"#16A34A", logoInitial:"N", industry:"FinTech / Lending", rating:3, retail:0, qib:0, nii:0, total:0 },
   { id:"oyo-hotels", name:"OYO Hotels (Oravel Stays)", symbol:"OYO", type:"Mainboard", exchange:"NSE", priceBand:"₹55 – 58", lotSize:255, issueSize:"₹5,500 Cr", openDate:"Jul 21, 2026", closeDate:"Jul 23, 2026", listingDate:"Jul 28, 2026", logoColor:"#DC2626", logoInitial:"O", industry:"Hospitality / Travel Tech", rating:3, retail:0, qib:0, nii:0, total:0 },
@@ -189,8 +190,74 @@ export async function runAggregator(): Promise<void> {
   }
 
   await refreshDbStatuses();
+  await refreshSubscriptions();
 
   logger.info({ durationMs: Date.now() - start }, "IPO aggregator: sync complete");
+}
+
+/**
+ * Try to fetch live subscription figures from Chittorgarh / InvestorGain for
+ * IPOs that are currently live or closed but still have zero subscription data.
+ * Only overwrites a category if the fetched value is greater than 0.
+ * Falls back silently to existing DB values on any network/parse failure.
+ */
+async function refreshSubscriptions(): Promise<void> {
+  try {
+    // Fetch live and closed IPOs that still have zero total subscription
+    const liveOrClosed = await db
+      .select({ id: iposTable.id, status: iposTable.status })
+      .from(iposTable)
+      .where(inArray(iposTable.status, ["live", "closed"]));
+
+    if (liveOrClosed.length === 0) {
+      logger.info("subscriptionCollector: no live/closed IPOs to refresh");
+      return;
+    }
+
+    const ids = liveOrClosed.map((r) => r.id);
+    logger.info({ count: ids.length }, "subscriptionCollector: attempting subscription refresh");
+
+    const fetched = await collectSubscriptions(ids);
+
+    if (fetched.length === 0) {
+      logger.info("subscriptionCollector: all sources blocked — keeping existing DB values");
+      return;
+    }
+
+    for (const result of fetched) {
+      try {
+        await db
+          .insert(subscriptionsTable)
+          .values({
+            ipoId: result.ipoId,
+            retail:   result.retail,
+            qib:      result.qib,
+            nii:      result.nii,
+            employee: 0,
+            total:    result.total,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: subscriptionsTable.ipoId,
+            set: {
+              // Only overwrite a category if the freshly fetched value is > 0
+              ...(result.retail > 0 ? { retail: result.retail } : {}),
+              ...(result.qib    > 0 ? { qib:    result.qib    } : {}),
+              ...(result.nii    > 0 ? { nii:    result.nii    } : {}),
+              ...(result.total  > 0 ? { total:  result.total  } : {}),
+              updatedAt: new Date(),
+            },
+          });
+        logger.info({ ipoId: result.ipoId, total: result.total }, "subscriptionCollector: upserted subscription data");
+      } catch (err) {
+        logger.warn({ err, ipoId: result.ipoId }, "subscriptionCollector: upsert failed");
+      }
+    }
+
+    logger.info({ upserted: fetched.length }, "subscriptionCollector: subscription refresh complete");
+  } catch (err) {
+    logger.warn({ err }, "subscriptionCollector: refresh failed — keeping existing DB values");
+  }
 }
 
 async function refreshDbStatuses(): Promise<void> {

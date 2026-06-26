@@ -1,7 +1,7 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -46,6 +46,13 @@ export default function SMEScreen() {
   const searchInputRef = useRef<TextInput>(null);
 
   const liveCount = allIpos.filter((i) => i.category === "sme" && i.status === "live").length;
+
+  // Refetch when the SME tab regains focus
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   // Auto-refresh every 5 minutes
   useEffect(() => {

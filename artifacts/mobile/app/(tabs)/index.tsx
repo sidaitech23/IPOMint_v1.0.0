@@ -1,6 +1,7 @@
 import { useListIpos } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -62,6 +63,14 @@ export default function DashboardScreen() {
 
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
+  // Refetch when the Mainboard tab regains focus (e.g. switching back from SME/News)
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
+  // Auto-refresh every 5 minutes
   useEffect(() => {
     const interval = setInterval(() => { refetch(); setLastUpdated(new Date()); }, 5 * 60 * 1000);
     return () => clearInterval(interval);

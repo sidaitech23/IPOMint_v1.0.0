@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import { iposTable, subscriptionsTable, listingsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { getNews } from "../services/newsService";
+import { runAggregator } from "../collectors/ipoAggregator";
 
 const router = Router();
 
@@ -281,6 +282,17 @@ async function fetchBbPrice(symbol: string): Promise<YFPrice | null> {
 router.get("/ipos", async (req, res) => {
   const { status, category, refresh } = req.query as Record<string, string>;
   const forceRefresh = refresh === "true";
+
+  if (forceRefresh) {
+    logger.info("GET /api/ipos: forced refresh — running full aggregator sync");
+    ipoCache = null;
+    try {
+      await runAggregator();
+    } catch (err) {
+      logger.warn({ err }, "GET /api/ipos: aggregator run failed during forced refresh — continuing with DB data");
+    }
+  }
+
   const rows = await fetchIposFromDb(forceRefresh);
   const prices = await batchFetchPrices(rows.map((r) => r.id));
 
@@ -288,6 +300,7 @@ router.get("/ipos", async (req, res) => {
   if (status) result = result.filter((i) => i.status === status);
   if (category) result = result.filter((i) => i.category === category);
 
+  logger.info({ total: result.length, forced: forceRefresh }, "GET /api/ipos: response sent");
   return res.json(result);
 });
 

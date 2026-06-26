@@ -29,7 +29,7 @@ export function AppHeader({ screenTitle, rightSlot, filterSlot }: AppHeaderProps
         {
           backgroundColor: colors.card,
           paddingTop: topPad + 12,
-          paddingBottom: filterSlot ? 0 : 14,
+          paddingBottom: 12,
           borderBottomColor: colors.border,
         },
       ]}
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   screenLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
   actions: { flexDirection: "row", gap: 8 },
   iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  filterSlotWrap: { paddingTop: 12, paddingBottom: 12 },
+  filterSlotWrap: { paddingTop: 14, paddingBottom: 10 },
 });

@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  filterRow: { flexDirection: "row", gap: 8 },
+  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
   filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
   filterText: { fontSize: 12 },
   content: { padding: 16, gap: 12 },

@@ -13,6 +13,7 @@ export const iposTable = pgTable("ipos", {
   issueSize: text("issue_size").default("TBA"),
   openDate: text("open_date").default("TBA"),
   closeDate: text("close_date").default("TBA"),
+  allotmentDate: text("allotment_date").default("TBA"),
   listingDate: text("listing_date").default("TBA"),
   status: text("status").notNull().default("upcoming"),
   source: text("source").default("Curated"),
@@ -20,6 +21,8 @@ export const iposTable = pgTable("ipos", {
   logoInitial: text("logo_initial").default("I"),
   industry: text("industry").default("—"),
   rating: real("rating").default(3),
+  gmp: real("gmp").default(0),
+  gmpPercent: real("gmp_percent").default(0),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

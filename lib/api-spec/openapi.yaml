@@ -163,6 +163,8 @@ components:
           type: string
         closeDate:
           type: string
+        allotmentDate:
+          type: string
         listingDate:
           type: string
         status:
@@ -205,6 +207,7 @@ components:
         - issueSize
         - openDate
         - closeDate
+        - allotmentDate
         - listingDate
         - status
         - category

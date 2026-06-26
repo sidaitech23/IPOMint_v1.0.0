@@ -42,6 +42,8 @@ export const newsTable = pgTable("news", {
   summary: text("summary").default(""),
   source: text("source").notNull(),
   url: text("url").default(""),
+  category: text("category").default("IPO Update"),
+  imageUrl: text("image_url").default(""),
   publishedAt: timestamp("published_at").defaultNow(),
 });
 

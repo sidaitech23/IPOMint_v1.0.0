@@ -1,6 +1,7 @@
-import { useListNews } from "@workspace/api-client-react";
+import { useListNews, getListNewsQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -20,11 +21,12 @@ import { AppHeader } from "@/components/AppHeader";
 export default function NewsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const { data: news = [], isLoading, refetch, isRefetching } = useListNews();
 
-  // Auto-refresh every 2 minutes
+  // Auto-refresh every 5 minutes (matches server cache TTL)
   useEffect(() => {
-    const interval = setInterval(() => { refetch(); }, 2 * 60 * 1000);
+    const interval = setInterval(() => { refetch(); }, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [refetch]);
 
@@ -32,8 +34,9 @@ export default function NewsScreen() {
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
     const base = domain ? `https://${domain}` : "";
     try { await fetch(`${base}/api/news?refresh=true`); } catch {}
+    await queryClient.invalidateQueries({ queryKey: getListNewsQueryKey() });
     refetch();
-  }, [refetch]);
+  }, [refetch, queryClient]);
 
   const ipoNews = news.filter((n) => n.category === "IPO Update" || n.category === "GMP Alert" || n.category === "Allotment" || n.category === "Subscription" || n.category === "Listing" || n.category === "Analysis");
 

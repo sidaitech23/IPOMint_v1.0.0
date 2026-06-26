@@ -297,6 +297,8 @@ components:
           type: string
         link:
           type: string
+        imageUrl:
+          type: string
       required:
         - id
         - title
@@ -307,3 +309,5 @@ components:
         - logoColor
         - logoInitial
         - summary
+        - link
+        - imageUrl

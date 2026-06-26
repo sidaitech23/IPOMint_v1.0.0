@@ -5,7 +5,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Image,
   Keyboard,
   Platform,
   Pressable,
@@ -22,9 +21,8 @@ import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
 import { GradientMintText } from "@/components/GradientMintText";
+import { useDrawer } from "@/context/DrawerContext";
 import type { IpoStatus } from "@workspace/api-client-react";
-
-const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 type StatusFilter = IpoStatus | "listed" | "all";
 
@@ -42,6 +40,7 @@ export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isOpen, openDrawer } = useDrawer();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("upcoming");
   const [searchQuery, setSearchQuery] = useState("");
@@ -160,14 +159,17 @@ export default function DashboardScreen() {
         {/* Brand row */}
         <View style={styles.headerTop}>
           <View style={styles.brandRow}>
-            <View style={styles.logoBox}>
-              <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
-            </View>
-            <View>
-              <View style={styles.brandNameRow}>
-                <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
-                <GradientMintText fontSize={22} letterSpacing={-0.3} />
-              </View>
+            {!isOpen && (
+              <Pressable
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openDrawer(); }}
+                style={[styles.iconBtn, { backgroundColor: colors.muted }]}
+              >
+                <Feather name="menu" size={19} color={colors.foreground} />
+              </Pressable>
+            )}
+            <View style={styles.brandNameRow}>
+              <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
+              <GradientMintText fontSize={22} letterSpacing={-0.3} />
             </View>
           </View>
 
@@ -385,13 +387,6 @@ const styles = StyleSheet.create({
   },
   headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 14 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  logoBox: {
-    width: 48, height: 48, borderRadius: 14,
-    alignItems: "center", justifyContent: "center",
-    backgroundColor: "transparent",
-    overflow: "hidden",
-  },
-  logoImg: { width: 48, height: 48 },
   brandNameRow: { flexDirection: "row", alignItems: "center" },
   brandName: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },

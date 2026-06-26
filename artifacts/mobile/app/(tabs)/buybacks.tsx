@@ -24,15 +24,10 @@ const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
   { key: "closed",   label: "Closed",   icon: "check-circle" },
 ];
 
-function formatTime(d: Date): string {
-  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-}
-
 export default function BuybacksScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<BuybackStatus>("upcoming");
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
 
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
@@ -46,7 +41,6 @@ export default function BuybacksScreen() {
     const base = domain ? `https://${domain}` : "";
     try { await fetch(`${base}/api/buybacks?refresh=true`); } catch {}
     refetch();
-    setLastUpdated(new Date());
   }, [refetch]);
 
   return (
@@ -60,22 +54,6 @@ export default function BuybacksScreen() {
           />
         }
       />
-
-      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.syncRow}>
-          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
-          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
-            {isLoading || isRefetching ? "Refreshing…" : `Updated ${formatTime(lastUpdated)}`}
-          </Text>
-        </View>
-        <Pressable
-          onPress={onRefresh}
-          style={[styles.refreshBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
-        >
-          <Feather name="refresh-cw" size={14} color={isRefetching ? colors.primary : colors.mutedForeground} />
-          <Text style={[styles.refreshText, { color: isRefetching ? colors.primary : colors.mutedForeground }]}>Refresh</Text>
-        </Pressable>
-      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -195,12 +173,6 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   content: { padding: 16, gap: 12 },
   summaryCard: {
     borderRadius: 16,

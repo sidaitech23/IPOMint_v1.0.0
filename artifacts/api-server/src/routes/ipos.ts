@@ -405,7 +405,10 @@ router.get("/buybacks", async (req, res) => {
   const { status, refresh } = req.query as Record<string, string>;
   if (refresh === "true") {
     bbPriceCache.clear();
-    logger.info("Buyback price cache cleared (forced refresh)");
+    for (const sym of Object.values(BUYBACK_SYMBOLS)) {
+      priceCache.delete(sym);
+    }
+    logger.info({ symbols: Object.values(BUYBACK_SYMBOLS).length }, "Buyback price caches cleared (forced refresh — both bbPriceCache and shared priceCache)");
   }
   const results = await Promise.allSettled(
     BUYBACKS.map(async (bb) => {

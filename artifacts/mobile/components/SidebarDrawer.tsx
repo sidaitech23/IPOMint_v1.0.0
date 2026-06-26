@@ -22,10 +22,11 @@ import { useDrawer } from "@/context/DrawerContext";
 
 const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
-const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.84, 320);
+const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.88, 340);
 const APP_VERSION = "1.0.0 (1)";
-const HEADER_GREEN = "#16A34A";
-const HEADER_GREEN_DARK = "#14532D";
+const GREEN = "#16A34A";
+const GREEN_DARK = "#14532D";
+const GREEN_LIGHT = "#DCFCE7";
 
 const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
   { icon: "facebook", color: "#1877F2", url: "https://facebook.com" },
@@ -50,22 +51,38 @@ interface MenuItem {
   icon: string;
   label: string;
   action: MenuAction;
+  danger?: boolean;
   highlight?: boolean;
 }
 
-const MENU_ITEMS: MenuItem[] = [
-  { icon: "home", label: "Mainboard", action: "home" },
-  { icon: "star", label: "Upgrade to Pro (ad-free)", action: "upgrade", highlight: true },
-];
+interface Section {
+  title: string;
+  items: MenuItem[];
+}
 
-const OTHER_ITEMS: MenuItem[] = [
-  { icon: "help-circle", label: "FAQs", action: "faq" },
-  { icon: "settings", label: "Settings", action: "settings" },
-  { icon: "message-square", label: "Contact Us", action: "contact" },
-  { icon: "share-2", label: "Share with Friends", action: "share" },
-  { icon: "shield", label: "Privacy Policy", action: "privacy" },
-  { icon: "file-text", label: "Terms and Conditions", action: "terms" },
-  { icon: "log-out", label: "Logout", action: "logout" },
+const SECTIONS: Section[] = [
+  {
+    title: "Share",
+    items: [
+      { icon: "share-2", label: "Share App", action: "share" },
+    ],
+  },
+  {
+    title: "Help & Support",
+    items: [
+      { icon: "message-square", label: "Contact Us", action: "contact" },
+      { icon: "help-circle", label: "FAQs", action: "faq" },
+      { icon: "file-text", label: "Terms & Conditions", action: "terms" },
+      { icon: "shield", label: "Privacy Policy", action: "privacy" },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { icon: "settings", label: "Settings", action: "settings" },
+      { icon: "log-out", label: "Logout", action: "logout", danger: true },
+    ],
+  },
 ];
 
 export function SidebarDrawer() {
@@ -84,13 +101,30 @@ export function SidebarDrawer() {
       visible.current = true;
       setMounted(true);
       Animated.parallel([
-        Animated.spring(translateX, { toValue: 0, useNativeDriver: true, damping: 22, stiffness: 220 }),
-        Animated.timing(backdropOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: true,
+          damping: 22,
+          stiffness: 220,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
       ]).start();
     } else if (!isOpen && visible.current) {
       Animated.parallel([
-        Animated.timing(translateX, { toValue: -DRAWER_WIDTH, duration: 220, useNativeDriver: true }),
-        Animated.timing(backdropOpacity, { toValue: 0, duration: 200, useNativeDriver: true }),
+        Animated.timing(translateX, {
+          toValue: -DRAWER_WIDTH,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.timing(backdropOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
       ]).start(() => {
         visible.current = false;
         setMounted(false);
@@ -109,7 +143,10 @@ export function SidebarDrawer() {
         Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]);
         break;
       case "share":
-        Share.share({ message: "Track Indian IPOs with IPO Mint: https://ipomint.app", url: "https://ipomint.app" }).catch(() => {});
+        Share.share({
+          message: "Track Indian IPOs with IPO Mint: https://ipomint.app",
+          url: "https://ipomint.app",
+        }).catch(() => {});
         break;
       case "privacy":
         Linking.openURL("https://ipomint.app/privacy").catch(() => {});
@@ -121,7 +158,9 @@ export function SidebarDrawer() {
         Linking.openURL("mailto:support@ipomint.app").catch(() => {});
         break;
       default:
-        Alert.alert("Coming Soon", "This feature will be available in the next update.", [{ text: "OK" }]);
+        Alert.alert("Coming Soon", "This feature will be available in the next update.", [
+          { text: "OK" },
+        ]);
     }
   };
 
@@ -129,53 +168,122 @@ export function SidebarDrawer() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {/* Backdrop */}
       <TouchableWithoutFeedback onPress={closeDrawer}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]} />
       </TouchableWithoutFeedback>
 
-      {/* Drawer panel */}
       <Animated.View
         style={[
           styles.drawer,
           {
             width: DRAWER_WIDTH,
-            backgroundColor: colors.card,
+            backgroundColor: colors.background,
             paddingBottom: insets.bottom,
             transform: [{ translateX }],
           },
         ]}
       >
         {/* Green premium header */}
-        <View style={[styles.profileHeader, { paddingTop: insets.top + 16 }]}>
-          <View style={styles.headerLogoRow}>
+        <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+          <View style={styles.headerLogoBox}>
             <Image source={ipoMintLogo} style={styles.headerLogo} resizeMode="contain" />
           </View>
           <Text style={styles.headerTagline}>India's IPO Intelligence Platform</Text>
           <Pressable
             style={styles.upgradePill}
-            onPress={() => { closeDrawer(); Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]); }}
+            onPress={() => {
+              closeDrawer();
+              Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]);
+            }}
           >
-            <Feather name="star" size={13} color={HEADER_GREEN} />
+            <Feather name="star" size={13} color={GREEN} />
             <Text style={styles.upgradePillText}>Upgrade to Pro 👑</Text>
           </Pressable>
         </View>
 
-        {/* Menu list */}
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          {MENU_ITEMS.map((item) => (
-            <MenuRow key={item.action} item={item} colors={colors} onPress={() => handleAction(item.action)} />
-          ))}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+        >
+          {/* Mainboard shortcut — single pill row */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.homeRow,
+              { backgroundColor: pressed ? GREEN_LIGHT : "#fff" },
+            ]}
+            onPress={() => handleAction("home")}
+          >
+            <View style={[styles.iconCircle, { backgroundColor: GREEN_LIGHT }]}>
+              <Feather name="home" size={18} color={GREEN} />
+            </View>
+            <Text style={[styles.homeLabel, { color: GREEN_DARK }]}>Mainboard</Text>
+            <Feather name="chevron-right" size={18} color={GREEN} />
+          </Pressable>
 
-          <SectionLabel label="OTHER" colors={colors} />
-          {OTHER_ITEMS.map((item) => (
-            <MenuRow
-              key={item.action}
-              item={item}
-              colors={colors}
-              onPress={() => handleAction(item.action)}
-              danger={item.action === "logout"}
-            />
+          {/* Sectioned cards */}
+          {SECTIONS.map((section) => (
+            <View key={section.title} style={styles.sectionBlock}>
+              {/* Section header with green left border */}
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionAccent} />
+                <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+                  {section.title}
+                </Text>
+              </View>
+
+              {/* White card */}
+              <View style={[styles.card, { backgroundColor: "#fff", borderColor: colors.border }]}>
+                {section.items.map((item, idx) => (
+                  <React.Fragment key={item.action}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.row,
+                        { backgroundColor: pressed ? colors.muted : "transparent" },
+                      ]}
+                      onPress={() => handleAction(item.action)}
+                    >
+                      <View
+                        style={[
+                          styles.iconCircle,
+                          {
+                            backgroundColor: item.danger
+                              ? "#FEF2F2"
+                              : colors.muted,
+                          },
+                        ]}
+                      >
+                        <Feather
+                          name={item.icon as never}
+                          size={17}
+                          color={item.danger ? "#EF4444" : colors.mutedForeground}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          styles.rowLabel,
+                          {
+                            color: item.danger ? "#EF4444" : colors.foreground,
+                            fontFamily: item.danger
+                              ? "Inter_500Medium"
+                              : "Inter_400Regular",
+                          },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                      <Feather
+                        name="chevron-right"
+                        size={17}
+                        color={item.danger ? "#EF4444" : colors.mutedForeground}
+                      />
+                    </Pressable>
+                    {idx < section.items.length - 1 && (
+                      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                    )}
+                  </React.Fragment>
+                ))}
+              </View>
+            </View>
           ))}
 
           {/* Social links */}
@@ -186,7 +294,7 @@ export function SidebarDrawer() {
                 onPress={() => Linking.openURL(s.url).catch(() => {})}
                 style={[styles.socialBtn, { backgroundColor: s.color }]}
               >
-                <FontAwesome5 name={s.icon} size={16} color="#fff" />
+                <FontAwesome5 name={s.icon} size={15} color="#fff" />
               </Pressable>
             ))}
           </View>
@@ -197,41 +305,6 @@ export function SidebarDrawer() {
         </ScrollView>
       </Animated.View>
     </View>
-  );
-}
-
-function SectionLabel({ label, colors }: { label: string; colors: ReturnType<typeof useColors> }) {
-  return (
-    <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>{label}</Text>
-  );
-}
-
-function MenuRow({
-  item,
-  colors,
-  onPress,
-  danger,
-}: {
-  item: MenuItem;
-  colors: ReturnType<typeof useColors>;
-  onPress: () => void;
-  danger?: boolean;
-}) {
-  const iconColor = danger ? "#EF4444" : item.highlight ? HEADER_GREEN : colors.foreground;
-  const textColor = danger ? "#EF4444" : item.highlight ? HEADER_GREEN : colors.foreground;
-
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.menuRow, { backgroundColor: pressed ? colors.muted : "transparent" }]}
-      onPress={onPress}
-    >
-      <View style={[styles.iconWrap, { backgroundColor: item.highlight ? "#DCFCE7" : danger ? "#FEF2F2" : colors.muted }]}>
-        <Feather name={item.icon as never} size={18} color={iconColor} />
-      </View>
-      <Text style={[styles.menuLabel, { color: textColor, fontFamily: item.highlight ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
-        {item.label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -247,32 +320,31 @@ const styles = StyleSheet.create({
     bottom: 0,
     shadowColor: "#000",
     shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.15,
     shadowRadius: 16,
     elevation: 20,
   },
-  profileHeader: {
-    backgroundColor: HEADER_GREEN,
+  header: {
+    backgroundColor: GREEN,
     paddingHorizontal: 20,
     paddingBottom: 20,
     gap: 8,
   },
-  headerLogoRow: {
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  headerLogoBox: {
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     alignSelf: "flex-start",
   },
   headerLogo: {
-    height: 32,
-    width: 110,
+    height: 30,
+    width: 104,
   },
   headerTagline: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.85)",
-    marginTop: 2,
   },
   upgradePill: {
     alignSelf: "flex-start",
@@ -283,55 +355,92 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 7,
-    marginTop: 4,
+    marginTop: 2,
   },
   upgradePillText: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: HEADER_GREEN_DARK,
+    color: GREEN_DARK,
   },
-  scrollContent: {
-    paddingHorizontal: 0,
-    paddingBottom: 24,
-    paddingTop: 4,
+  scroll: {
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 28,
+    gap: 0,
   },
-  sectionLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.8,
-    marginTop: 8,
-    marginBottom: 2,
-    paddingHorizontal: 20,
-  },
-  menuRow: {
+  homeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: GREEN_LIGHT,
   },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+  homeLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  sectionBlock: {
+    marginBottom: 16,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
+  },
+  sectionAccent: {
+    width: 4,
+    height: 20,
+    borderRadius: 2,
+    backgroundColor: GREEN,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  card: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },
-  menuLabel: {
-    fontSize: 15,
+  rowLabel: {
     flex: 1,
+    fontSize: 14,
+  },
+  divider: {
+    height: 1,
+    marginLeft: 62,
   },
   socialRow: {
     flexDirection: "row",
     gap: 10,
-    paddingHorizontal: 20,
-    marginTop: 24,
+    marginTop: 8,
     marginBottom: 12,
+    justifyContent: "center",
   },
   socialBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -339,6 +448,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     textAlign: "center",
-    marginTop: 4,
   },
 });

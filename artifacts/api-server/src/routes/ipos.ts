@@ -402,7 +402,11 @@ router.get("/news", async (req, res) => {
 });
 
 router.get("/buybacks", async (req, res) => {
-  const { status } = req.query as Record<string, string>;
+  const { status, refresh } = req.query as Record<string, string>;
+  if (refresh === "true") {
+    bbPriceCache.clear();
+    logger.info("Buyback price cache cleared (forced refresh)");
+  }
   const results = await Promise.allSettled(
     BUYBACKS.map(async (bb) => {
       const sym = BUYBACK_SYMBOLS[bb.id];

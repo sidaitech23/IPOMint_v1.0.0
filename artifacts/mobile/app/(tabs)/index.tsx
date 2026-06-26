@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 14 },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 0 },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   wordmarkImg: { height: 22, width: 118 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },

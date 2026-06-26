@@ -17,22 +17,14 @@ import { useColors } from "@/hooks/useColors";
 import type { NewsItem } from "@workspace/api-client-react";
 import { AppHeader } from "@/components/AppHeader";
 
-function formatTime(d: Date): string {
-  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-}
-
 export default function NewsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data: news = [], isLoading, refetch, isRefetching } = useListNews();
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   // Auto-refresh every 2 minutes
   useEffect(() => {
-    const interval = setInterval(() => {
-      refetch();
-      setLastUpdated(new Date());
-    }, 2 * 60 * 1000);
+    const interval = setInterval(() => { refetch(); }, 2 * 60 * 1000);
     return () => clearInterval(interval);
   }, [refetch]);
 
@@ -41,7 +33,6 @@ export default function NewsScreen() {
     const base = domain ? `https://${domain}` : "";
     try { await fetch(`${base}/api/news?refresh=true`); } catch {}
     refetch();
-    setLastUpdated(new Date());
   }, [refetch]);
 
   const ipoNews = news.filter((n) => n.category === "IPO Update" || n.category === "GMP Alert" || n.category === "Allotment" || n.category === "Subscription" || n.category === "Listing" || n.category === "Analysis");
@@ -49,23 +40,6 @@ export default function NewsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader />
-
-      {/* Sub-header: last updated + refresh */}
-      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.syncRow}>
-          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
-          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
-            {isLoading || isRefetching ? "Refreshing…" : `Updated ${formatTime(lastUpdated)}`}
-          </Text>
-        </View>
-        <Pressable
-          onPress={onRefresh}
-          style={[styles.refreshBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
-        >
-          <Feather name="refresh-cw" size={14} color={isRefetching ? colors.primary : colors.mutedForeground} />
-          <Text style={[styles.refreshText, { color: isRefetching ? colors.primary : colors.mutedForeground }]}>Refresh</Text>
-        </Pressable>
-      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -145,12 +119,6 @@ function NewsCard({ item, index, colors }: { item: NewsItem; index: number; colo
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   content: { padding: 16, gap: 12 },
   loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
   loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },

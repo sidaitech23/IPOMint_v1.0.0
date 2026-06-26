@@ -1,6 +1,5 @@
 import { useListBuybacks } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
+import { FilterRow } from "@/components/FilterRow";
 import { AppHeader } from "@/components/AppHeader";
 
 const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
@@ -24,21 +24,15 @@ const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
   { key: "closed",   label: "Closed",   icon: "check-circle" },
 ];
 
-function formatTime(d: Date): string {
-  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
-}
-
 export default function BuybacksScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<BuybackStatus>("upcoming");
-  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
 
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
   const selectFilter = (key: BuybackStatus) => {
-    Haptics.selectionAsync();
     setFilter(key);
   };
 
@@ -47,53 +41,19 @@ export default function BuybacksScreen() {
     const base = domain ? `https://${domain}` : "";
     try { await fetch(`${base}/api/buybacks?refresh=true`); } catch {}
     refetch();
-    setLastUpdated(new Date());
   }, [refetch]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         filterSlot={
-          <View style={styles.filterRow}>
-            {FILTERS.map((f) => {
-              const active = filter === f.key;
-              return (
-                <Pressable
-                  key={f.key}
-                  onPress={() => selectFilter(f.key)}
-                  style={[
-                    styles.filterPill,
-                    active
-                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                      : { backgroundColor: colors.muted, borderColor: colors.border },
-                  ]}
-                >
-                  <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
-                  <Text style={[styles.filterText, { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
-                    {f.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <FilterRow
+            filters={FILTERS}
+            activeKey={filter}
+            onPress={(key) => selectFilter(key as BuybackStatus)}
+          />
         }
       />
-
-      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.syncRow}>
-          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
-          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
-            {isLoading || isRefetching ? "Refreshing…" : `Updated ${formatTime(lastUpdated)}`}
-          </Text>
-        </View>
-        <Pressable
-          onPress={onRefresh}
-          style={[styles.refreshBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
-        >
-          <Feather name="refresh-cw" size={14} color={isRefetching ? colors.primary : colors.mutedForeground} />
-          <Text style={[styles.refreshText, { color: isRefetching ? colors.primary : colors.mutedForeground }]}>Refresh</Text>
-        </Pressable>
-      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -213,15 +173,6 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  liveDot: { width: 7, height: 7, borderRadius: 4 },
-  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
-  filterText: { fontSize: 12 },
   content: { padding: 16, gap: 12 },
   summaryCard: {
     borderRadius: 16,

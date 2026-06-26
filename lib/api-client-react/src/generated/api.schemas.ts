@@ -48,6 +48,7 @@ export interface Ipo {
   issueSize: string;
   openDate: string;
   closeDate: string;
+  allotmentDate: string;
   listingDate: string;
   status: IpoStatus;
   category: IpoCategory;

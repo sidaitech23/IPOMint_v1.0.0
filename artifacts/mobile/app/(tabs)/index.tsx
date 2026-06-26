@@ -71,7 +71,10 @@ export default function DashboardScreen() {
 
   useEffect(() => { if (liveCount > 0) setNotifCleared(false); }, [liveCount]);
 
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const base = domain ? `https://${domain}` : "";
+    try { await fetch(`${base}/api/ipos?refresh=true`); } catch {}
     refetch();
     setLastUpdated(new Date());
   }, [refetch]);

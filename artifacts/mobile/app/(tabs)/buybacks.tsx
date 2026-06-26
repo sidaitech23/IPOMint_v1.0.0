@@ -1,12 +1,13 @@
 import { useListBuybacks } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,11 +24,16 @@ const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
   { key: "closed",   label: "Closed",   icon: "check-circle" },
 ];
 
+function formatTime(d: Date): string {
+  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
 export default function BuybacksScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<BuybackStatus>("upcoming");
-  const { data: allBuybacks = [], isLoading } = useListBuybacks();
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
+  const { data: allBuybacks = [], isLoading, refetch, isRefetching } = useListBuybacks();
 
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
@@ -35,6 +41,14 @@ export default function BuybacksScreen() {
     Haptics.selectionAsync();
     setFilter(key);
   };
+
+  const onRefresh = useCallback(async () => {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const base = domain ? `https://${domain}` : "";
+    try { await fetch(`${base}/api/buybacks?refresh=true`); } catch {}
+    refetch();
+    setLastUpdated(new Date());
+  }, [refetch]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -65,12 +79,29 @@ export default function BuybacksScreen() {
         }
       />
 
+      <View style={[styles.subHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+        <View style={styles.syncRow}>
+          <View style={[styles.liveDot, { backgroundColor: isLoading || isRefetching ? colors.warning : colors.success }]} />
+          <Text style={[styles.syncText, { color: colors.mutedForeground }]}>
+            {isLoading || isRefetching ? "Refreshing…" : `Updated ${formatTime(lastUpdated)}`}
+          </Text>
+        </View>
+        <Pressable
+          onPress={onRefresh}
+          style={[styles.refreshBtn, { backgroundColor: isRefetching ? colors.secondary : colors.muted }]}
+        >
+          <Feather name="refresh-cw" size={14} color={isRefetching ? colors.primary : colors.mutedForeground} />
+          <Text style={[styles.refreshText, { color: isRefetching ? colors.primary : colors.mutedForeground }]}>Refresh</Text>
+        </Pressable>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 },
         ]}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         {isLoading ? (
           <View style={styles.loadingState}>
@@ -182,6 +213,12 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  subHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  syncRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4 },
+  syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   filterRow: { flexDirection: "row", gap: 8 },
   filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
   filterText: { fontSize: 12 },

@@ -6,6 +6,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { GradientMintText } from "@/components/GradientMintText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { useDrawer } from "@/context/DrawerContext";
 
 const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
@@ -18,6 +19,7 @@ export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { openDrawer } = useDrawer();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
@@ -30,6 +32,12 @@ export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
       <View style={styles.brandRow}>
         {/* Logo + wordmark — same style as Mainboard */}
         <View style={styles.brandLeft}>
+          <Pressable
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openDrawer(); }}
+            style={[styles.iconBtn, { backgroundColor: colors.muted }]}
+          >
+            <Feather name="menu" size={19} color={colors.foreground} />
+          </Pressable>
           <View style={styles.logoBox}>
             <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
           </View>

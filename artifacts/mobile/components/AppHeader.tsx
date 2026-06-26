@@ -2,13 +2,11 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { GradientMintText } from "@/components/GradientMintText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
-
-const mLogoImage = require("@/assets/images/m-logo-transparent.png");
 
 interface AppHeaderProps {
   screenTitle?: string;
@@ -40,9 +38,6 @@ export function AppHeader({ screenTitle, rightSlot }: AppHeaderProps) {
               <Feather name="menu" size={19} color={colors.foreground} />
             </Pressable>
           )}
-          <View style={styles.logoBox}>
-            <Image source={mLogoImage} style={styles.logoImg} resizeMode="contain" />
-          </View>
           <View>
             <View style={styles.wordmarkRow}>
               <Text style={[styles.wordmarkIPO, { color: colors.foreground }]}>IPO </Text>
@@ -89,16 +84,6 @@ const styles = StyleSheet.create({
   },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   brandLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
-  logoBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "transparent",
-    overflow: "hidden",
-  },
-  logoImg: { width: 48, height: 48 },
   wordmarkRow: { flexDirection: "row", alignItems: "center" },
   wordmarkIPO: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   screenLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },

@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  brandLeft: { flexDirection: "row", alignItems: "center", gap: 0 },
+  brandLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
   wordmarkImg: { height: 22, width: 118 },
   screenLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
   actions: { flexDirection: "row", gap: 8 },

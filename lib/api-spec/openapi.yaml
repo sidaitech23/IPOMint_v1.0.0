@@ -299,11 +299,14 @@ components:
           type: string
         imageUrl:
           type: string
+        publishedAt:
+          type: string
       required:
         - id
         - title
         - source
         - time
+        - publishedAt
         - category
         - isAlert
         - logoColor

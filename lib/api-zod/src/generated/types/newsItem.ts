@@ -18,4 +18,5 @@ export interface NewsItem {
   summary: string;
   link: string;
   imageUrl: string;
+  publishedAt: string;
 }

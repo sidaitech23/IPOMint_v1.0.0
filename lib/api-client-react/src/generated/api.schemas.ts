@@ -105,6 +105,7 @@ export interface NewsItem {
   summary: string;
   link: string;
   imageUrl: string;
+  publishedAt: string;
 }
 
 export type ListIposParams = {

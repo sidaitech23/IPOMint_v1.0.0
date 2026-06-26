@@ -9,6 +9,7 @@ export interface ApiNewsItem {
   title: string;
   source: string;
   time: string;
+  publishedAt: string;
   category: string;
   isAlert: boolean;
   logoColor: string;
@@ -38,6 +39,7 @@ function articleToApiItem(a: NewsArticle): ApiNewsItem {
     title: a.title,
     source: a.source,
     time: timeAgo(a.publishedAt),
+    publishedAt: a.publishedAt.toISOString(),
     category: a.category,
     isAlert,
     logoColor: logo.color,
@@ -64,6 +66,7 @@ async function loadFromDb(): Promise<ApiNewsItem[]> {
       title: r.title,
       source: r.source,
       time: timeAgo(pub),
+      publishedAt: pub.toISOString(),
       category: r.category ?? "IPO Update",
       isAlert,
       logoColor: logo.color,

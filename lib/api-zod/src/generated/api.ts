@@ -140,7 +140,8 @@ export const ListNewsResponseItem = zod.object({
   "logoInitial": zod.string(),
   "summary": zod.string(),
   "link": zod.string(),
-  "imageUrl": zod.string()
+  "imageUrl": zod.string(),
+  "publishedAt": zod.string()
 })
 export const ListNewsResponse = zod.array(ListNewsResponseItem)
 

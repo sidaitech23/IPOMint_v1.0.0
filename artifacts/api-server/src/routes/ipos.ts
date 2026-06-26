@@ -4,7 +4,7 @@ import { db } from "@workspace/db";
 import { iposTable, subscriptionsTable, listingsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { getNews } from "../services/newsService";
-import { runAggregator } from "../collectors/ipoAggregator";
+import { runAggregator, getSyncStatus, getProviderHealth } from "../collectors/ipoAggregator";
 
 const router = Router();
 
@@ -302,6 +302,32 @@ router.get("/ipos", async (req, res) => {
 
   logger.info({ total: result.length, forced: forceRefresh }, "GET /api/ipos: response sent");
   return res.json(result);
+});
+
+// ─── Health / Provider Status ─────────────────────────────────────────────────
+// MUST be registered before /ipos/:id to avoid being swallowed by the param route
+
+router.get("/ipos/health", (_req, res) => {
+  const sync      = getSyncStatus();
+  const providers = getProviderHealth();
+  const dbCount   = sync.dbCount;
+  const anyOk     = providers.some((p) => p.status === "ok");
+
+  return res.json({
+    status:       anyOk ? "live" : dbCount > 0 ? "db_fallback" : "degraded",
+    dbIpoCount:   dbCount,
+    lastSync:     sync.lastRun?.toISOString() ?? null,
+    providerUsed: sync.lastProviderUsed ?? "none",
+    allFailed:    sync.allProvidersFailed,
+    providers:    providers.map((p) => ({
+      name:        p.name,
+      status:      p.status,
+      lastAttempt: p.lastAttempt?.toISOString() ?? null,
+      lastSuccess: p.lastSuccess?.toISOString() ?? null,
+      lastError:   p.lastError,
+      lastCount:   p.lastCount,
+    })),
+  });
 });
 
 router.get("/ipos/:id", async (req, res) => {

@@ -6,6 +6,7 @@ import {
   Alert,
   Animated,
   Dimensions,
+  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -19,9 +20,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
 
+const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
+
 const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.84, 320);
 const APP_VERSION = "1.0.0 (1)";
-const PROFILE_PURPLE = "#6C5CE7";
+const HEADER_GREEN = "#16A34A";
+const HEADER_GREEN_DARK = "#14532D";
 
 const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
   { icon: "facebook", color: "#1877F2", url: "https://facebook.com" },
@@ -33,12 +37,7 @@ const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
 
 type MenuAction =
   | "home"
-  | "accounts"
-  | "orders"
-  | "buybacks"
   | "upgrade"
-  | "ipo-list"
-  | "sub-list"
   | "faq"
   | "settings"
   | "contact"
@@ -55,16 +54,8 @@ interface MenuItem {
 }
 
 const MENU_ITEMS: MenuItem[] = [
-  { icon: "home", label: "Home", action: "home" },
-  { icon: "user", label: "Accounts", action: "accounts" },
-  { icon: "list", label: "Orders / Bids", action: "orders" },
-  { icon: "refresh-cw", label: "Buyback", action: "buybacks" },
+  { icon: "home", label: "Mainboard", action: "home" },
   { icon: "star", label: "Upgrade to Pro (ad-free)", action: "upgrade", highlight: true },
-];
-
-const REPORTS_ITEMS: MenuItem[] = [
-  { icon: "layers", label: "IPO List (Year-wise)", action: "ipo-list" },
-  { icon: "trending-up", label: "Subscription (Year-wise)", action: "sub-list" },
 ];
 
 const OTHER_ITEMS: MenuItem[] = [
@@ -114,12 +105,6 @@ export function SidebarDrawer() {
       case "home":
         setTimeout(() => router.push("/(tabs)"), 250);
         break;
-      case "buybacks":
-        setTimeout(() => router.push("/(tabs)/buybacks"), 250);
-        break;
-      case "orders":
-        setTimeout(() => router.push("/(tabs)/allotment"), 250);
-        break;
       case "upgrade":
         Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]);
         break;
@@ -161,17 +146,17 @@ export function SidebarDrawer() {
           },
         ]}
       >
-        {/* Purple profile header */}
-        <View style={[styles.profileHeader, { paddingTop: insets.top + 20 }]}>
-          {/* Avatar */}
-          <View style={styles.avatarCircle}>
-            <Feather name="user" size={30} color="#fff" />
+        {/* Green premium header */}
+        <View style={[styles.profileHeader, { paddingTop: insets.top + 16 }]}>
+          <View style={styles.headerLogoRow}>
+            <Image source={ipoMintLogo} style={styles.headerLogo} resizeMode="contain" />
           </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Guest User</Text>
-            <Text style={styles.profileSub}>My Profile</Text>
-          </View>
-          <Pressable style={styles.upgradePill} onPress={() => { closeDrawer(); Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]); }}>
+          <Text style={styles.headerTagline}>India's IPO Intelligence Platform</Text>
+          <Pressable
+            style={styles.upgradePill}
+            onPress={() => { closeDrawer(); Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]); }}
+          >
+            <Feather name="star" size={13} color={HEADER_GREEN} />
             <Text style={styles.upgradePillText}>Upgrade to Pro 👑</Text>
           </Pressable>
         </View>
@@ -179,11 +164,6 @@ export function SidebarDrawer() {
         {/* Menu list */}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           {MENU_ITEMS.map((item) => (
-            <MenuRow key={item.action} item={item} colors={colors} onPress={() => handleAction(item.action)} />
-          ))}
-
-          <SectionLabel label="REPORTS" colors={colors} />
-          {REPORTS_ITEMS.map((item) => (
             <MenuRow key={item.action} item={item} colors={colors} onPress={() => handleAction(item.action)} />
           ))}
 
@@ -237,15 +217,15 @@ function MenuRow({
   onPress: () => void;
   danger?: boolean;
 }) {
-  const iconColor = danger ? "#EF4444" : item.highlight ? "#16A34A" : colors.foreground;
-  const textColor = danger ? "#EF4444" : item.highlight ? "#16A34A" : colors.foreground;
+  const iconColor = danger ? "#EF4444" : item.highlight ? HEADER_GREEN : colors.foreground;
+  const textColor = danger ? "#EF4444" : item.highlight ? HEADER_GREEN : colors.foreground;
 
   return (
     <Pressable
       style={({ pressed }) => [styles.menuRow, { backgroundColor: pressed ? colors.muted : "transparent" }]}
       onPress={onPress}
     >
-      <View style={[styles.iconWrap, { backgroundColor: item.highlight ? "#F0FDF4" : danger ? "#FEF2F2" : colors.muted }]}>
+      <View style={[styles.iconWrap, { backgroundColor: item.highlight ? "#DCFCE7" : danger ? "#FEF2F2" : colors.muted }]}>
         <Feather name={item.icon as never} size={18} color={iconColor} />
       </View>
       <Text style={[styles.menuLabel, { color: textColor, fontFamily: item.highlight ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
@@ -272,44 +252,43 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   profileHeader: {
-    backgroundColor: PROFILE_PURPLE,
+    backgroundColor: HEADER_GREEN,
     paddingHorizontal: 20,
-    paddingBottom: 24,
-    gap: 10,
+    paddingBottom: 20,
+    gap: 8,
   },
-  avatarCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "rgba(255,255,255,0.25)",
-    alignItems: "center",
-    justifyContent: "center",
+  headerLogoRow: {
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignSelf: "flex-start",
   },
-  profileInfo: {
-    gap: 2,
+  headerLogo: {
+    height: 32,
+    width: 110,
   },
-  profileName: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
-  profileSub: {
-    fontSize: 13,
+  headerTagline: {
+    fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.8)",
+    color: "rgba(255,255,255,0.85)",
+    marginTop: 2,
   },
   upgradePill: {
     alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: "#fff",
     borderRadius: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 7,
     marginTop: 4,
   },
   upgradePillText: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: PROFILE_PURPLE,
+    color: HEADER_GREEN_DARK,
   },
   scrollContent: {
     paddingHorizontal: 0,

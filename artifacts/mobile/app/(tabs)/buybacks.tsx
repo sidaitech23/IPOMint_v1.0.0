@@ -1,6 +1,5 @@
 import { useListBuybacks } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
+import { FilterRow } from "@/components/FilterRow";
 import { AppHeader } from "@/components/AppHeader";
 
 const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
@@ -38,7 +38,6 @@ export default function BuybacksScreen() {
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
   const selectFilter = (key: BuybackStatus) => {
-    Haptics.selectionAsync();
     setFilter(key);
   };
 
@@ -54,28 +53,11 @@ export default function BuybacksScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         filterSlot={
-          <View style={styles.filterRow}>
-            {FILTERS.map((f) => {
-              const active = filter === f.key;
-              return (
-                <Pressable
-                  key={f.key}
-                  onPress={() => selectFilter(f.key)}
-                  style={[
-                    styles.filterPill,
-                    active
-                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                      : { backgroundColor: colors.muted, borderColor: colors.border },
-                  ]}
-                >
-                  <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
-                  <Text style={[styles.filterText, { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
-                    {f.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <FilterRow
+            filters={FILTERS}
+            activeKey={filter}
+            onPress={(key) => selectFilter(key as BuybackStatus)}
+          />
         }
       />
 
@@ -219,9 +201,6 @@ const styles = StyleSheet.create({
   syncText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   refreshBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   refreshText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
-  filterText: { fontSize: 12 },
   content: { padding: 16, gap: 12 },
   summaryCard: {
     borderRadius: 16,

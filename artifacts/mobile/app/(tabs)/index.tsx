@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
+import { FilterRow } from "@/components/FilterRow";
 import { useDrawer } from "@/context/DrawerContext";
 import type { IpoStatus } from "@workspace/api-client-react";
 
@@ -148,7 +149,6 @@ export default function DashboardScreen() {
   });
 
   const handleStatusChange = (key: StatusFilter) => {
-    Haptics.selectionAsync();
     setStatusFilter((prev) => (prev === key ? "all" : key));
   };
 
@@ -233,37 +233,13 @@ export default function DashboardScreen() {
         </Animated.View>
 
         {/* Status filter pills */}
-        <View style={styles.filterRow}>
-          {STATUS_FILTERS.map((f) => {
-            const active = statusFilter === f.key;
-            return (
-              <Pressable
-                key={f.key}
-                onPress={() => handleStatusChange(f.key)}
-                style={[
-                  styles.filterPill,
-                  active
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                    : { backgroundColor: colors.muted, borderColor: colors.border },
-                ]}
-              >
-                {f.key === "live" && active ? (
-                  <LivePulse color="#fff" size={6} />
-                ) : (
-                  <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
-                )}
-                <Text
-                  style={[
-                    styles.filterText,
-                    { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" },
-                  ]}
-                >
-                  {f.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <FilterRow
+          filters={STATUS_FILTERS}
+          activeKey={statusFilter}
+          onPress={(key) => handleStatusChange(key as StatusFilter)}
+          liveKey="live"
+          style={{ paddingVertical: 10 }}
+        />
       </Animated.View>
 
       {/* ── Notification Popup ── */}
@@ -401,9 +377,6 @@ const styles = StyleSheet.create({
   searchBarWrap: { overflow: "hidden", paddingHorizontal: 16, paddingBottom: 2 },
   searchBar: { flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: Platform.OS === "web" ? 10 : 8, gap: 8 },
   searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", padding: 0, outlineWidth: 0, outlineStyle: "none" } as any,
-  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
-  filterText: { fontSize: 12 },
   notifPanel: {
     position: "absolute", right: 12, width: 300, zIndex: 50, borderRadius: 16, borderWidth: 1, overflow: "hidden",
     ...Platform.select({

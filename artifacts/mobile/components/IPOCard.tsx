@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -21,6 +22,7 @@ interface IPOCardProps {
 
 export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
   const colors = useColors();
+  const router = useRouter();
   const { isInWatchlist, toggleWatchlist } = useWatchlist();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const translateAnim = useRef(new Animated.Value(24)).current;
@@ -45,10 +47,13 @@ export function IPOCard({ ipo, index = 0 }: IPOCardProps) {
   }, [fadeAnim, translateAnim, index]);
 
   const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Animated.sequence([
       Animated.timing(scaleAnim, { toValue: 0.97, duration: 80, useNativeDriver: true }),
       Animated.timing(scaleAnim, { toValue: 1, duration: 120, useNativeDriver: true }),
-    ]).start();
+    ]).start(() => {
+      router.push(`/ipo/${ipo.id}` as any);
+    });
   };
 
   const handleWatchlist = () => {

@@ -43,21 +43,9 @@ function parseDateStr(s: string): Date | null {
 
 // ─── Yahoo Finance — Live Prices ──────────────────────────────────────────────
 
-const YAHOO_SYMBOLS: Record<string, string> = {
-  "pine-labs": "PINELABS.NS",
-  "groww": "GROWW.NS",
-  "meesho": "MEESHO.NS",
-  "swiggy": "SWIGGY.NS",
-  "hyundai": "HYUNDAI.NS",
-  "waaree": "WAAREEENER.NS",
-  "bajajhfl": "BAJAJHFL.NS",
-  "sagility": "SAGILITY.NS",
-  "ntpcgreen": "NTPCGREEN.NS",
-  "ixigo": "IXIGO.NS",
-  "emcure": "EMCURE.NS",
-  "awfis": "AWFIS.NS",
-  "tata-capital": "TATACAP.NS",
-};
+// Yahoo Finance live-price symbols — only populated dynamically from live provider data.
+// Do NOT hardcode seeded IPO IDs here; they should not exist in the DB.
+const YAHOO_SYMBOLS: Record<string, string> = {};
 
 const priceCache = new Map<string, { data: YFPrice; fetchedAt: number }>();
 const PRICE_TTL = 2 * 60 * 1000;
@@ -313,13 +301,28 @@ router.get("/ipos/health", (_req, res) => {
   const dbCount   = sync.dbCount;
   const anyOk     = providers.some((p) => p.status === "ok");
 
+  let overallStatus: string;
+  if (anyOk) {
+    overallStatus = "live";
+  } else if (!sync.finnhubConfigured) {
+    overallStatus = "no_provider";     // FINNHUB_TOKEN not set — no live source configured
+  } else if (dbCount > 0) {
+    overallStatus = "db_last_known";   // token set but all providers failed this sync
+  } else {
+    overallStatus = "degraded";        // token set, all fail, DB empty
+  }
+
   return res.json({
-    status:       anyOk ? "live" : dbCount > 0 ? "db_fallback" : "degraded",
-    dbIpoCount:   dbCount,
-    lastSync:     sync.lastRun?.toISOString() ?? null,
-    providerUsed: sync.lastProviderUsed ?? "none",
-    allFailed:    sync.allProvidersFailed,
-    providers:    providers.map((p) => ({
+    status:             overallStatus,
+    dbIpoCount:         dbCount,
+    lastSync:           sync.lastRun?.toISOString() ?? null,
+    providerUsed:       sync.lastProviderUsed ?? "none",
+    allFailed:          sync.allProvidersFailed,
+    finnhubConfigured:  sync.finnhubConfigured,
+    action:             sync.finnhubConfigured
+      ? (anyOk ? null : "All providers failed — DB retains last synced records")
+      : "Set FINNHUB_TOKEN env var (free at https://finnhub.io) to enable live data",
+    providers:          providers.map((p) => ({
       name:        p.name,
       status:      p.status,
       lastAttempt: p.lastAttempt?.toISOString() ?? null,

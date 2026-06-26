@@ -2,20 +2,25 @@
  * ipoAggregator.ts
  *
  * Orchestrates the live IPO data pipeline:
- *   1. Purge confirmed-fictional / stale entries from the DB
- *   2. Try all live providers via liveIpoCollector (Groww → Yahoo → NSE Archives → Moneycontrol)
- *   3. If any provider succeeds, upsert fresh data into PostgreSQL
- *   4. If all providers fail, DB retains the last successfully-synced records
- *   5. Recompute statuses from real dates for every row
- *   6. Purge any "upcoming" rows whose close date is >90 days past
+ *   1. Clear any records that were inserted by the old hardcoded seed
+ *   2. Purge known-fictional IDs from DB
+ *   3. Try all live providers via liveIpoCollector (Finnhub → Groww → Yahoo → NSE → MC)
+ *   4. If a provider succeeds:
+ *        a. Upsert fresh data into PostgreSQL
+ *        b. Prune non-listed entries that are no longer in the live source
+ *   5. If all providers fail, DB retains the last successfully-synced records
+ *   6. Recompute statuses from real dates for every row
+ *   7. Purge any "upcoming" rows whose close date is >90 days past
  *
- * NO hardcoded / seeded IPO data.  The only source of truth is:
- *   a) Live provider data (when accessible)
- *   b) Previously synced DB records (when all providers are blocked)
+ * NO hardcoded / seeded IPO data.
+ * NO silent fallback to demo records.
+ * If DB is empty (first run, no token), GET /api/ipos returns [].
+ *
+ * To activate live data: set FINNHUB_TOKEN environment variable.
+ * Free signup at https://finnhub.io
  */
 
-import { inArray } from "drizzle-orm";
-import { eq } from "drizzle-orm";
+import { inArray, eq, notInArray } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { iposTable, subscriptionsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
@@ -23,6 +28,29 @@ import { collectLiveIpos, type LiveIpo, getProviderHealth } from "./liveIpoColle
 import { collectSubscriptions } from "./subscriptionCollector";
 
 export { getProviderHealth };
+
+// ─── Records inserted by the old hardcoded SEED_IPOS (now removed from code).
+//     These IDs are deleted from the DB on every sync so the app never serves
+//     data that didn't come from a live provider.
+
+const SEEDED_IDS = [
+  "swiggy", "hyundai", "waaree", "bajajhfl", "ixigo", "emcure", "awfis",
+  "ather-energy", "ntpcgreen", "tata-capital", "zepto", "boat", "sagility",
+  // Also any variant spellings that might exist
+  "ather-energy-ltd", "tata-capital-ltd", "zepto-kiranakart",
+  "boat-imagine-ma", "ntpc-green-ener", "ixigo-le-travenu",
+  "emcure-pharmac", "awfis-space-sol", "bajaj-housing", "sagility-india",
+  "swiggy-ltd", "hyundai-motor", "waaree-energies",
+];
+
+// Known-fictional IDs that must never re-enter the DB from any source.
+const FICTIONAL_IDS = [
+  "oyo-hotels", "navi-tech", "moksha8-pharma", "physics-wallah",
+  "bluestone-co", "pine-labs", "groww", "meesho",
+  "rajsree-elec", "orion-infra", "vedic-agro",
+];
+
+const ALL_BLOCKED_IDS = [...new Set([...SEEDED_IDS, ...FICTIONAL_IDS])];
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 
@@ -62,36 +90,27 @@ function computeStatus(openDate: string, closeDate: string, listingDate: string)
   return "closed";
 }
 
-// ─── Confirmed fictional IDs (never allowed back into the DB) ────────────────
-//
-// These were hardcoded in a previous version of the seed with invented dates.
-// Delete them on every sync so they cannot re-appear if an external source
-// happens to return a record with a matching name.
+// ─── Clear legacy seed records ────────────────────────────────────────────────
 
-const FICTIONAL_IDS = [
-  "oyo-hotels",
-  "navi-tech",
-  "moksha8-pharma",
-  "physics-wallah",
-  "bluestone-co",
-  "pine-labs",
-  "groww",
-  "meesho",
-  "rajsree-elec",
-  "orion-infra",
-  "vedic-agro",
-];
+async function clearSeedData(): Promise<void> {
+  try {
+    await db.delete(subscriptionsTable).where(inArray(subscriptionsTable.ipoId, ALL_BLOCKED_IDS));
+    await db.delete(iposTable).where(inArray(iposTable.id, ALL_BLOCKED_IDS));
+    logger.info({ count: ALL_BLOCKED_IDS.length }, "ipoAggregator: seed/fictional IDs cleared from DB");
+  } catch (err) {
+    logger.warn({ err }, "ipoAggregator: seed clear failed (non-fatal)");
+  }
+}
 
 // ─── DB upsert ────────────────────────────────────────────────────────────────
 
-async function upsertIpos(records: LiveIpo[]): Promise<{ upserted: number; failed: number }> {
+async function upsertIpos(records: LiveIpo[], providerName: string): Promise<{ upserted: number; failed: number }> {
   let upserted = 0;
   let failed   = 0;
 
   for (const r of records) {
-    // Safety guard: never write a known-fictional ID
-    if (FICTIONAL_IDS.includes(r.id)) {
-      logger.warn({ id: r.id }, "ipoAggregator: skipped fictional ID from live provider");
+    if (ALL_BLOCKED_IDS.includes(r.id)) {
+      logger.warn({ id: r.id }, "ipoAggregator: skipped blocked ID from live provider");
       continue;
     }
 
@@ -101,65 +120,30 @@ async function upsertIpos(records: LiveIpo[]): Promise<{ upserted: number; faile
       await db
         .insert(iposTable)
         .values({
-          id:           r.id,
-          name:         r.name,
-          symbol:       r.symbol,
-          type:         r.type,
-          exchange:     r.exchange,
-          priceBand:    r.priceBand,
-          lotSize:      r.lotSize,
-          issueSize:    r.issueSize,
-          openDate:     r.openDate,
-          closeDate:    r.closeDate,
-          allotmentDate: r.allotmentDate,
-          listingDate:  r.listingDate,
-          status,
-          source:       r.exchange,
-          logoColor:    r.logoColor,
-          logoInitial:  r.logoInitial,
-          industry:     r.industry,
-          rating:       r.rating,
-          gmp:          r.gmp,
-          gmpPercent:   r.gmpPercent,
-          updatedAt:    new Date(),
+          id: r.id, name: r.name, symbol: r.symbol, type: r.type,
+          exchange: r.exchange, priceBand: r.priceBand, lotSize: r.lotSize,
+          issueSize: r.issueSize, openDate: r.openDate, closeDate: r.closeDate,
+          allotmentDate: r.allotmentDate, listingDate: r.listingDate,
+          status, source: providerName,
+          logoColor: r.logoColor, logoInitial: r.logoInitial,
+          industry: r.industry, rating: r.rating,
+          gmp: r.gmp, gmpPercent: r.gmpPercent, updatedAt: new Date(),
         })
         .onConflictDoUpdate({
           target: iposTable.id,
           set: {
-            name:         r.name,
-            symbol:       r.symbol,
-            priceBand:    r.priceBand,
-            lotSize:      r.lotSize,
-            issueSize:    r.issueSize,
-            openDate:     r.openDate,
-            closeDate:    r.closeDate,
-            allotmentDate: r.allotmentDate,
-            listingDate:  r.listingDate,
-            status,
-            gmp:          r.gmp,
-            gmpPercent:   r.gmpPercent,
-            updatedAt:    new Date(),
+            name: r.name, symbol: r.symbol, priceBand: r.priceBand,
+            lotSize: r.lotSize, issueSize: r.issueSize, openDate: r.openDate,
+            closeDate: r.closeDate, allotmentDate: r.allotmentDate,
+            listingDate: r.listingDate, status, source: providerName,
+            gmp: r.gmp, gmpPercent: r.gmpPercent, updatedAt: new Date(),
           },
         });
 
-      // Subscription data
-      if (status === "listed") {
-        // Listed IPOs: overwrite with verified figures
-        await db
-          .insert(subscriptionsTable)
-          .values({ ipoId: r.id, retail: r.retail, qib: r.qib, nii: r.nii, employee: 0, total: r.total, updatedAt: new Date() })
-          .onConflictDoUpdate({
-            target: subscriptionsTable.ipoId,
-            set:    { retail: r.retail, qib: r.qib, nii: r.nii, total: r.total, updatedAt: new Date() },
-          });
-      } else {
-        // Upcoming/open/closed: insert only if no row exists yet; live subscription
-        // updates come from refreshSubscriptions() which has finer-grained logic
-        await db
-          .insert(subscriptionsTable)
-          .values({ ipoId: r.id, retail: r.retail, qib: r.qib, nii: r.nii, employee: 0, total: r.total, updatedAt: new Date() })
-          .onConflictDoNothing();
-      }
+      await db
+        .insert(subscriptionsTable)
+        .values({ ipoId: r.id, retail: r.retail, qib: r.qib, nii: r.nii, employee: 0, total: r.total, updatedAt: new Date() })
+        .onConflictDoNothing();
 
       upserted++;
     } catch (err) {
@@ -171,48 +155,31 @@ async function upsertIpos(records: LiveIpo[]): Promise<{ upserted: number; faile
   return { upserted, failed };
 }
 
-// ─── Purge helpers ────────────────────────────────────────────────────────────
+// ─── Prune entries no longer in the live source ───────────────────────────────
+//
+// After a successful sync, delete upcoming/live/closed entries that the live
+// provider no longer returns.  Listed entries are never pruned (historical facts).
 
-async function purgeFictionalEntries(): Promise<void> {
-  if (FICTIONAL_IDS.length === 0) return;
+async function pruneRemovedEntries(liveIds: Set<string>): Promise<void> {
+  if (liveIds.size === 0) return; // never prune on empty provider response
   try {
-    const delSub = await db
-      .delete(subscriptionsTable)
-      .where(inArray(subscriptionsTable.ipoId, FICTIONAL_IDS));
-    const delIpo = await db
-      .delete(iposTable)
-      .where(inArray(iposTable.id, FICTIONAL_IDS));
-    logger.info({ ids: FICTIONAL_IDS.length }, "ipoAggregator: fictional entries purged");
-  } catch (err) {
-    logger.warn({ err }, "ipoAggregator: fictional purge failed");
-  }
-}
-
-async function purgeStaleUpcoming(): Promise<void> {
-  try {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 90);
-    const rows = await db
-      .select({ id: iposTable.id, closeDate: iposTable.closeDate, status: iposTable.status })
+    const dbRows = await db
+      .select({ id: iposTable.id, status: iposTable.status })
       .from(iposTable);
 
-    const staleIds: string[] = [];
-    for (const row of rows) {
-      if (row.status !== "upcoming") continue;
-      if (!row.closeDate || row.closeDate === "TBA") continue;
-      const close = parseDateStr(row.closeDate);
-      if (close && close < cutoff) staleIds.push(row.id);
-    }
+    const staleIds = dbRows
+      .filter(r => r.status !== "listed" && !liveIds.has(r.id))
+      .map(r => r.id);
 
     if (staleIds.length > 0) {
       await db.delete(subscriptionsTable).where(inArray(subscriptionsTable.ipoId, staleIds));
       await db.delete(iposTable).where(inArray(iposTable.id, staleIds));
-      logger.info({ count: staleIds.length, ids: staleIds }, "ipoAggregator: stale upcoming entries purged");
+      logger.info({ count: staleIds.length, ids: staleIds }, "ipoAggregator: pruned entries no longer in live source");
     } else {
-      logger.info("ipoAggregator: no stale upcoming entries found");
+      logger.info("ipoAggregator: no stale entries to prune");
     }
   } catch (err) {
-    logger.warn({ err }, "ipoAggregator: stale purge failed");
+    logger.warn({ err }, "ipoAggregator: prune failed (non-fatal)");
   }
 }
 
@@ -220,19 +187,41 @@ async function purgeStaleUpcoming(): Promise<void> {
 
 async function refreshDbStatuses(): Promise<void> {
   try {
-    const ipos = await db
+    const rows = await db
       .select({ id: iposTable.id, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate })
       .from(iposTable);
-
-    let updated = 0;
-    for (const ipo of ipos) {
-      const newStatus = computeStatus(ipo.openDate ?? "", ipo.closeDate ?? "", ipo.listingDate ?? "");
-      await db.update(iposTable).set({ status: newStatus, updatedAt: new Date() }).where(eq(iposTable.id, ipo.id));
-      updated++;
+    for (const row of rows) {
+      const s = computeStatus(row.openDate ?? "", row.closeDate ?? "", row.listingDate ?? "");
+      await db.update(iposTable).set({ status: s, updatedAt: new Date() }).where(eq(iposTable.id, row.id));
     }
-    logger.info({ count: updated }, "ipoAggregator: DB statuses refreshed from real dates");
+    logger.info({ count: rows.length }, "ipoAggregator: DB statuses refreshed from real dates");
   } catch (err) {
     logger.warn({ err }, "ipoAggregator: status refresh failed");
+  }
+}
+
+// ─── Prune stale upcoming ─────────────────────────────────────────────────────
+
+async function purgeStaleUpcoming(): Promise<void> {
+  try {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 90);
+    const rows = await db.select({ id: iposTable.id, closeDate: iposTable.closeDate, status: iposTable.status }).from(iposTable);
+    const staleIds: string[] = [];
+    for (const row of rows) {
+      if (row.status !== "upcoming") continue;
+      const close = parseDateStr(row.closeDate ?? "");
+      if (close && close < cutoff) staleIds.push(row.id);
+    }
+    if (staleIds.length > 0) {
+      await db.delete(subscriptionsTable).where(inArray(subscriptionsTable.ipoId, staleIds));
+      await db.delete(iposTable).where(inArray(iposTable.id, staleIds));
+      logger.info({ count: staleIds.length }, "ipoAggregator: stale upcoming entries purged");
+    } else {
+      logger.info("ipoAggregator: no stale upcoming entries");
+    }
+  } catch (err) {
+    logger.warn({ err }, "ipoAggregator: stale purge failed");
   }
 }
 
@@ -254,6 +243,7 @@ interface SyncStatus {
   lastProviderUsed: string | null;
   lastIpoCount: number;
   allProvidersFailed: boolean;
+  finnhubConfigured: boolean;
   dbCount: number;
 }
 
@@ -262,6 +252,7 @@ const syncStatus: SyncStatus = {
   lastProviderUsed: null,
   lastIpoCount: 0,
   allProvidersFailed: false,
+  finnhubConfigured: !!process.env["FINNHUB_TOKEN"]?.trim(),
   dbCount: 0,
 };
 
@@ -273,35 +264,47 @@ export function getSyncStatus(): SyncStatus {
 
 export async function runAggregator(): Promise<void> {
   const start = Date.now();
-  logger.info("ipoAggregator: === sync started ===");
+  logger.info({ finnhubConfigured: syncStatus.finnhubConfigured }, "ipoAggregator: === sync started ===");
 
-  // Step 1: Remove known-fictional rows so they never re-appear
-  await purgeFictionalEntries();
+  // Step 1: Remove hardcoded seed records and fictional IDs
+  await clearSeedData();
 
   // Step 2: Try all live providers
-  const { ipos, providerUsed, allFailed } = await collectLiveIpos();
+  const { ipos, providerUsed, allFailed, finnhubConfigured } = await collectLiveIpos();
 
-  syncStatus.lastRun = new Date();
-  syncStatus.lastProviderUsed = providerUsed;
+  syncStatus.lastRun            = new Date();
+  syncStatus.lastProviderUsed   = providerUsed;
   syncStatus.allProvidersFailed = allFailed;
+  syncStatus.finnhubConfigured  = finnhubConfigured;
 
   if (ipos.length > 0) {
+    // Step 3a: Upsert fresh data
     const deduped = deduplicateByName(ipos);
     logger.info({ raw: ipos.length, deduped: deduped.length, provider: providerUsed }, "ipoAggregator: upserting live data");
-    const { upserted, failed } = await upsertIpos(deduped);
+    const { upserted, failed } = await upsertIpos(deduped, providerUsed ?? "unknown");
     syncStatus.lastIpoCount = upserted;
     logger.info({ upserted, failed, provider: providerUsed }, "ipoAggregator: live data upserted");
+
+    // Step 3b: Remove IPOs no longer in the live source
+    const liveIds = new Set(deduped.map(r => r.id));
+    await pruneRemovedEntries(liveIds);
   } else {
-    logger.warn(
-      "ipoAggregator: all providers returned 0 IPOs — retaining existing DB records (last good sync)",
-    );
     syncStatus.lastIpoCount = 0;
+    if (allFailed && !finnhubConfigured) {
+      logger.error(
+        "ipoAggregator: NO LIVE PROVIDER CONFIGURED. " +
+        "Set FINNHUB_TOKEN to enable live data (free at https://finnhub.io). " +
+        "DB retains last successfully-synced records.",
+      );
+    } else {
+      logger.warn("ipoAggregator: all providers returned 0 — DB retains last known records");
+    }
   }
 
-  // Step 3: Recompute statuses from real dates for all rows
+  // Step 4: Recompute statuses from real dates
   await refreshDbStatuses();
 
-  // Step 4: Clean up stale rows
+  // Step 5: Remove upcoming rows that are >90 days stale
   await purgeStaleUpcoming();
 
   // Update DB count
@@ -312,10 +315,11 @@ export async function runAggregator(): Promise<void> {
 
   logger.info(
     {
-      durationMs:   Date.now() - start,
-      providerUsed: providerUsed ?? "none (DB fallback)",
-      dbCount:      syncStatus.dbCount,
+      durationMs: Date.now() - start,
+      providerUsed: providerUsed ?? (finnhubConfigured ? "none (all failed)" : "none (FINNHUB_TOKEN not set)"),
+      dbCount: syncStatus.dbCount,
       allFailed,
+      finnhubConfigured,
     },
     "ipoAggregator: === sync complete ===",
   );
@@ -335,11 +339,10 @@ export async function refreshSubscriptions(): Promise<void> {
       return;
     }
 
-    const ids = liveOrClosed.map((r) => r.id);
-    logger.info({ count: ids.length }, "subscriptionCollector: attempting subscription refresh");
+    const ids = liveOrClosed.map(r => r.id);
+    logger.info({ count: ids.length }, "subscriptionCollector: refreshing subscriptions");
 
     const fetched = await collectSubscriptions(ids);
-
     if (fetched.length === 0) {
       logger.info("subscriptionCollector: all sources blocked — keeping existing DB values");
       return;
@@ -362,13 +365,12 @@ export async function refreshSubscriptions(): Promise<void> {
             },
           });
         upserted++;
-        logger.info({ ipoId: result.ipoId, total: result.total }, "subscriptionCollector: subscription upserted");
       } catch (err) {
         logger.warn({ err, ipoId: result.ipoId }, "subscriptionCollector: upsert failed");
       }
     }
-    logger.info({ upserted, total: fetched.length }, "subscriptionCollector: subscription refresh complete");
+    logger.info({ upserted, total: fetched.length }, "subscriptionCollector: complete");
   } catch (err) {
-    logger.warn({ err }, "subscriptionCollector: refresh failed — keeping existing DB values");
+    logger.warn({ err }, "subscriptionCollector: refresh failed");
   }
 }

@@ -3,28 +3,32 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Image,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GradientMintText } from "@/components/GradientMintText";
 
-const mLogoImage = require("@/assets/images/m-logo-transparent.png");
+const mLogoImage   = require("@/assets/images/m-logo-transparent.png");
+const ipoMintLogo  = require("@/assets/images/ipo-mint-logo.png");
 
 const { width, height } = Dimensions.get("window");
-
-// Responsive scale helper — baseline 390pt wide
 const s = (n: number) => Math.round((width / 390) * n);
 
-const LOGO_SIZE  = s(112);   // ~29% width — reduced 25-30% from old 44%
-const BRAND_FS   = s(44);    // "IPO Mint" font size
-const TAG_FS     = Math.max(12, s(14));
-const PILL_FS    = Math.max(11, s(13));
-const CHIP_PH    = s(20);
-const CHIP_PV    = s(9);
+// Logo icon size (the M icon)
+const ICON_SIZE  = s(108);
 
-// ── Loading Dots ────────────────────────────────────────────────────────────
+// Wordmark image: trimmed ipo-mint-logo.png is 1376×257 → ratio 5.354
+const WORDMARK_W = Math.min(s(256), width - s(56));
+const WORDMARK_H = Math.round(WORDMARK_W / 5.354);
+
+const TAG_FS    = Math.max(12, s(14));
+const PILL_FS   = Math.max(11, s(13));
+const CHIP_PH   = s(20);
+const CHIP_PV   = s(10);
+
+// ── Loading Dots ─────────────────────────────────────────────────────────────
 function LoadingDots() {
   const dots = [
     useRef(new Animated.Value(0)).current,
@@ -63,31 +67,29 @@ const dotStyles = StyleSheet.create({
     width: s(8),
     height: s(8),
     borderRadius: s(4),
-    backgroundColor: "#10B981",
+    backgroundColor: "#16A34A",
   },
 });
 
-// ── Main Splash ─────────────────────────────────────────────────────────────
+// ── Main Splash ──────────────────────────────────────────────────────────────
 interface Props { onDone: () => void }
 
 export function AppSplash({ onDone }: Props) {
-  // Logo
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale   = useRef(new Animated.Value(0.72)).current;
+  // Icon pop-in
+  const iconOpacity = useRef(new Animated.Value(0)).current;
+  const iconScale   = useRef(new Animated.Value(0.72)).current;
 
-  // Text block (brand + tagline) — slide up
+  // Wordmark + tagline slide up
   const textOpacity   = useRef(new Animated.Value(0)).current;
-  const textTranslate = useRef(new Animated.Value(22)).current;
+  const textTranslate = useRef(new Animated.Value(24)).current;
 
   // Chips staggered
   const chip1 = useRef(new Animated.Value(0)).current;
   const chip2 = useRef(new Animated.Value(0)).current;
   const chip3 = useRef(new Animated.Value(0)).current;
 
-  // Dots fade
-  const dotsOpacity = useRef(new Animated.Value(0)).current;
-
-  // Screen fade-out
+  // Dots + fade-out
+  const dotsOpacity   = useRef(new Animated.Value(0)).current;
   const screenOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -95,12 +97,12 @@ export function AppSplash({ onDone }: Props) {
       Animated.spring(anim, { toValue: 1, tension: 85, friction: 8, delay, useNativeDriver: true });
 
     Animated.sequence([
-      // 1) Logo pops in
+      // 1) Icon pops in
       Animated.parallel([
-        Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.spring(logoScale,   { toValue: 1, tension: 100, friction: 8, useNativeDriver: true }),
+        Animated.timing(iconOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.spring(iconScale,   { toValue: 1, tension: 100, friction: 8, useNativeDriver: true }),
       ]),
-      // 2) Text slides up
+      // 2) Wordmark + tagline slide up
       Animated.parallel([
         Animated.timing(textOpacity,   { toValue: 1, duration: 360, delay: 60, useNativeDriver: true }),
         Animated.timing(textTranslate, { toValue: 0, duration: 360, delay: 60, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -122,37 +124,37 @@ export function AppSplash({ onDone }: Props) {
   return (
     <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: screenOpacity, zIndex: 999 }]}>
       <LinearGradient
-        colors={["#F8FFFC", "#E8F8F0", "#FFFFFF"]}
-        locations={[0, 0.55, 1]}
+        colors={["#F0FAF4", "#DCEFD9", "#F8FFFC"]}
+        locations={[0, 0.5, 1]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={styles.container}
       >
-        {/* ── Logo ── */}
+        {/* ── App icon ── */}
         <Animated.Image
           source={mLogoImage}
-          style={[styles.logo, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}
+          style={[styles.icon, { opacity: iconOpacity, transform: [{ scale: iconScale }] }]}
           resizeMode="contain"
         />
 
-        {/* ── Brand name + tagline (slide up) ── */}
+        {/* ── Wordmark image + tagline (slide up) ── */}
         <Animated.View
           style={[styles.textBlock, { opacity: textOpacity, transform: [{ translateY: textTranslate }] }]}
         >
-          {/* "IPO Mint" — same components as header, just larger */}
-          <View style={styles.brandRow}>
-            <Text style={styles.ipoText}>IPO </Text>
-            <GradientMintText fontSize={BRAND_FS} letterSpacing={-0.6} />
-          </View>
+          <Image
+            source={ipoMintLogo}
+            style={styles.wordmark}
+            resizeMode="contain"
+          />
 
-          {/* Divider */}
+          {/* Gold divider */}
           <View style={styles.divider} />
 
           {/* Tagline */}
           <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
         </Animated.View>
 
-        {/* ── Glassmorphism chips ── */}
+        {/* ── Chips ── */}
         <View style={styles.chipRow}>
           {[
             { anim: chip1, label: "Invest" },
@@ -160,12 +162,7 @@ export function AppSplash({ onDone }: Props) {
             { anim: chip3, label: "Track"  },
           ].map(({ anim, label }, i, arr) => (
             <React.Fragment key={label}>
-              <Animated.View
-                style={[
-                  styles.chip,
-                  { opacity: anim, transform: [{ scale: anim }] },
-                ]}
-              >
+              <Animated.View style={[styles.chip, { opacity: anim, transform: [{ scale: anim }] }]}>
                 <Text style={styles.chipText}>{label}</Text>
               </Animated.View>
               {i < arr.length - 1 && <View style={styles.chipDot} />}
@@ -178,7 +175,7 @@ export function AppSplash({ onDone }: Props) {
           <LoadingDots />
         </Animated.View>
 
-        {/* ── Footer (pinned) ── */}
+        {/* ── Footer ── */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>© 2026 IPO Mint</Text>
         </View>
@@ -195,11 +192,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: s(28),
   },
 
-  // Logo
-  logo: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    marginBottom: s(20),
+  // App icon
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    marginBottom: s(18),
   },
 
   // Text block
@@ -207,36 +204,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: s(28),
   },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: s(10),
+
+  // Wordmark image (ipo-mint-logo.png cropped, ratio 5.354:1)
+  wordmark: {
+    width: WORDMARK_W,
+    height: WORDMARK_H,
+    marginBottom: s(12),
   },
-  ipoText: {
-    fontSize: BRAND_FS,
-    fontFamily: "Inter_800ExtraBold",
-    color: "#0F172A",
-    letterSpacing: -0.6,
-    lineHeight: BRAND_FS * 1.1,
-  },
+
+  // Gold divider
   divider: {
-    width: s(200),
+    width: s(180),
     height: 2,
     backgroundColor: "#D4AF37",
     borderRadius: 1,
     marginBottom: s(10),
   },
+
   tagline: {
     fontSize: TAG_FS,
     fontFamily: "Inter_500Medium",
-    color: "#64748B",
+    color: "#4B7A5E",
     letterSpacing: 0.2,
     textAlign: "center",
   },
 
-  // Glassmorphism chips
+  // Chips
   chipRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -244,14 +237,13 @@ const styles = StyleSheet.create({
     marginBottom: s(32),
   },
   chip: {
-    backgroundColor: "rgba(16, 185, 129, 0.10)",
+    backgroundColor: "rgba(22, 163, 74, 0.10)",
     borderWidth: 1,
-    borderColor: "rgba(16, 185, 129, 0.28)",
+    borderColor: "rgba(22, 163, 74, 0.28)",
     borderRadius: s(32),
     paddingHorizontal: CHIP_PH,
     paddingVertical: CHIP_PV,
-    // Glassmorphism shadow
-    shadowColor: "#10B981",
+    shadowColor: "#16A34A",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
@@ -260,7 +252,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: PILL_FS,
     fontFamily: "Inter_600SemiBold",
-    color: "#059669",
+    color: "#15803D",
     letterSpacing: 0.5,
   },
   chipDot: {
@@ -283,7 +275,7 @@ const styles = StyleSheet.create({
   footerText: {
     fontSize: s(11),
     fontFamily: "Inter_400Regular",
-    color: "#94A3B8",
+    color: "#6B8F72",
     letterSpacing: 0.3,
   },
 });

@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Keyboard,
   Platform,
   Pressable,
@@ -20,9 +21,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
 import { LivePulse } from "@/components/LivePulse";
-import { GradientMintText } from "@/components/GradientMintText";
 import { useDrawer } from "@/context/DrawerContext";
 import type { IpoStatus } from "@workspace/api-client-react";
+
+const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
 type StatusFilter = IpoStatus | "listed" | "all";
 
@@ -167,10 +169,7 @@ export default function DashboardScreen() {
                 <Feather name="menu" size={19} color={colors.foreground} />
               </Pressable>
             )}
-            <View style={styles.brandNameRow}>
-              <Text style={[styles.brandName, { color: colors.foreground }]}>IPO </Text>
-              <GradientMintText fontSize={22} letterSpacing={-0.3} />
-            </View>
+            <Image source={ipoMintLogo} style={styles.wordmarkImg} resizeMode="contain" />
           </View>
 
           <View style={styles.headerActions}>
@@ -387,8 +386,7 @@ const styles = StyleSheet.create({
   },
   headerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginBottom: 14 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandNameRow: { flexDirection: "row", alignItems: "center" },
-  brandName: { fontSize: 22, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
+  wordmarkImg: { height: 32, width: 120 },
   liveIndicator: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3 },
   liveText: { fontSize: 11, fontFamily: "Inter_400Regular" },

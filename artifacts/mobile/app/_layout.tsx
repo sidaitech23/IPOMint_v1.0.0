@@ -18,6 +18,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
 import { WatchlistProvider } from "@/context/WatchlistContext";
+import { DrawerProvider } from "@/context/DrawerContext";
+import { SidebarDrawer } from "@/components/SidebarDrawer";
 
 if (process.env.EXPO_PUBLIC_DOMAIN) {
   setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
@@ -74,12 +76,15 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <WatchlistProvider>
-            <GestureHandlerRootView style={{ flex: 1 }}>
-              <KeyboardProvider>
-                <RootLayoutNav />
-                {!splashDone && <AppSplash onDone={handleSplashDone} />}
-              </KeyboardProvider>
-            </GestureHandlerRootView>
+            <DrawerProvider>
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <KeyboardProvider>
+                  <RootLayoutNav />
+                  <SidebarDrawer />
+                  {!splashDone && <AppSplash onDone={handleSplashDone} />}
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </DrawerProvider>
           </WatchlistProvider>
         </QueryClientProvider>
       </ErrorBoundary>

@@ -198,8 +198,10 @@ async function fetchYahooNews(): Promise<NewsArticle[]> {
   return articles;
 }
 
-async function fetchAllNews(): Promise<NewsArticle[]> {
-  if (newsCache && Date.now() - newsCache.fetchedAt < NEWS_TTL) return newsCache.data;
+export async function fetchAllNews(forceRefresh = false): Promise<NewsArticle[]> {
+  if (!forceRefresh && newsCache && Date.now() - newsCache.fetchedAt < NEWS_TTL) {
+    return newsCache.data;
+  }
   const live = await fetchYahooNews();
   const seen = new Set<string>();
   const deduped: NewsArticle[] = [];
@@ -209,8 +211,20 @@ async function fetchAllNews(): Promise<NewsArticle[]> {
   }
   const result = deduped.slice(0, 20);
   newsCache = { data: result, fetchedAt: Date.now() };
-  logger.info({ count: result.length }, "News cache refreshed");
+  logger.info({ count: result.length, forced: forceRefresh }, "News cache refreshed");
   return result;
+}
+
+// ─── Cache Invalidation (called by aggregator via index.ts) ───────────────────
+
+export function clearIpoCache(): void {
+  ipoCache = null;
+  logger.info("IPO cache cleared");
+}
+
+export function clearNewsCache(): void {
+  newsCache = null;
+  logger.info("News cache cleared");
 }
 
 // ─── IPO Data from DB ─────────────────────────────────────────────────────────
@@ -245,8 +259,11 @@ interface IpoRow {
 let ipoCache: { data: IpoRow[]; fetchedAt: number } | null = null;
 const IPO_TTL = 60 * 1000;
 
-async function fetchIposFromDb(): Promise<IpoRow[]> {
-  if (ipoCache && Date.now() - ipoCache.fetchedAt < IPO_TTL) return ipoCache.data;
+async function fetchIposFromDb(forceRefresh = false): Promise<IpoRow[]> {
+  if (!forceRefresh && ipoCache && Date.now() - ipoCache.fetchedAt < IPO_TTL) {
+    logger.info("IPO cache hit");
+    return ipoCache.data;
+  }
   try {
     const rows = await db
       .select({
@@ -280,6 +297,7 @@ async function fetchIposFromDb(): Promise<IpoRow[]> {
       .leftJoin(listingsTable, eq(iposTable.id, listingsTable.ipoId));
 
     ipoCache = { data: rows, fetchedAt: Date.now() };
+    logger.info({ count: rows.length, forced: forceRefresh }, "IPO data loaded from DB");
     return rows;
   } catch (err) {
     logger.error({ err }, "DB read failed for IPOs");
@@ -355,8 +373,9 @@ async function fetchBbPrice(symbol: string): Promise<YFPrice | null> {
 // ─── Route Handlers ───────────────────────────────────────────────────────────
 
 router.get("/ipos", async (req, res) => {
-  const { status, category } = req.query as Record<string, string>;
-  const rows = await fetchIposFromDb();
+  const { status, category, refresh } = req.query as Record<string, string>;
+  const forceRefresh = refresh === "true";
+  const rows = await fetchIposFromDb(forceRefresh);
   const prices = await batchFetchPrices(rows.map((r) => r.id));
 
   let result = rows.map((row) => mapRowToIpo(row, prices.get(row.id) ?? null));
@@ -377,7 +396,8 @@ router.get("/ipos/:id", async (req, res) => {
 });
 
 router.get("/news", async (req, res) => {
-  const articles = await fetchAllNews();
+  const { refresh } = req.query as Record<string, string>;
+  const articles = await fetchAllNews(refresh === "true");
   return res.json(articles);
 });
 

@@ -1,11 +1,12 @@
 import { useListNews } from "@workspace/api-client-react";
 import { Feather } from "@expo/vector-icons";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,7 +36,13 @@ export default function NewsScreen() {
     return () => clearInterval(interval);
   }, [refetch]);
 
-  const onRefresh = () => { refetch(); setLastUpdated(new Date()); };
+  const onRefresh = useCallback(async () => {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    const base = domain ? `https://${domain}` : "";
+    try { await fetch(`${base}/api/news?refresh=true`); } catch {}
+    refetch();
+    setLastUpdated(new Date());
+  }, [refetch]);
 
   const ipoNews = news.filter((n) => n.category === "IPO Update" || n.category === "GMP Alert" || n.category === "Allotment" || n.category === "Subscription" || n.category === "Listing" || n.category === "Analysis");
 
@@ -63,6 +70,7 @@ export default function NewsScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 80 }]}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         {isLoading ? (
           <View style={styles.loadingState}>

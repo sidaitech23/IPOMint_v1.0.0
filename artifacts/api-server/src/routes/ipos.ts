@@ -240,12 +240,15 @@ interface IpoRow {
   issueSize: string | null;
   openDate: string | null;
   closeDate: string | null;
+  allotmentDate: string | null;
   listingDate: string | null;
   status: string;
   logoColor: string | null;
   logoInitial: string | null;
   industry: string | null;
   rating: number | null;
+  storedGmp: number | null;
+  storedGmpPercent: number | null;
   updatedAt: Date | null;
   subscriptionUpdatedAt: Date | null;
   retail: number | null;
@@ -278,12 +281,15 @@ async function fetchIposFromDb(forceRefresh = false): Promise<IpoRow[]> {
         issueSize: iposTable.issueSize,
         openDate: iposTable.openDate,
         closeDate: iposTable.closeDate,
+        allotmentDate: iposTable.allotmentDate,
         listingDate: iposTable.listingDate,
         status: iposTable.status,
         logoColor: iposTable.logoColor,
         logoInitial: iposTable.logoInitial,
         industry: iposTable.industry,
         rating: iposTable.rating,
+        storedGmp: iposTable.gmp,
+        storedGmpPercent: iposTable.gmpPercent,
         updatedAt: iposTable.updatedAt,
         subscriptionUpdatedAt: subscriptionsTable.updatedAt,
         retail: subscriptionsTable.retail,
@@ -309,8 +315,18 @@ async function fetchIposFromDb(forceRefresh = false): Promise<IpoRow[]> {
 
 function mapRowToIpo(row: IpoRow, livePrice: YFPrice | null) {
   const category = row.type?.toLowerCase() === "sme" ? "sme" : "mainboard";
-  const gmp = row.gainPercent != null ? Math.round((row.gainPercent / 100) * (row.listingPrice ?? 0)) : 0;
-  const gmpPercent = row.gainPercent ?? 0;
+
+  // For listed IPOs use the actual listing gain from listingsTable (more accurate than GMP estimate).
+  // For upcoming/live/closed IPOs use the stored GMP estimate from iposTable.
+  let gmp = 0;
+  let gmpPercent = 0;
+  if (row.gainPercent != null && row.listingPrice != null) {
+    gmp = Math.round((row.gainPercent / 100) * row.listingPrice);
+    gmpPercent = row.gainPercent;
+  } else if ((row.storedGmp ?? 0) !== 0) {
+    gmp = row.storedGmp ?? 0;
+    gmpPercent = row.storedGmpPercent ?? 0;
+  }
 
   return {
     id: row.id,
@@ -323,6 +339,7 @@ function mapRowToIpo(row: IpoRow, livePrice: YFPrice | null) {
     issueSize: row.issueSize ?? "TBA",
     openDate: row.openDate ?? "TBA",
     closeDate: row.closeDate ?? "TBA",
+    allotmentDate: row.allotmentDate ?? "TBA",
     listingDate: row.listingDate ?? "TBA",
     status: row.status as "upcoming" | "live" | "closed" | "listed",
     category,

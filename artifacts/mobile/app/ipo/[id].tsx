@@ -522,6 +522,33 @@ export default function IPODetailScreen() {
             </View>
           </View>
 
+          {/* Key Dates */}
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <SectionTitle title="Key Dates" />
+            <View style={styles.datesGrid}>
+              <View style={[styles.dateItem, { borderColor: colors.border }]}>
+                <Feather name="calendar" size={14} color={colors.primary} />
+                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Opens</Text>
+                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.openDate}</Text>
+              </View>
+              <View style={[styles.dateItem, { borderColor: colors.border }]}>
+                <Feather name="calendar" size={14} color={colors.warning} />
+                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Closes</Text>
+                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.closeDate}</Text>
+              </View>
+              <View style={[styles.dateItem, { borderColor: colors.border }]}>
+                <Feather name="gift" size={14} color={colors.primary} />
+                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Allotment</Text>
+                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.allotmentDate}</Text>
+              </View>
+              <View style={[styles.dateItem, { borderColor: colors.border }]}>
+                <Feather name="trending-up" size={14} color={colors.success} />
+                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Listing</Text>
+                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.listingDate}</Text>
+              </View>
+            </View>
+          </View>
+
           {/* ── 6. SUBSCRIPTION DETAILS ── */}
           {hasSubscription && (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
@@ -1088,6 +1115,22 @@ const styles = StyleSheet.create({
   },
   changeText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   listedOnText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  datesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  dateItem: {
+    width: "47%",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  dateLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  dateValue: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  subHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 24,
+  },
 
   timelineWrap: { gap: 8 },
   timelineTrack: {

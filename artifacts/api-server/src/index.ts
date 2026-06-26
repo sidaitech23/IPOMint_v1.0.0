@@ -1,7 +1,8 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { runAggregator, refreshSubscriptions } from "./collectors/ipoAggregator";
-import { clearIpoCache, fetchAllNews } from "./routes/ipos";
+import { clearIpoCache } from "./routes/ipos";
+import { startNewsScheduler } from "./services/newsService";
 
 const rawPort = process.env["PORT"];
 
@@ -60,10 +61,6 @@ async function syncAndClear(): Promise<void> {
   logger.info("IPO cache cleared after aggregator sync — next request reads fresh DB");
 }
 
-async function warmNews(): Promise<void> {
-  await fetchAllNews(true);
-}
-
 app.listen(port, async (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
@@ -72,15 +69,11 @@ app.listen(port, async (err) => {
   logger.info({ port }, "Server listening");
 
   syncAndClear().catch((e) => logger.warn({ err: e }, "Initial aggregator run failed"));
-  warmNews().catch((e) => logger.warn({ err: e }, "Initial news warm failed"));
+  startNewsScheduler();
   refreshSubscriptions().catch((e) => logger.warn({ err: e }, "Initial subscription refresh failed"));
 
   setInterval(() => {
     syncAndClear().catch((e) => logger.warn({ err: e }, "Scheduled aggregator run failed"));
-  }, 5 * 60 * 1000);
-
-  setInterval(() => {
-    warmNews().catch((e) => logger.warn({ err: e }, "Scheduled news refresh failed"));
   }, 5 * 60 * 1000);
 
   scheduleSubscriptionRefresh();

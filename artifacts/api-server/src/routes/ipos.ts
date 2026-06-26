@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { iposTable, subscriptionsTable, listingsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { getNews } from "../services/newsService";
 
 const router = Router();
 
@@ -12,19 +13,6 @@ interface YFPrice {
   price: number;
   change: number;
   changePercent: number;
-}
-
-interface NewsArticle {
-  id: string;
-  title: string;
-  source: string;
-  time: string;
-  category: string;
-  isAlert: boolean;
-  logoColor: string;
-  logoInitial: string;
-  summary: string;
-  link: string;
 }
 
 // ─── Date Helpers ─────────────────────────────────────────────────────────────
@@ -51,37 +39,6 @@ function parseDateStr(s: string): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function timeAgo(d: Date): string {
-  const secs = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  if (secs < 604800) return `${Math.floor(secs / 86400)}d ago`;
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-}
-
-// ─── Source Colors ────────────────────────────────────────────────────────────
-
-const SOURCE_COLORS: Record<string, { color: string; initial: string }> = {
-  "NSE India":   { color: "#003087", initial: "N" },
-  "BSE India":   { color: "#DC2626", initial: "B" },
-  "Economic Times": { color: "#FF6900", initial: "E" },
-  "Moneycontrol":  { color: "#3B4CF8", initial: "M" },
-  "Mint":          { color: "#1E3A8A", initial: "M" },
-  "Reuters":       { color: "#FF8000", initial: "R" },
-  "Business Standard": { color: "#1E3A8A", initial: "B" },
-};
-
-function categorizeNews(title: string): { category: string; isAlert: boolean } {
-  const t = title.toLowerCase();
-  if (t.includes("gmp") || t.includes("grey market")) return { category: "GMP Alert", isAlert: true };
-  if (t.includes("allot")) return { category: "Allotment", isAlert: true };
-  if (t.includes("subscri")) return { category: "Subscription", isAlert: false };
-  if (t.includes("list")) return { category: "Listing", isAlert: false };
-  if (t.includes("analyst") || t.includes("review") || t.includes("rating")) return { category: "Analysis", isAlert: false };
-  if (t.includes("ipo") || t.includes("issue")) return { category: "IPO Update", isAlert: false };
-  return { category: "Market", isAlert: false };
-}
 
 // ─── Yahoo Finance — Live Prices ──────────────────────────────────────────────
 
@@ -150,81 +107,11 @@ async function batchFetchPrices(ids: string[]): Promise<Map<string, YFPrice>> {
   return map;
 }
 
-// ─── Yahoo Finance — News ─────────────────────────────────────────────────────
-
-let newsCache: { data: NewsArticle[]; fetchedAt: number } | null = null;
-const NEWS_TTL = 120 * 1000;
-
-async function fetchYahooNews(): Promise<NewsArticle[]> {
-  const articles: NewsArticle[] = [];
-  const queries = [
-    "India IPO NSE BSE 2026 subscription",
-    "IPO listing GMP allotment India",
-    "NSE BSE IPO upcoming mainboard SME",
-  ];
-  for (const q of queries) {
-    try {
-      const res = await fetch(
-        `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=0&newsCount=5&enableNavLinks=false`,
-        {
-          headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
-          signal: AbortSignal.timeout(6000),
-        }
-      );
-      if (!res.ok) continue;
-      const json = await res.json() as { news?: Array<{ uuid?: string; title?: string; publisher?: string; link?: string; providerPublishTime?: number }> };
-      for (const n of json.news ?? []) {
-        const title = String(n.title ?? "").trim();
-        if (!title) continue;
-        const { category, isAlert } = categorizeNews(title);
-        const pub = n.providerPublishTime ? new Date(n.providerPublishTime * 1000) : new Date();
-        const publisher = String(n.publisher ?? "Reuters");
-        const logo = SOURCE_COLORS[publisher] ?? { color: "#6B7280", initial: publisher.charAt(0).toUpperCase() };
-        articles.push({
-          id: `yf-${n.uuid ?? Math.random().toString(36).slice(2)}`,
-          title,
-          source: publisher,
-          time: timeAgo(pub),
-          category,
-          isAlert,
-          logoColor: logo.color,
-          logoInitial: logo.initial,
-          summary: title,
-          link: String(n.link ?? ""),
-        });
-      }
-    } catch { /* skip */ }
-  }
-  return articles;
-}
-
-export async function fetchAllNews(forceRefresh = false): Promise<NewsArticle[]> {
-  if (!forceRefresh && newsCache && Date.now() - newsCache.fetchedAt < NEWS_TTL) {
-    return newsCache.data;
-  }
-  const live = await fetchYahooNews();
-  const seen = new Set<string>();
-  const deduped: NewsArticle[] = [];
-  for (const a of live) {
-    const key = a.title.toLowerCase().slice(0, 40);
-    if (!seen.has(key)) { seen.add(key); deduped.push(a); }
-  }
-  const result = deduped.slice(0, 20);
-  newsCache = { data: result, fetchedAt: Date.now() };
-  logger.info({ count: result.length, forced: forceRefresh }, "News cache refreshed");
-  return result;
-}
-
-// ─── Cache Invalidation (called by aggregator via index.ts) ───────────────────
+// ─── Cache Invalidation ───────────────────────────────────────────────────────
 
 export function clearIpoCache(): void {
   ipoCache = null;
   logger.info("IPO cache cleared");
-}
-
-export function clearNewsCache(): void {
-  newsCache = null;
-  logger.info("News cache cleared");
 }
 
 // ─── IPO Data from DB ─────────────────────────────────────────────────────────
@@ -415,8 +302,10 @@ router.get("/ipos/:id", async (req, res) => {
 });
 
 router.get("/news", async (req, res) => {
+  const start = Date.now();
   const { refresh } = req.query as Record<string, string>;
-  const articles = await fetchAllNews(refresh === "true");
+  const articles = await getNews(refresh === "true");
+  logger.info({ count: articles.length, forced: refresh === "true", durationMs: Date.now() - start }, "GET /api/news response");
   return res.json(articles);
 });
 

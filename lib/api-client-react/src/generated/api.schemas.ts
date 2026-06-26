@@ -103,7 +103,8 @@ export interface NewsItem {
   logoColor: string;
   logoInitial: string;
   summary: string;
-  link?: string;
+  link: string;
+  imageUrl: string;
 }
 
 export type ListIposParams = {

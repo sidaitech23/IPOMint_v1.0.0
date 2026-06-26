@@ -125,6 +125,8 @@ async function upsertIpos(records: IpoRecord[]): Promise<void> {
           },
         });
 
+      // Only seed initial subscription data — never overwrite existing rows.
+      // refreshSubscriptions() is the sole authoritative updater after first insert.
       await db
         .insert(subscriptionsTable)
         .values({
@@ -136,16 +138,7 @@ async function upsertIpos(records: IpoRecord[]): Promise<void> {
           total: r.total,
           updatedAt: new Date(),
         })
-        .onConflictDoUpdate({
-          target: subscriptionsTable.ipoId,
-          set: {
-            retail: r.retail > 0 ? r.retail : undefined,
-            qib: r.qib > 0 ? r.qib : undefined,
-            nii: r.nii > 0 ? r.nii : undefined,
-            total: r.total > 0 ? r.total : undefined,
-            updatedAt: new Date(),
-          },
-        });
+        .onConflictDoNothing();
     } catch (err) {
       logger.warn({ err, id: r.id }, "upsert failed for IPO");
     }

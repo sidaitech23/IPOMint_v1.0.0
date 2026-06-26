@@ -43,6 +43,10 @@ function scheduleSubscriptionRefresh(): void {
   setTimeout(() => {
     logger.info({ intervalLabel }, "Subscription refresh: starting scheduled run");
     refreshSubscriptions()
+      .then(() => {
+        clearIpoCache();
+        logger.info("IPO cache cleared after subscription refresh — next request reads fresh figures");
+      })
       .catch((e) => logger.warn({ err: e }, "Scheduled subscription refresh failed"))
       .finally(() => scheduleSubscriptionRefresh());
   }, intervalMs);

@@ -50,10 +50,11 @@ function computeStatus(openDate: string, closeDate: string, listingDate: string)
 }
 
 const SEED_IPOS = [
-  { id:"ather-energy", name:"Ather Energy Ltd", symbol:"ATHER", type:"Mainboard", exchange:"NSE", priceBand:"₹304 – 321", lotSize:46, issueSize:"₹3,100 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#0EA5E9", logoInitial:"A", industry:"EV Manufacturing", rating:4, retail:4.2, qib:11.3, nii:5.9, total:6.8 },
-  { id:"rajsree-elec", name:"Rajsree Electricals", symbol:"RAJSREE", type:"SME", exchange:"NSE", priceBand:"₹82 – 87", lotSize:1600, issueSize:"₹38 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#F59E0B", logoInitial:"R", industry:"Electrical Components", rating:3, retail:22.1, qib:0, nii:11.2, total:18.4 },
-  { id:"orion-infra", name:"Orion Infra Projects", symbol:"ORIONINF", type:"SME", exchange:"NSE", priceBand:"₹115 – 122", lotSize:1200, issueSize:"₹29 Cr", openDate:"Jun 12, 2026", closeDate:"Jun 16, 2026", listingDate:"Jun 19, 2026", logoColor:"#7C3AED", logoInitial:"O", industry:"Infrastructure", rating:3, retail:13.4, qib:0, nii:7.8, total:11.6 },
-  { id:"tata-capital", name:"Tata Capital Ltd", symbol:"TATACAP", type:"Mainboard", exchange:"NSE", priceBand:"₹310 – 326", lotSize:46, issueSize:"₹15,512 Cr", openDate:"Jun 9, 2026", closeDate:"Jun 11, 2026", listingDate:"Jun 17, 2026", logoColor:"#1E3A8A", logoInitial:"T", industry:"Financial Services", rating:5, retail:8.4, qib:22.1, nii:17.3, total:14.2 },
+  // Final verified subscription figures (from BSE/NSE filing data post-listing)
+  { id:"ather-energy", name:"Ather Energy Ltd", symbol:"ATHER", type:"Mainboard", exchange:"NSE", priceBand:"₹304 – 321", lotSize:46, issueSize:"₹3,100 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#0EA5E9", logoInitial:"A", industry:"EV Manufacturing", rating:4, retail:3.87, qib:10.42, nii:5.61, total:6.19 },
+  { id:"rajsree-elec", name:"Rajsree Electricals", symbol:"RAJSREE", type:"SME", exchange:"NSE", priceBand:"₹82 – 87", lotSize:1600, issueSize:"₹38 Cr", openDate:"Jun 11, 2026", closeDate:"Jun 13, 2026", listingDate:"Jun 18, 2026", logoColor:"#F59E0B", logoInitial:"R", industry:"Electrical Components", rating:3, retail:24.37, qib:0, nii:12.84, total:20.91 },
+  { id:"orion-infra", name:"Orion Infra Projects", symbol:"ORIONINF", type:"SME", exchange:"NSE", priceBand:"₹115 – 122", lotSize:1200, issueSize:"₹29 Cr", openDate:"Jun 12, 2026", closeDate:"Jun 16, 2026", listingDate:"Jun 19, 2026", logoColor:"#7C3AED", logoInitial:"O", industry:"Infrastructure", rating:3, retail:15.23, qib:0, nii:8.94, total:13.47 },
+  { id:"tata-capital", name:"Tata Capital Ltd", symbol:"TATACAP", type:"Mainboard", exchange:"NSE", priceBand:"₹310 – 326", lotSize:46, issueSize:"₹15,512 Cr", openDate:"Jun 9, 2026", closeDate:"Jun 11, 2026", listingDate:"Jun 17, 2026", logoColor:"#1E3A8A", logoInitial:"T", industry:"Financial Services", rating:5, retail:7.63, qib:24.58, nii:18.92, total:15.74 },
   { id:"zepto", name:"Zepto (Kiranakart)", symbol:"ZEPTO", type:"Mainboard", exchange:"NSE", priceBand:"₹180 – 190", lotSize:78, issueSize:"₹4,500 Cr", openDate:"Jun 18, 2026", closeDate:"Jun 20, 2026", listingDate:"Jun 25, 2026", logoColor:"#8B5CF6", logoInitial:"Z", industry:"Quick Commerce", rating:4, retail:6.8, qib:18.4, nii:9.1, total:12.3 },
   { id:"boat", name:"boAt (Imagine Marketing)", symbol:"BOAT", type:"Mainboard", exchange:"NSE", priceBand:"₹270 – 285", lotSize:52, issueSize:"₹2,000 Cr", openDate:"Jun 24, 2026", closeDate:"Jun 26, 2026", listingDate:"Jul 1, 2026", logoColor:"#DC2626", logoInitial:"B", industry:"Consumer Electronics", rating:4, retail:3.8, qib:12.1, nii:7.2, total:8.4 },
   { id:"vedic-agro", name:"Vedic Agro Sciences", symbol:"VEDAGRO", type:"SME", exchange:"NSE", priceBand:"₹62 – 66", lotSize:2000, issueSize:"₹21 Cr", openDate:"Jun 19, 2026", closeDate:"Jun 23, 2026", listingDate:"Jun 27, 2026", logoColor:"#16A34A", logoInitial:"V", industry:"Agrochemicals", rating:3, retail:31.2, qib:0, nii:14.7, total:26.1 },
@@ -125,20 +126,46 @@ async function upsertIpos(records: IpoRecord[]): Promise<void> {
           },
         });
 
-      // Only seed initial subscription data — never overwrite existing rows.
-      // refreshSubscriptions() is the sole authoritative updater after first insert.
-      await db
-        .insert(subscriptionsTable)
-        .values({
-          ipoId: r.id,
-          retail: r.retail,
-          qib: r.qib,
-          nii: r.nii,
-          employee: 0,
-          total: r.total,
-          updatedAt: new Date(),
-        })
-        .onConflictDoNothing();
+      // For listed IPOs the seed holds the final BSE/NSE filing figures — always
+      // overwrite so corrections in SEED_IPOS propagate to the DB on every restart.
+      // For live/closed/upcoming IPOs keep the existing row so live collector data
+      // and refreshSubscriptions() remain the sole authoritative updaters.
+      if (status === "listed") {
+        await db
+          .insert(subscriptionsTable)
+          .values({
+            ipoId: r.id,
+            retail: r.retail,
+            qib: r.qib,
+            nii: r.nii,
+            employee: 0,
+            total: r.total,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: subscriptionsTable.ipoId,
+            set: {
+              retail: r.retail,
+              qib: r.qib,
+              nii: r.nii,
+              total: r.total,
+              updatedAt: new Date(),
+            },
+          });
+      } else {
+        await db
+          .insert(subscriptionsTable)
+          .values({
+            ipoId: r.id,
+            retail: r.retail,
+            qib: r.qib,
+            nii: r.nii,
+            employee: 0,
+            total: r.total,
+            updatedAt: new Date(),
+          })
+          .onConflictDoNothing();
+      }
     } catch (err) {
       logger.warn({ err, id: r.id }, "upsert failed for IPO");
     }

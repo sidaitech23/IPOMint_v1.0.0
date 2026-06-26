@@ -7,7 +7,6 @@ import {
   Animated,
   Dimensions,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -20,9 +19,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
 
-const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.82, 320);
-
+const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.84, 320);
 const APP_VERSION = "1.0.0 (1)";
+const PROFILE_PURPLE = "#6C5CE7";
 
 const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
   { icon: "facebook", color: "#1877F2", url: "https://facebook.com" },
@@ -32,14 +31,31 @@ const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
   { icon: "whatsapp", color: "#25D366", url: "https://whatsapp.com" },
 ];
 
+type MenuAction =
+  | "home"
+  | "accounts"
+  | "orders"
+  | "buybacks"
+  | "upgrade"
+  | "ipo-list"
+  | "sub-list"
+  | "faq"
+  | "settings"
+  | "contact"
+  | "share"
+  | "privacy"
+  | "terms"
+  | "logout";
+
 interface MenuItem {
   icon: string;
   label: string;
-  action: "accounts" | "orders" | "buybacks" | "upgrade" | "ipo-list" | "sub-list" | "faq" | "settings" | "contact" | "share" | "privacy" | "terms" | "logout";
+  action: MenuAction;
   highlight?: boolean;
 }
 
 const MENU_ITEMS: MenuItem[] = [
+  { icon: "home", label: "Home", action: "home" },
   { icon: "user", label: "Accounts", action: "accounts" },
   { icon: "list", label: "Orders / Bids", action: "orders" },
   { icon: "refresh-cw", label: "Buyback", action: "buybacks" },
@@ -91,10 +107,13 @@ export function SidebarDrawer() {
     }
   }, [isOpen]);
 
-  const handleAction = (action: MenuItem["action"]) => {
+  const handleAction = (action: MenuAction) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     closeDrawer();
     switch (action) {
+      case "home":
+        setTimeout(() => router.push("/(tabs)"), 250);
+        break;
       case "buybacks":
         setTimeout(() => router.push("/(tabs)/buybacks"), 250);
         break;
@@ -137,19 +156,28 @@ export function SidebarDrawer() {
           {
             width: DRAWER_WIDTH,
             backgroundColor: colors.card,
-            paddingTop: insets.top + 16,
             paddingBottom: insets.bottom,
             transform: [{ translateX }],
           },
         ]}
       >
-        {/* Close button */}
-        <Pressable style={[styles.closeBtn, { backgroundColor: colors.muted }]} onPress={closeDrawer}>
-          <Feather name="x" size={18} color={colors.foreground} />
-        </Pressable>
+        {/* Purple profile header */}
+        <View style={[styles.profileHeader, { paddingTop: insets.top + 20 }]}>
+          {/* Avatar */}
+          <View style={styles.avatarCircle}>
+            <Feather name="user" size={30} color="#fff" />
+          </View>
+          <View style={styles.profileInfo}>
+            <Text style={styles.profileName}>Guest User</Text>
+            <Text style={styles.profileSub}>My Profile</Text>
+          </View>
+          <Pressable style={styles.upgradePill} onPress={() => { closeDrawer(); Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]); }}>
+            <Text style={styles.upgradePillText}>Upgrade to Pro 👑</Text>
+          </Pressable>
+        </View>
 
+        {/* Menu list */}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          {/* Main items */}
           {MENU_ITEMS.map((item) => (
             <MenuRow key={item.action} item={item} colors={colors} onPress={() => handleAction(item.action)} />
           ))}
@@ -178,12 +206,11 @@ export function SidebarDrawer() {
                 onPress={() => Linking.openURL(s.url).catch(() => {})}
                 style={[styles.socialBtn, { backgroundColor: s.color }]}
               >
-                <FontAwesome5 name={s.icon} size={16} color="#fff" solid={false} />
+                <FontAwesome5 name={s.icon} size={16} color="#fff" />
               </Pressable>
             ))}
           </View>
 
-          {/* Version */}
           <Text style={[styles.version, { color: colors.mutedForeground }]}>
             App Ver: {APP_VERSION}
           </Text>
@@ -244,18 +271,50 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 20,
   },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  profileHeader: {
+    backgroundColor: PROFILE_PURPLE,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    gap: 10,
+  },
+  avatarCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "rgba(255,255,255,0.25)",
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 16,
-    marginBottom: 8,
+  },
+  profileInfo: {
+    gap: 2,
+  },
+  profileName: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
+  profileSub: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.8)",
+  },
+  upgradePill: {
+    alignSelf: "flex-start",
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
+  upgradePillText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: PROFILE_PURPLE,
   },
   scrollContent: {
     paddingHorizontal: 0,
     paddingBottom: 24,
+    paddingTop: 4,
   },
   sectionLabel: {
     fontSize: 11,
@@ -271,7 +330,6 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 16,
     paddingVertical: 11,
-    borderRadius: 0,
   },
   iconWrap: {
     width: 38,

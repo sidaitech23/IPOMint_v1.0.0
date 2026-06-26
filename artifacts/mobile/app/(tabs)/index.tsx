@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   notifClearText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   searchResultsBar: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   searchResultsText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  listContent: { padding: 12, gap: 12 },
+  listContent: { paddingTop: 12, gap: 12 },
   loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
   loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   emptyState: { alignItems: "center", paddingTop: 80, gap: 12 },

@@ -5,7 +5,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  LayoutChangeEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -18,10 +17,10 @@ import { useColors } from "@/hooks/useColors";
 import type { Buyback, BuybackStatus } from "@workspace/api-client-react";
 import { AppHeader } from "@/components/AppHeader";
 
-const FILTERS: { key: BuybackStatus; label: string }[] = [
-  { key: "upcoming", label: "Upcoming" },
-  { key: "open", label: "Open" },
-  { key: "closed", label: "Closed" },
+const FILTERS: { key: BuybackStatus; label: string; icon: string }[] = [
+  { key: "upcoming", label: "Upcoming", icon: "calendar" },
+  { key: "open",     label: "Open",     icon: "radio" },
+  { key: "closed",   label: "Closed",   icon: "check-circle" },
 ];
 
 export default function BuybacksScreen() {
@@ -32,58 +31,36 @@ export default function BuybacksScreen() {
 
   const filtered: Buyback[] = allBuybacks.filter((b) => b.status === filter);
 
-  // Animated sliding pill
-  const pillX = useRef(new Animated.Value(0)).current;
-  const tabWidths = useRef<number[]>([]);
-  const tabOffsets = useRef<number[]>([]);
-  const [pillW, setPillW] = useState(0);
-
-  const handleTabLayout = (idx: number) => (e: LayoutChangeEvent) => {
-    tabWidths.current[idx] = e.nativeEvent.layout.width;
-    tabOffsets.current[idx] = e.nativeEvent.layout.x;
-    if (idx === FILTERS.findIndex((f) => f.key === filter)) {
-      setPillW(e.nativeEvent.layout.width);
-      pillX.setValue(e.nativeEvent.layout.x);
-    }
-  };
-
-  const selectFilter = (key: BuybackStatus, idx: number) => {
+  const selectFilter = (key: BuybackStatus) => {
     Haptics.selectionAsync();
     setFilter(key);
-    const w = tabWidths.current[idx] ?? 0;
-    const x = tabOffsets.current[idx] ?? 0;
-    setPillW(w);
-    Animated.spring(pillX, { toValue: x, useNativeDriver: false, tension: 70, friction: 10 }).start();
   };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader
         filterSlot={
-          <View style={styles.filterTrack}>
-            <Animated.View
-              style={[
-                styles.filterPill,
-                { backgroundColor: colors.primary, width: pillW || 90, left: pillX },
-              ]}
-            />
-            {FILTERS.map((f, idx) => (
-              <Pressable
-                key={f.key}
-                onLayout={handleTabLayout(idx)}
-                onPress={() => selectFilter(f.key, idx)}
-                style={styles.filterTab}
-              >
-                <Text
+          <View style={styles.filterRow}>
+            {FILTERS.map((f) => {
+              const active = filter === f.key;
+              return (
+                <Pressable
+                  key={f.key}
+                  onPress={() => selectFilter(f.key)}
                   style={[
-                    styles.filterTabText,
-                    { color: filter === f.key ? colors.primaryForeground : colors.mutedForeground },
+                    styles.filterPill,
+                    active
+                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                      : { backgroundColor: colors.muted, borderColor: colors.border },
                   ]}
                 >
-                  {f.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
+                  <Text style={[styles.filterText, { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
+                    {f.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         }
       />
@@ -205,23 +182,9 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  filterTrack: {
-    flexDirection: "row",
-    position: "relative",
-    backgroundColor: "#F0F0F0",
-    borderRadius: 24,
-    padding: 4,
-    alignSelf: "center",
-    gap: 0,
-  },
-  filterPill: {
-    position: "absolute",
-    top: 4,
-    bottom: 4,
-    borderRadius: 20,
-  },
-  filterTab: { paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, zIndex: 1 },
-  filterTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  filterRow: { flexDirection: "row", gap: 8 },
+  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
+  filterText: { fontSize: 12 },
   content: { padding: 16, gap: 12 },
   summaryCard: {
     borderRadius: 16,

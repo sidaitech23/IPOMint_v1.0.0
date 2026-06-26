@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { IPOCard } from "@/components/IPOCard";
-import { LivePulse } from "@/components/LivePulse";
+import { FilterRow } from "@/components/FilterRow";
 import { AppHeader } from "@/components/AppHeader";
 
 const STATUS_FILTERS = [
@@ -73,7 +73,6 @@ export default function SMEScreen() {
   }, [searchVisible]);
 
   const toggleStatus = useCallback((key: StatusFilter) => {
-    Haptics.selectionAsync();
     setStatus((prev) => (prev === key ? "all" : key));
   }, []);
 
@@ -102,32 +101,12 @@ export default function SMEScreen() {
           </Pressable>
         }
         filterSlot={
-          <View style={styles.filterRow}>
-            {STATUS_FILTERS.map((f) => {
-              const active = statusFilter === f.key;
-              return (
-                <Pressable
-                  key={f.key}
-                  onPress={() => toggleStatus(f.key)}
-                  style={[
-                    styles.filterPill,
-                    active
-                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                      : { backgroundColor: colors.muted, borderColor: colors.border },
-                  ]}
-                >
-                  {f.key === "live" && active ? (
-                    <LivePulse color="#fff" size={6} />
-                  ) : (
-                    <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
-                  )}
-                  <Text style={[styles.filterText, { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
-                    {f.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <FilterRow
+            filters={STATUS_FILTERS}
+            activeKey={statusFilter}
+            onPress={(key) => toggleStatus(key as StatusFilter)}
+            liveKey="live"
+          />
         }
       />
 
@@ -212,9 +191,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     padding: 0,
   },
-  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
-  filterText: { fontSize: 12 },
   listContent: { paddingTop: 16 },
   centeredState: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },

@@ -33,7 +33,7 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
 function SectionTitle({ title }: { title: string }) {
   const colors = useColors();
   return (
-    <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{title}</Text>
+    <Text style={[styles.sectionTitle, { color: colors.primary }]}>{title}</Text>
   );
 }
 

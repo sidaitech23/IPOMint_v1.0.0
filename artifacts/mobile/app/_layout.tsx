@@ -42,6 +42,7 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="watchlist-page" options={{ headerShown: false }} />
+      <Stack.Screen name="ipo/[id]" options={{ headerShown: false, animation: "slide_from_right" }} />
     </Stack>
   );
 }

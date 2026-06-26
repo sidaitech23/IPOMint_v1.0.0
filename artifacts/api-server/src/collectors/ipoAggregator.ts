@@ -190,7 +190,6 @@ export async function runAggregator(): Promise<void> {
   }
 
   await refreshDbStatuses();
-  await refreshSubscriptions();
 
   logger.info({ durationMs: Date.now() - start }, "IPO aggregator: sync complete");
 }
@@ -201,7 +200,7 @@ export async function runAggregator(): Promise<void> {
  * Only overwrites a category if the fetched value is greater than 0.
  * Falls back silently to existing DB values on any network/parse failure.
  */
-async function refreshSubscriptions(): Promise<void> {
+export async function refreshSubscriptions(): Promise<void> {
   try {
     // Fetch live and closed IPOs that still have zero total subscription
     const liveOrClosed = await db

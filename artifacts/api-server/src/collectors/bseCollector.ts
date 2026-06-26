@@ -65,31 +65,52 @@ interface BseApiItem {
   TOTAL_SUBSCRIPTION?: string | number;
 }
 
-async function tryBseFetch(): Promise<BseApiItem[]> {
-  try {
-    const url = "https://api.bseindia.com/BseIndiaAPI/api/IPOList/w?&status=upcoming";
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "application/json, text/plain, */*",
-        Referer: "https://www.bseindia.com/markets/publicissues/IPODetailes.aspx",
-        Origin: "https://www.bseindia.com",
-      },
-      signal: AbortSignal.timeout(10000),
-    });
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-    if (!res.ok) {
-      logger.warn({ status: res.status }, "BSE IPO API returned non-200");
-      return [];
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 2,
+  baseDelayMs = 1000,
+  label = "operation",
+): Promise<T> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt === maxRetries) {
+        logger.warn({ err, attempt, label }, `${label}: all retries exhausted`);
+        throw err;
+      }
+      const delayMs = baseDelayMs * Math.pow(2, attempt);
+      logger.warn({ err, attempt, delayMs, label }, `${label}: attempt ${attempt + 1} failed, retrying`);
+      await sleep(delayMs);
     }
-
-    const json = await res.json() as BseApiItem[] | { Table?: BseApiItem[] };
-    if (Array.isArray(json)) return json;
-    return json.Table ?? [];
-  } catch (err) {
-    logger.warn({ err }, "BSE collector: fetch blocked or timed out (expected in server env)");
-    return [];
   }
+  throw new Error("unreachable");
+}
+
+async function doBseFetch(): Promise<BseApiItem[]> {
+  const url = "https://api.bseindia.com/BseIndiaAPI/api/IPOList/w?&status=upcoming";
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "application/json, text/plain, */*",
+      Referer: "https://www.bseindia.com/markets/publicissues/IPODetailes.aspx",
+      Origin: "https://www.bseindia.com",
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!res.ok) {
+    logger.warn({ status: res.status }, "BSE IPO API returned non-200");
+    throw new Error(`BSE API ${res.status}`);
+  }
+
+  const json = await res.json() as BseApiItem[] | { Table?: BseApiItem[] };
+  if (Array.isArray(json)) return json;
+  return json.Table ?? [];
 }
 
 function mapBseItem(item: BseApiItem, idx: number): BseIpo {
@@ -140,9 +161,14 @@ function mapBseItem(item: BseApiItem, idx: number): BseIpo {
 }
 
 export async function collectBseIpos(): Promise<BseIpo[]> {
-  const raw = await tryBseFetch();
-  if (raw.length === 0) return [];
-  const mapped = raw.map((item, idx) => mapBseItem(item, idx));
-  logger.info({ count: mapped.length }, "BSE collector: fetched IPOs");
-  return mapped;
+  try {
+    const raw = await withRetry(doBseFetch, 2, 1000, "BSE collector");
+    if (raw.length === 0) return [];
+    const mapped = raw.map((item, idx) => mapBseItem(item, idx));
+    logger.info({ count: mapped.length }, "BSE collector: fetched IPOs");
+    return mapped;
+  } catch (err) {
+    logger.warn({ err }, "BSE collector: blocked or timed out (expected in server env)");
+    return [];
+  }
 }

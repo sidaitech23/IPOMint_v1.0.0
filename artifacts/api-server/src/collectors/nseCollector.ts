@@ -63,46 +63,68 @@ interface NseApiItem {
   subscription?: number | string;
 }
 
-async function tryNseFetch(): Promise<NseApiItem[]> {
-  try {
-    const homeRes = await fetch("https://www.nseindia.com", {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.5",
-      },
-      signal: AbortSignal.timeout(8000),
-    });
-    const rawCookies = homeRes.headers.get("set-cookie") ?? "";
-    const cookies = rawCookies.split(",").map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
+async function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-    const apiRes = await fetch("https://www.nseindia.com/api/allIpo", {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "application/json, text/plain, */*",
-        Referer: "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
-        "X-Requested-With": "XMLHttpRequest",
-        Cookie: cookies,
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!apiRes.ok) {
-      logger.warn({ status: apiRes.status }, "NSE allIpo API returned non-200");
-      return [];
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 2,
+  baseDelayMs = 1000,
+  label = "operation",
+): Promise<T> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt === maxRetries) {
+        logger.warn({ err, attempt, label }, `${label}: all retries exhausted`);
+        throw err;
+      }
+      const delayMs = baseDelayMs * Math.pow(2, attempt);
+      logger.warn({ err, attempt, delayMs, label }, `${label}: attempt ${attempt + 1} failed, retrying`);
+      await sleep(delayMs);
     }
-
-    const json = await apiRes.json() as { upcoming?: NseApiItem[]; current?: NseApiItem[]; closed?: NseApiItem[] } | NseApiItem[];
-    if (Array.isArray(json)) return json;
-    return [
-      ...(json.upcoming ?? []),
-      ...(json.current ?? []),
-      ...(json.closed ?? []),
-    ];
-  } catch (err) {
-    logger.warn({ err }, "NSE collector: fetch blocked or timed out (expected in server env)");
-    return [];
   }
+  throw new Error("unreachable");
+}
+
+async function doNseFetch(): Promise<NseApiItem[]> {
+  const homeRes = await fetch("https://www.nseindia.com", {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.5",
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  const rawCookies = homeRes.headers.get("set-cookie") ?? "";
+  const cookies = rawCookies.split(",").map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
+  logger.info({ cookieCount: cookies.split(";").length }, "NSE collector: homepage fetched");
+
+  const apiRes = await fetch("https://www.nseindia.com/api/allIpo", {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "application/json, text/plain, */*",
+      Referer: "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+      "X-Requested-With": "XMLHttpRequest",
+      Cookie: cookies,
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!apiRes.ok) {
+    logger.warn({ status: apiRes.status }, "NSE allIpo API returned non-200");
+    throw new Error(`NSE API ${apiRes.status}`);
+  }
+
+  const json = await apiRes.json() as { upcoming?: NseApiItem[]; current?: NseApiItem[]; closed?: NseApiItem[] } | NseApiItem[];
+  if (Array.isArray(json)) return json;
+  return [
+    ...(json.upcoming ?? []),
+    ...(json.current ?? []),
+    ...(json.closed ?? []),
+  ];
 }
 
 function mapNseItem(item: NseApiItem, idx: number): NseIpo {
@@ -154,9 +176,14 @@ function mapNseItem(item: NseApiItem, idx: number): NseIpo {
 }
 
 export async function collectNseIpos(): Promise<NseIpo[]> {
-  const raw = await tryNseFetch();
-  if (raw.length === 0) return [];
-  const mapped = raw.map((item, idx) => mapNseItem(item, idx));
-  logger.info({ count: mapped.length }, "NSE collector: fetched IPOs");
-  return mapped;
+  try {
+    const raw = await withRetry(doNseFetch, 2, 1000, "NSE collector");
+    if (raw.length === 0) return [];
+    const mapped = raw.map((item, idx) => mapNseItem(item, idx));
+    logger.info({ count: mapped.length }, "NSE collector: fetched IPOs");
+    return mapped;
+  } catch (err) {
+    logger.warn({ err }, "NSE collector: blocked or timed out (expected in server env)");
+    return [];
+  }
 }

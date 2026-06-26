@@ -247,6 +247,7 @@ interface IpoRow {
   industry: string | null;
   rating: number | null;
   updatedAt: Date | null;
+  subscriptionUpdatedAt: Date | null;
   retail: number | null;
   qib: number | null;
   nii: number | null;
@@ -284,6 +285,7 @@ async function fetchIposFromDb(forceRefresh = false): Promise<IpoRow[]> {
         industry: iposTable.industry,
         rating: iposTable.rating,
         updatedAt: iposTable.updatedAt,
+        subscriptionUpdatedAt: subscriptionsTable.updatedAt,
         retail: subscriptionsTable.retail,
         qib: subscriptionsTable.qib,
         nii: subscriptionsTable.nii,
@@ -334,7 +336,7 @@ function mapRowToIpo(row: IpoRow, livePrice: YFPrice | null) {
     },
     industry: row.industry ?? "—",
     rating: row.rating ?? 3,
-    lastUpdated: row.updatedAt?.toISOString() ?? new Date().toISOString(),
+    lastUpdated: (row.subscriptionUpdatedAt ?? row.updatedAt)?.toISOString() ?? new Date().toISOString(),
     livePrice: livePrice?.price ?? null,
     priceChange: livePrice?.change ?? null,
     priceChangePercent: livePrice?.changePercent ?? null,

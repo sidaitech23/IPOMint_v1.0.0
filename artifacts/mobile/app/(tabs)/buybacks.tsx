@@ -58,35 +58,35 @@ export default function BuybacksScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader />
-      <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.filterTrack}>
-          {/* Sliding pill */}
-          <Animated.View
-            style={[
-              styles.filterPill,
-              { backgroundColor: colors.primary, width: pillW || 90, left: pillX },
-            ]}
-          />
-          {FILTERS.map((f, idx) => (
-            <Pressable
-              key={f.key}
-              onLayout={handleTabLayout(idx)}
-              onPress={() => selectFilter(f.key, idx)}
-              style={styles.filterTab}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  { color: filter === f.key ? colors.primaryForeground : colors.mutedForeground },
-                ]}
+      <AppHeader
+        filterSlot={
+          <View style={styles.filterTrack}>
+            <Animated.View
+              style={[
+                styles.filterPill,
+                { backgroundColor: colors.primary, width: pillW || 90, left: pillX },
+              ]}
+            />
+            {FILTERS.map((f, idx) => (
+              <Pressable
+                key={f.key}
+                onLayout={handleTabLayout(idx)}
+                onPress={() => selectFilter(f.key, idx)}
+                style={styles.filterTab}
               >
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+                <Text
+                  style={[
+                    styles.filterTabText,
+                    { color: filter === f.key ? colors.primaryForeground : colors.mutedForeground },
+                  ]}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        }
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -205,11 +205,6 @@ function BuybackCard({ buyback, index, colors }: { buyback: Buyback; index: numb
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  filterHeader: {
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
   filterTrack: {
     flexDirection: "row",
     position: "relative",

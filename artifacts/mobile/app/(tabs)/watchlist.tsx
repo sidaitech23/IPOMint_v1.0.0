@@ -95,6 +95,34 @@ export default function SMEScreen() {
             <Feather name={searchVisible ? "x" : "search"} size={19} color={searchVisible ? "#FFF" : colors.foreground} />
           </Pressable>
         }
+        filterSlot={
+          <View style={styles.filterRow}>
+            {STATUS_FILTERS.map((f) => {
+              const active = statusFilter === f.key;
+              return (
+                <Pressable
+                  key={f.key}
+                  onPress={() => toggleStatus(f.key)}
+                  style={[
+                    styles.filterPill,
+                    active
+                      ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                      : { backgroundColor: colors.muted, borderColor: colors.border },
+                  ]}
+                >
+                  {f.key === "live" && active ? (
+                    <LivePulse color="#fff" size={6} />
+                  ) : (
+                    <Feather name={f.icon as any} size={13} color={active ? "#fff" : colors.mutedForeground} />
+                  )}
+                  <Text style={[styles.filterText, { color: active ? "#fff" : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium" }]}>
+                    {f.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        }
       />
 
       {/* Search bar */}
@@ -120,36 +148,6 @@ export default function SMEScreen() {
           </View>
         </View>
       )}
-
-      {/* Status filters */}
-      <View style={[styles.filterHeader, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <View style={styles.filterRow}>
-          {STATUS_FILTERS.map((f) => {
-            const active = statusFilter === f.key;
-            return (
-              <Pressable
-                key={f.key}
-                onPress={() => toggleStatus(f.key)}
-                style={[
-                  styles.filterPill,
-                  active
-                    ? { backgroundColor: colors.successLight, borderColor: colors.success }
-                    : { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                {f.key === "live" && active ? (
-                  <LivePulse color={colors.success} size={6} />
-                ) : (
-                  <Feather name={f.icon as any} size={13} color={active ? colors.success : colors.mutedForeground} />
-                )}
-                <Text style={[styles.filterText, { color: active ? colors.success : colors.mutedForeground, fontFamily: active ? "Inter_600SemiBold" : "Inter_400Regular" }]}>
-                  {f.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
 
       {/* List */}
       <ScrollView
@@ -208,14 +206,9 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     padding: 0,
   },
-  filterHeader: {
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
   filterRow: { flexDirection: "row", gap: 8 },
-  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1.5, gap: 5, flex: 1, justifyContent: "center" },
-  filterText: { fontSize: 12 },
+  filterPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, gap: 6, flex: 1, justifyContent: "center" },
+  filterText: { fontSize: 13 },
   listContent: { paddingTop: 16 },
   centeredState: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },

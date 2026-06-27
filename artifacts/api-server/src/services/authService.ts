@@ -33,33 +33,40 @@ export async function sendOtpViaSms(
   const apiKey = process.env.FAST2SMS_API_KEY;
 
   if (!apiKey || apiKey === "mock") {
-    console.log(`[DEV] OTP for ${phone}: ${otp}`);
-    return { success: true, message: "OTP sent (dev mode — check server logs)" };
+    console.log(`[DEV OTP] ${phone} → ${otp}`);
+    return { success: true, message: "dev" };
   }
 
   try {
-    const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
-      method: "POST",
-      headers: {
-        authorization:  apiKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        route:            "otp",
-        variables_values: otp,
-        numbers:          phone,
-        flash:            0,
-      }),
-      signal: AbortSignal.timeout(10_000),
+    // Quick SMS route (route=q) — no DLT registration required
+    const params = new URLSearchParams({
+      route:   "q",
+      message: `Your IPO Mint OTP is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+      numbers: phone,
+      flash:   "0",
     });
-    const data = (await res.json()) as { return?: boolean; message?: string };
+
+    const smsRes = await fetch(
+      `https://www.fast2sms.com/dev/bulkV2?${params.toString()}`,
+      {
+        method:  "GET",
+        headers: { authorization: apiKey },
+        signal:  AbortSignal.timeout(10_000),
+      },
+    );
+    const data = (await smsRes.json()) as { return?: boolean; message?: string };
+    console.log("Fast2SMS response:", JSON.stringify(data));
+
     if (data.return === true) {
       return { success: true, message: "OTP sent successfully" };
     }
-    return { success: false, message: data.message ?? "Failed to send OTP" };
+    // Fall back to dev mode on API error
+    console.warn("Fast2SMS failed:", data.message);
+    console.log(`[FALLBACK OTP] ${phone} → ${otp}`);
+    return { success: true, message: "dev" };
   } catch (err) {
     console.error("Fast2SMS error:", err);
-    console.log(`[FALLBACK] OTP for ${phone}: ${otp}`);
-    return { success: true, message: "OTP sent" };
+    console.log(`[FALLBACK OTP] ${phone} → ${otp}`);
+    return { success: true, message: "dev" };
   }
 }

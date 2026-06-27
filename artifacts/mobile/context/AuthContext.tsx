@@ -33,7 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Restore persisted session on startup
   useEffect(() => {
-    AsyncStorage.getItem("auth_user").then((raw) => {
+    AsyncStorage.getItem("ipo_auth_user").then((raw) => {
       if (raw) {
         try { setUser(JSON.parse(raw) as AuthUser); } catch { /* corrupt — ignore */ }
       }
@@ -43,38 +43,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Handle deep-link return from Google OAuth backend callback
   useEffect(() => {
-    const handleUrl = async (event: { url: string }) => {
-      const { url } = event;
+    const handle = async ({ url }: { url: string }) => {
       if (!url.includes("ipomint://auth")) return;
-      const parsed = Linking.parse(url);
-      const params = parsed.queryParams as Record<string, string> | null ?? {};
+      const { queryParams } = Linking.parse(url);
+      const p = (queryParams ?? {}) as Record<string, string>;
 
-      if (params["error"]) {
-        console.error("Google auth error:", params["error"]);
+      if (p["error"]) {
+        console.error("Google auth error:", decodeURIComponent(p["error"]));
         return;
       }
-      if (params["token"]) {
+      if (p["token"]) {
         const authUser: AuthUser = {
-          id:       "google_user",
+          id:       decodeURIComponent(p["uid"]   ?? "google_user"),
           phone:    null,
-          email:    decodeURIComponent(params["email"]    ?? ""),
-          name:     decodeURIComponent(params["name"]     ?? ""),
-          photoUrl: decodeURIComponent(params["photo"]    ?? ""),
+          email:    decodeURIComponent(p["email"] ?? ""),
+          name:     decodeURIComponent(p["name"]  ?? ""),
+          photoUrl: decodeURIComponent(p["photo"] ?? ""),
           role:     "user",
-          token:    params["token"],
+          token:    decodeURIComponent(p["token"]),
         };
         setUser(authUser);
-        await AsyncStorage.setItem("auth_user", JSON.stringify(authUser));
+        await AsyncStorage.setItem("ipo_auth_user", JSON.stringify(authUser));
       }
     };
 
-    const sub = Linking.addEventListener("url", handleUrl);
-
-    // Check if app was launched from a deep link
-    Linking.getInitialURL().then((url) => {
-      if (url) handleUrl({ url });
-    });
-
+    const sub = Linking.addEventListener("url", handle);
+    Linking.getInitialURL().then((url) => { if (url) handle({ url }); });
     return () => sub.remove();
   }, []);
 
@@ -116,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       token:    data.token!,
     };
     setUser(authUser);
-    await AsyncStorage.setItem("auth_user", JSON.stringify(authUser));
+    await AsyncStorage.setItem("ipo_auth_user", JSON.stringify(authUser));
   }
 
   function signInWithGoogle(): void {
@@ -133,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }).catch(() => {});
     }
     setUser(null);
-    await AsyncStorage.removeItem("auth_user");
+    await AsyncStorage.removeItem("ipo_auth_user");
   }
 
   function getToken(): string {

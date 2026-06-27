@@ -15,14 +15,14 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.ipomint.mobile"
+      "bundleIdentifier": "com.spinnovations.ipomint"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#0B1A2E"
       },
-      "package": "com.ipomint.mobile"
+      "package": "com.spinnovations.ipomint"
     },
     "web": {
       "favicon": "./assets/images/icon.png"

@@ -63,6 +63,9 @@ export default function DashboardScreen() {
 
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
+  const allMainboardIpos = allIpos.filter((i) => i.category === "mainboard");
+  const isProviderDown   = !isLoading && !isRefetching && allMainboardIpos.length === 0;
+
   // Refetch when the Mainboard tab regains focus (e.g. switching back from SME/News)
   useFocusEffect(
     useCallback(() => {
@@ -343,6 +346,18 @@ export default function DashboardScreen() {
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>Fetching live IPO data…</Text>
           </View>
+        ) : isProviderDown ? (
+          <View style={styles.emptyState}>
+            <Feather name="clock" size={40} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Live Data Unavailable</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
+              Our data provider is being configured.{"\n"}Pull down to refresh or check back soon.
+            </Text>
+            <Pressable onPress={onRefresh} style={[styles.refreshBtn, { backgroundColor: colors.primary }]}>
+              <Feather name="refresh-cw" size={14} color="#FFF" />
+              <Text style={styles.refreshBtnText}>Refresh</Text>
+            </Pressable>
+          </View>
         ) : filteredIPOs.length === 0 ? (
           <View style={styles.emptyState}>
             <Feather name="inbox" size={40} color={colors.mutedForeground} />
@@ -414,7 +429,9 @@ const styles = StyleSheet.create({
   listContent: { paddingTop: 12, gap: 12 },
   loadingState: { alignItems: "center", paddingTop: 60, gap: 14 },
   loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  emptyState: { alignItems: "center", paddingTop: 80, gap: 12 },
+  emptyState: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  emptySubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" },
+  emptySubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
+  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  refreshBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFF" },
 });

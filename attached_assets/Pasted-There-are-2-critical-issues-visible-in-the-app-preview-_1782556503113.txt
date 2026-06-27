@@ -1,0 +1,688 @@
+There are 2 critical issues visible in the app preview:
+
+1. "Firebase auth not available" error shown on login screen
+2. Google Sign-In button not working
+3. OTP cannot be sent because Firebase is not initialized
+
+Root cause: @react-native-firebase/app and @react-native-firebase/auth
+are NATIVE packages that require a native build (EAS Build / bare workflow).
+They DO NOT work in Expo Go or Replit's web preview simulator.
+
+The fix: Replace @react-native-firebase packages with the WEB Firebase SDK
+(firebase@10.x) which works in Expo Go, Replit preview, AND production
+Play Store builds without any native build step.
+
+Do ALL tasks below in order.
+
+══════════════════════════════════════════════════════════════
+TASK 1 — Remove native Firebase, install web Firebase SDK
+══════════════════════════════════════════════════════════════
+
+Remove native packages:
+  pnpm --filter @workspace/mobile remove \
+    @react-native-firebase/app \
+    @react-native-firebase/auth \
+    @react-native-google-signin/google-signin \
+    expo-build-properties
+
+Install web Firebase SDK and Expo-compatible auth:
+  pnpm --filter @workspace/mobile add \
+    firebase \
+    expo-auth-session \
+    expo-web-browser \
+    expo-crypto
+
+In artifacts/mobile/app.json:
+  REMOVE these from "plugins" array:
+    "@react-native-firebase/app"
+    "@react-native-firebase/auth"
+    ["expo-build-properties", ...]
+
+  KEEP all other plugins.
+
+══════════════════════════════════════════════════════════════
+TASK 2 — Create Firebase web config
+══════════════════════════════════════════════════════════════
+
+Create artifacts/mobile/lib/firebaseConfig.ts:
+
+  import { initializeApp, getApps } from "firebase/app";
+  import { 
+    getAuth, 
+    initializeAuth,
+    getReactNativePersistence
+  } from "firebase/auth";
+  import AsyncStorage from "@react-native-async-storage/async-storage";
+
+  const firebaseConfig = {
+    apiKey:            process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+    authDomain:        process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+    projectId:         process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+    storageBucket:     process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+    appId:             process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  };
+
+  // Initialize Firebase only once
+  const app = getApps().length === 0 
+    ? initializeApp(firebaseConfig) 
+    : getApps()[0];
+
+  // Use AsyncStorage for auth persistence across app restarts
+  let auth: ReturnType<typeof getAuth>;
+  try {
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage),
+    });
+  } catch {
+    // Already initialized
+    auth = getAuth(app);
+  }
+
+  export { app, auth };
+
+══════════════════════════════════════════════════════════════
+TASK 3 — Rewrite AuthContext.tsx using web Firebase SDK
+══════════════════════════════════════════════════════════════
+
+Rewrite artifacts/mobile/context/AuthContext.tsx completely:
+
+  import React, { createContext, useContext, useEffect, useState, useRef } from "react";
+  import {
+    onAuthStateChanged,
+    signInWithPhoneNumber,
+    GoogleAuthProvider,
+    signInWithCredential,
+    signOut as firebaseSignOut,
+    PhoneAuthProvider,
+    RecaptchaVerifier,
+    ConfirmationResult,
+    User,
+  } from "firebase/auth";
+  import * as WebBrowser from "expo-web-browser";
+  import * as Google from "expo-auth-session/providers/google";
+  import { auth } from "../lib/firebaseConfig";
+  import AsyncStorage from "@react-native-async-storage/async-storage";
+
+  WebBrowser.maybeCompleteAuthSession();
+
+  const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "https://your-replit-url.replit.app";
+
+  interface AuthUser {
+    uid: string;
+    phone: string | null;
+    email: string | null;
+    name: string;
+    photoUrl: string;
+    role: "user" | "admin";
+    idToken: string;
+  }
+
+  interface AuthContextValue {
+    user: AuthUser | null;
+    isLoading: boolean;
+    isAuthenticated: boolean;
+    signInWithPhone: (phone: string) => Promise<string>; // returns verificationId
+    confirmOtp: (verificationId: string, otp: string) => Promise<void>;
+    signInWithGoogle: () => Promise<void>;
+    signOut: () => Promise<void>;
+    getToken: () => Promise<string>;
+  }
+
+  const AuthContext = createContext<AuthContextValue | null>(null);
+
+  export function AuthProvider({ children }: { children: React.ReactNode }) {
+    const [user, setUser] = useState<AuthUser | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const confirmationRef = useRef<ConfirmationResult | null>(null);
+
+    // Google OAuth via expo-auth-session
+    const [googleRequest, googleResponse, promptGoogleAsync] = Google.useIdTokenAuthRequest({
+      clientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    });
+
+    // Register user with backend after Firebase login
+    async function registerWithBackend(firebaseUser: User): Promise<AuthUser> {
+      const idToken = await firebaseUser.getIdToken(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/register`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ fcmToken: "" }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          return {
+            uid:      firebaseUser.uid,
+            phone:    firebaseUser.phoneNumber ?? null,
+            email:    firebaseUser.email ?? null,
+            name:     data.user?.name ?? firebaseUser.displayName ?? "",
+            photoUrl: data.user?.photoUrl ?? firebaseUser.photoURL ?? "",
+            role:     data.user?.role ?? "user",
+            idToken,
+          };
+        }
+      } catch (err) {
+        console.warn("Backend registration failed, using Firebase data only", err);
+      }
+      return {
+        uid:      firebaseUser.uid,
+        phone:    firebaseUser.phoneNumber ?? null,
+        email:    firebaseUser.email ?? null,
+        name:     firebaseUser.displayName ?? "",
+        photoUrl: firebaseUser.photoURL ?? "",
+        role:     "user",
+        idToken,
+      };
+    }
+
+    // Listen to Firebase auth state
+    useEffect(() => {
+      const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+        if (firebaseUser) {
+          const authUser = await registerWithBackend(firebaseUser);
+          setUser(authUser);
+          await AsyncStorage.setItem("auth_user", JSON.stringify(authUser));
+        } else {
+          setUser(null);
+          await AsyncStorage.removeItem("auth_user");
+        }
+        setIsLoading(false);
+      });
+      return unsubscribe;
+    }, []);
+
+    // Handle Google OAuth response
+    useEffect(() => {
+      if (googleResponse?.type === "success") {
+        const { id_token } = googleResponse.params;
+        const credential = GoogleAuthProvider.credential(id_token);
+        signInWithCredential(auth, credential).catch((err) => {
+          console.error("Google credential sign-in failed:", err);
+        });
+      }
+    }, [googleResponse]);
+
+    async function signInWithPhone(phone: string): Promise<string> {
+      // Validate 10-digit Indian number
+      const cleaned = phone.replace(/\D/g, "");
+      if (cleaned.length !== 10) {
+        throw new Error("Please enter a valid 10-digit mobile number");
+      }
+      const fullPhone = "+91" + cleaned;
+
+      try {
+        // For Expo/React Native, use invisible reCAPTCHA via a dummy DOM element
+        // Firebase web SDK handles this automatically for React Native
+        const confirmation = await signInWithPhoneNumber(auth, fullPhone);
+        confirmationRef.current = confirmation;
+        return confirmation.verificationId;
+      } catch (err: any) {
+        throw new Error(mapFirebaseError(err.code));
+      }
+    }
+
+    async function confirmOtp(verificationId: string, otp: string): Promise<void> {
+      try {
+        if (confirmationRef.current) {
+          await confirmationRef.current.confirm(otp);
+        } else {
+          const credential = PhoneAuthProvider.credential(verificationId, otp);
+          await signInWithCredential(auth, credential);
+        }
+      } catch (err: any) {
+        throw new Error(mapFirebaseError(err.code));
+      }
+    }
+
+    async function signInWithGoogle(): Promise<void> {
+      try {
+        await promptGoogleAsync();
+        // Result handled in useEffect above
+      } catch (err: any) {
+        throw new Error("Google Sign-In failed. Please try again.");
+      }
+    }
+
+    async function signOut(): Promise<void> {
+      try {
+        const token = await getToken();
+        await fetch(`${API_BASE}/api/auth/logout`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => {});
+        await firebaseSignOut(auth);
+      } catch (err) {
+        console.warn("Sign out error:", err);
+      }
+    }
+
+    async function getToken(): Promise<string> {
+      return (await auth.currentUser?.getIdToken(false)) ?? "";
+    }
+
+    return (
+      <AuthContext.Provider value={{
+        user,
+        isLoading,
+        isAuthenticated: !!user,
+        signInWithPhone,
+        confirmOtp,
+        signInWithGoogle,
+        signOut,
+        getToken,
+      }}>
+        {children}
+      </AuthContext.Provider>
+    );
+  }
+
+  export function useAuth() {
+    const ctx = useContext(AuthContext);
+    if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+    return ctx;
+  }
+
+  function mapFirebaseError(code: string): string {
+    const map: Record<string, string> = {
+      "auth/invalid-phone-number":        "Please enter a valid 10-digit mobile number",
+      "auth/invalid-verification-code":   "Incorrect OTP. Please try again.",
+      "auth/code-expired":                "OTP expired. Please request a new one.",
+      "auth/too-many-requests":           "Too many attempts. Please try after 1 hour.",
+      "auth/network-request-failed":      "No internet connection. Please try again.",
+      "auth/missing-phone-number":        "Please enter your mobile number first.",
+      "auth/quota-exceeded":              "SMS quota exceeded. Please try again later.",
+      "auth/user-disabled":               "This account has been disabled.",
+      "auth/operation-not-allowed":       "Phone authentication is not enabled. Contact support.",
+      "auth/app-not-authorized":          "App not authorized. Check Firebase configuration.",
+      "auth/captcha-check-failed":        "reCAPTCHA verification failed. Please try again.",
+      "auth/web-storage-unsupported":     "Please enable cookies/storage in your browser.",
+    };
+    return map[code] ?? "Authentication failed. Please try again.";
+  }
+
+══════════════════════════════════════════════════════════════
+TASK 4 — Rewrite login.tsx with working OTP + Google flow
+══════════════════════════════════════════════════════════════
+
+Rewrite artifacts/mobile/app/login.tsx completely:
+
+  import React, { useState, useRef, useEffect } from "react";
+  import {
+    View, Text, TextInput, TouchableOpacity, StyleSheet,
+    ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+    ScrollView, Image,
+  } from "react-native";
+  import { router } from "expo-router";
+  import { useAuth } from "@/context/AuthContext";
+
+  export default function LoginScreen() {
+    const { signInWithPhone, confirmOtp, signInWithGoogle, isAuthenticated } = useAuth();
+
+    // Phone OTP state
+    const [phone, setPhone]               = useState("");
+    const [otp, setOtp]                   = useState(["","","","","",""]);
+    const [verificationId, setVerificationId] = useState<string | null>(null);
+    const [phoneLoading, setPhoneLoading] = useState(false);
+    const [otpLoading, setOtpLoading]     = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
+    const [error, setError]               = useState("");
+    const [countdown, setCountdown]       = useState(0);
+    const otpRefs = useRef<(TextInput | null)[]>([]);
+    const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    // Redirect if already logged in
+    useEffect(() => {
+      if (isAuthenticated) router.replace("/(tabs)");
+    }, [isAuthenticated]);
+
+    // Countdown timer for resend OTP
+    useEffect(() => {
+      if (countdown > 0) {
+        timerRef.current = setInterval(() => {
+          setCountdown(c => {
+            if (c <= 1) { clearInterval(timerRef.current!); return 0; }
+            return c - 1;
+          });
+        }, 1000);
+      }
+      return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    }, [countdown]);
+
+    async function handleSendOtp() {
+      setError("");
+      const cleaned = phone.replace(/\D/g, "");
+      if (cleaned.length !== 10) {
+        setError("Please enter a valid 10-digit mobile number");
+        return;
+      }
+      setPhoneLoading(true);
+      try {
+        const vid = await signInWithPhone(cleaned);
+        setVerificationId(vid);
+        setCountdown(60);
+        setTimeout(() => otpRefs.current[0]?.focus(), 300);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setPhoneLoading(false);
+      }
+    }
+
+    function handleOtpChange(val: string, idx: number) {
+      const digit = val.replace(/\D/g, "").slice(-1);
+      const newOtp = [...otp];
+      newOtp[idx] = digit;
+      setOtp(newOtp);
+      if (digit && idx < 5) otpRefs.current[idx + 1]?.focus();
+      if (!digit && idx > 0) otpRefs.current[idx - 1]?.focus();
+    }
+
+    async function handleVerifyOtp() {
+      const code = otp.join("");
+      if (code.length !== 6) {
+        setError("Please enter the complete 6-digit OTP");
+        return;
+      }
+      if (!verificationId) {
+        setError("Please request an OTP first");
+        return;
+      }
+      setError("");
+      setOtpLoading(true);
+      try {
+        await confirmOtp(verificationId, code);
+        // onAuthStateChanged handles navigation
+      } catch (err: any) {
+        setError(err.message);
+        setOtp(["","","","","",""]);
+        otpRefs.current[0]?.focus();
+      } finally {
+        setOtpLoading(false);
+      }
+    }
+
+    async function handleResendOtp() {
+      if (countdown > 0) return;
+      setOtp(["","","","","",""]);
+      setError("");
+      await handleSendOtp();
+    }
+
+    async function handleGoogle() {
+      setError("");
+      setGoogleLoading(true);
+      try {
+        await signInWithGoogle();
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setGoogleLoading(false);
+      }
+    }
+
+    return (
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+
+          {/* Logo */}
+          <View style={styles.logoSection}>
+            <View style={styles.logoCircle}>
+              <Text style={styles.logoText}>IPO</Text>
+            </View>
+            <Text style={styles.appName}>IPO Mint</Text>
+            <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
+          </View>
+
+          {/* Card */}
+          <View style={styles.card}>
+
+            {/* Phone section */}
+            <Text style={styles.sectionTitle}>Sign in with Mobile</Text>
+
+            <View style={styles.phoneRow}>
+              <View style={styles.prefixBox}>
+                <Text style={styles.prefixText}>+91</Text>
+              </View>
+              <TextInput
+                style={styles.phoneInput}
+                placeholder="10-digit mobile number"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="number-pad"
+                maxLength={10}
+                value={phone}
+                onChangeText={t => { setPhone(t.replace(/\D/g,"")); setError(""); }}
+                editable={!verificationId || countdown === 0}
+              />
+            </View>
+
+            {/* OTP boxes — shown after OTP is sent */}
+            {verificationId && (
+              <>
+                <Text style={styles.otpHint}>
+                  Enter the 6-digit OTP sent to +91 {phone}
+                </Text>
+                <View style={styles.otpRow}>
+                  {otp.map((digit, i) => (
+                    <TextInput
+                      key={i}
+                      ref={r => otpRefs.current[i] = r}
+                      style={[styles.otpBox, digit ? styles.otpBoxFilled : null]}
+                      value={digit}
+                      onChangeText={v => handleOtpChange(v, i)}
+                      keyboardType="number-pad"
+                      maxLength={1}
+                      selectTextOnFocus
+                    />
+                  ))}
+                </View>
+                <View style={styles.resendRow}>
+                  {countdown > 0 ? (
+                    <Text style={styles.countdownText}>Resend OTP in {countdown}s</Text>
+                  ) : (
+                    <TouchableOpacity onPress={handleResendOtp}>
+                      <Text style={styles.resendText}>Resend OTP</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </>
+            )}
+
+            {/* Error */}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+            {/* Action button */}
+            {!verificationId ? (
+              <TouchableOpacity
+                style={[styles.btn, styles.btnGreen, phoneLoading && styles.btnDisabled]}
+                onPress={handleSendOtp}
+                disabled={phoneLoading}
+              >
+                {phoneLoading
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text style={styles.btnText}>Get OTP</Text>
+                }
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[styles.btn, styles.btnGreen, otpLoading && styles.btnDisabled]}
+                onPress={handleVerifyOtp}
+                disabled={otpLoading}
+              >
+                {otpLoading
+                  ? <ActivityIndicator color="#fff" />
+                  : <Text style={styles.btnText}>Verify OTP</Text>
+                }
+              </TouchableOpacity>
+            )}
+
+            {/* OR divider */}
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>OR</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            {/* Google Sign-In */}
+            <TouchableOpacity
+              style={[styles.btn, styles.btnGoogle, googleLoading && styles.btnDisabled]}
+              onPress={handleGoogle}
+              disabled={googleLoading}
+            >
+              {googleLoading ? (
+                <ActivityIndicator color="#374151" />
+              ) : (
+                <>
+                  <Text style={styles.googleIcon}>G</Text>
+                  <Text style={styles.btnTextDark}>Sign in with Google</Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            {/* Terms */}
+            <Text style={styles.terms}>
+              By continuing you agree to our{" "}
+              <Text style={styles.link}>Terms of Service</Text>
+              {" "}and{" "}
+              <Text style={styles.link}>Privacy Policy</Text>
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  const styles = StyleSheet.create({
+    container:       { flex: 1, backgroundColor: "#F0FDF4" },
+    scroll:          { flexGrow: 1, justifyContent: "center", padding: 20 },
+    logoSection:     { alignItems: "center", marginBottom: 32 },
+    logoCircle:      { width: 80, height: 80, borderRadius: 40, backgroundColor: "#16A34A", justifyContent: "center", alignItems: "center", marginBottom: 12 },
+    logoText:        { color: "#fff", fontSize: 22, fontWeight: "800" },
+    appName:         { fontSize: 28, fontWeight: "800", color: "#14532D" },
+    tagline:         { fontSize: 14, color: "#6B7280", marginTop: 4 },
+    card:            { backgroundColor: "#fff", borderRadius: 20, padding: 24, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
+    sectionTitle:    { fontSize: 18, fontWeight: "700", color: "#111827", marginBottom: 16 },
+    phoneRow:        { flexDirection: "row", marginBottom: 12 },
+    prefixBox:       { backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 14, justifyContent: "center", marginRight: 8 },
+    prefixText:      { fontSize: 16, fontWeight: "600", color: "#374151" },
+    phoneInput:      { flex: 1, backgroundColor: "#F9FAFB", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, borderWidth: 1, borderColor: "#E5E7EB", color: "#111827" },
+    otpHint:         { fontSize: 13, color: "#6B7280", marginBottom: 12, textAlign: "center" },
+    otpRow:          { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
+    otpBox:          { width: 44, height: 52, borderRadius: 10, borderWidth: 1.5, borderColor: "#D1D5DB", backgroundColor: "#F9FAFB", textAlign: "center", fontSize: 22, fontWeight: "700", color: "#111827" },
+    otpBoxFilled:    { borderColor: "#16A34A", backgroundColor: "#F0FDF4" },
+    resendRow:       { alignItems: "center", marginBottom: 8 },
+    countdownText:   { color: "#9CA3AF", fontSize: 13 },
+    resendText:      { color: "#16A34A", fontSize: 13, fontWeight: "600" },
+    errorText:       { color: "#DC2626", fontSize: 13, textAlign: "center", marginBottom: 8 },
+    btn:             { borderRadius: 12, paddingVertical: 15, alignItems: "center", flexDirection: "row", justifyContent: "center", marginTop: 8 },
+    btnGreen:        { backgroundColor: "#16A34A" },
+    btnGoogle:       { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#D1D5DB" },
+    btnDisabled:     { opacity: 0.6 },
+    btnText:         { color: "#fff", fontSize: 16, fontWeight: "700" },
+    btnTextDark:     { color: "#374151", fontSize: 16, fontWeight: "600", marginLeft: 8 },
+    googleIcon:      { fontSize: 18, fontWeight: "800", color: "#4285F4" },
+    divider:         { flexDirection: "row", alignItems: "center", marginVertical: 16 },
+    dividerLine:     { flex: 1, height: 1, backgroundColor: "#E5E7EB" },
+    dividerText:     { marginHorizontal: 12, color: "#9CA3AF", fontWeight: "600" },
+    terms:           { textAlign: "center", color: "#9CA3AF", fontSize: 12, marginTop: 16 },
+    link:            { color: "#16A34A", fontWeight: "600" },
+  });
+
+══════════════════════════════════════════════════════════════
+TASK 5 — Add environment variables
+══════════════════════════════════════════════════════════════
+
+Create artifacts/mobile/.env (if it doesn't exist):
+
+  # Firebase Web Config — get from Firebase Console →
+  # Project Settings → General → Your apps → Web app → Config
+  EXPO_PUBLIC_FIREBASE_API_KEY=
+  EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=
+  EXPO_PUBLIC_FIREBASE_PROJECT_ID=
+  EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=
+  EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+  EXPO_PUBLIC_FIREBASE_APP_ID=
+
+  # Google Sign-In — from Firebase Console →
+  # Authentication → Sign-in method → Google → Web client ID
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=
+  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=
+
+  # Your Replit API server URL
+  EXPO_PUBLIC_API_URL=https://your-replit-app-name.replit.app
+
+Also show the user this message:
+  "ACTION REQUIRED: Fill in the Firebase config values in
+   artifacts/mobile/.env — get them from Firebase Console →
+   Project Settings → Your apps → Web app → SDK setup and configuration.
+   Without these values, auth will not work."
+
+══════════════════════════════════════════════════════════════
+TASK 6 — Fix Firebase Console settings (tell the user)
+══════════════════════════════════════════════════════════════
+
+Show these instructions to the user in your response:
+
+  FIREBASE CONSOLE SETUP REQUIRED:
+
+  1. Go to https://console.firebase.google.com
+  2. Select your project
+
+  For PHONE OTP:
+  3. Authentication → Sign-in method → Phone → Enable → Save
+  4. Authentication → Settings → Authorized domains →
+     Add your Replit domain: your-app.replit.app
+
+  For GOOGLE SIGN-IN:
+  5. Authentication → Sign-in method → Google → Enable
+  6. Set "Project support email" to your Gmail
+  7. Save
+  8. Copy the "Web client ID" → paste into EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
+  9. Copy the "Android client ID" → paste into EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
+
+  For TESTING OTP (Test phone numbers — no real SMS needed):
+  10. Authentication → Sign-in method → Phone →
+      "Phone numbers for testing" section →
+      Add: +91 9999999999 with OTP: 123456
+      (Use this number during development — no real SMS sent)
+
+══════════════════════════════════════════════════════════════
+TASK 7 — Install missing peer dependency
+══════════════════════════════════════════════════════════════
+
+  pnpm --filter @workspace/mobile add @react-native-async-storage/async-storage
+
+══════════════════════════════════════════════════════════════
+TASK 8 — TypeScript check and restart
+══════════════════════════════════════════════════════════════
+
+  pnpm run typecheck
+
+Fix ALL TypeScript errors.
+
+Then restart the mobile workflow in Replit.
+
+After restart, the login screen must show:
+  ✅ No "Firebase auth not available" error
+  ✅ "+91" prefix with phone input
+  ✅ "Get OTP" button works (sends OTP)
+  ✅ 6 OTP digit boxes appear after sending
+  ✅ "Sign in with Google" opens browser OAuth flow
+
+══════════════════════════════════════════════════════════════
+DO NOT:
+══════════════════════════════════════════════════════════════
+- DO NOT use @react-native-firebase/app or @react-native-firebase/auth
+  These are native packages and WILL NOT work in Expo Go / Replit preview
+- DO NOT use expo-firebase-recaptcha — it is deprecated
+- DO NOT hardcode Firebase config values in source code
+  Only read from process.env.EXPO_PUBLIC_* variables
+- DO NOT change pnpm to npm
+- DO NOT remove AsyncStorage — it is required for auth persistence

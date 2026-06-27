@@ -1,8 +1,22 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  onAuthStateChanged,
+  signInWithPhoneNumber,
+  GoogleAuthProvider,
+  signInWithCredential,
+  signOut as firebaseSignOut,
+  PhoneAuthProvider,
+  type ConfirmationResult,
+  type User,
+} from "firebase/auth";
+import * as WebBrowser from "expo-web-browser";
+import * as Google from "expo-auth-session/providers/google";
+import { auth } from "../lib/firebaseConfig";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const API_BASE = process.env.EXPO_PUBLIC_DOMAIN
-  ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-  : "";
+WebBrowser.maybeCompleteAuthSession();
+
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "";
 
 export interface AuthUser {
   uid: string;
@@ -18,178 +32,144 @@ interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signInWithPhone: (phone: string) => Promise<{ verificationId: string }>;
+  signInWithPhone: (phone: string) => Promise<string>;
   confirmOtp: (verificationId: string, otp: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   getToken: () => Promise<string>;
 }
 
-const AuthContext = createContext<AuthContextValue>({
-  user: null,
-  isLoading: true,
-  isAuthenticated: false,
-  signInWithGoogle: async () => {},
-  signInWithPhone: async () => ({ verificationId: "" }),
-  confirmOtp: async () => {},
-  signOut: async () => {},
-  getToken: async () => "",
-});
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function registerWithBackend(firebaseUser: User): Promise<AuthUser> {
+  const idToken = await firebaseUser.getIdToken(true);
+  const apiBase = process.env.EXPO_PUBLIC_API_URL ?? "";
+  try {
+    const res = await fetch(`${apiBase}/api/auth/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ fcmToken: "" }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { user: { name?: string; photoUrl?: string; role?: "user" | "admin" } };
+      return {
+        uid:      firebaseUser.uid,
+        phone:    firebaseUser.phoneNumber ?? null,
+        email:    firebaseUser.email ?? null,
+        name:     data.user?.name ?? firebaseUser.displayName ?? "",
+        photoUrl: data.user?.photoUrl ?? firebaseUser.photoURL ?? "",
+        role:     data.user?.role ?? "user",
+        idToken,
+      };
+    }
+  } catch {
+    // fall back to Firebase data
+  }
+  return {
+    uid:      firebaseUser.uid,
+    phone:    firebaseUser.phoneNumber ?? null,
+    email:    firebaseUser.email ?? null,
+    name:     firebaseUser.displayName ?? "",
+    photoUrl: firebaseUser.photoURL ?? "",
+    role:     "user",
+    idToken,
+  };
+}
 
 function mapFirebaseError(code: string): string {
   const map: Record<string, string> = {
-    "auth/invalid-phone-number": "Please enter a valid 10-digit mobile number",
+    "auth/invalid-phone-number":      "Please enter a valid 10-digit mobile number",
     "auth/invalid-verification-code": "Incorrect OTP. Please try again.",
-    "auth/code-expired": "OTP expired. Please request a new one.",
-    "auth/too-many-requests": "Too many attempts. Please try after 1 hour.",
-    "auth/network-request-failed": "No internet connection. Please try again.",
+    "auth/code-expired":              "OTP expired. Please request a new one.",
+    "auth/too-many-requests":         "Too many attempts. Please try after 1 hour.",
+    "auth/network-request-failed":    "No internet connection. Please try again.",
+    "auth/missing-phone-number":      "Please enter your mobile number first.",
+    "auth/quota-exceeded":            "SMS quota exceeded. Please try again later.",
+    "auth/user-disabled":             "This account has been disabled.",
+    "auth/operation-not-allowed":     "Phone authentication is not enabled. Contact support.",
+    "auth/app-not-authorized":        "App not authorized. Check Firebase configuration.",
+    "auth/captcha-check-failed":      "reCAPTCHA verification failed. Please try again.",
+    "auth/web-storage-unsupported":   "Please enable cookies/storage in your browser.",
   };
-  return map[code] ?? "Something went wrong. Please try again.";
-}
-
-async function registerWithServer(idToken: string): Promise<{ role: "user" | "admin"; name: string; phone: string | null; email: string | null; photoUrl: string }> {
-  const res = await fetch(`${API_BASE}/api/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ fcmToken: "" }),
-  });
-  if (!res.ok) throw new Error("Registration failed");
-  const data = (await res.json()) as { user: { role: "user" | "admin"; name: string; phone: string | null; email: string | null; photoUrl: string } };
-  return data.user;
+  return map[code] ?? "Authentication failed. Please try again.";
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const tokenRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const firebaseAuthRef = useRef<any>(null);
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
 
-  // Lazy-load firebase auth to handle environments where native module may not be available
-  const getFirebaseAuth = useCallback(async () => {
-    if (firebaseAuthRef.current) return firebaseAuthRef.current;
-    try {
-      const { getAuth } = await import("@react-native-firebase/auth");
-      firebaseAuthRef.current = getAuth();
-      return firebaseAuthRef.current;
-    } catch {
-      return null;
-    }
-  }, []);
+  const [_googleRequest, googleResponse, promptGoogleAsync] = Google.useIdTokenAuthRequest({
+    clientId:        process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+  });
 
-  const scheduleTokenRefresh = useCallback((firebaseUser: any) => {
-    if (tokenRefreshTimer.current) clearTimeout(tokenRefreshTimer.current);
-    tokenRefreshTimer.current = setTimeout(async () => {
-      try {
-        const fresh = await firebaseUser.getIdToken(true);
-        setUser((prev) => prev ? { ...prev, idToken: fresh } : null);
-        scheduleTokenRefresh(firebaseUser);
-      } catch {}
-    }, 55 * 60 * 1000);
-  }, []);
-
+  // Listen to Firebase auth state changes
   useEffect(() => {
-    let unsubscribe: (() => void) | null = null;
-
-    (async () => {
-      const auth = await getFirebaseAuth();
-      if (!auth) {
-        setIsLoading(false);
-        return;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const authUser = await registerWithBackend(firebaseUser);
+        setUser(authUser);
+        await AsyncStorage.setItem("auth_user", JSON.stringify(authUser));
+      } else {
+        setUser(null);
+        await AsyncStorage.removeItem("auth_user");
       }
+      setIsLoading(false);
+    });
+    return unsubscribe;
+  }, []);
 
-      unsubscribe = auth.onAuthStateChanged(async (fbUser: any) => {
-        if (!fbUser) {
-          setUser(null);
-          setIsLoading(false);
-          return;
-        }
-
-        try {
-          const idToken = await fbUser.getIdToken();
-          const serverUser = await registerWithServer(idToken);
-          setUser({
-            uid: fbUser.uid,
-            phone: fbUser.phoneNumber ?? serverUser.phone ?? null,
-            email: fbUser.email ?? serverUser.email ?? null,
-            name: fbUser.displayName ?? serverUser.name ?? "",
-            photoUrl: fbUser.photoURL ?? serverUser.photoUrl ?? "",
-            role: serverUser.role,
-            idToken,
-          });
-          scheduleTokenRefresh(fbUser);
-        } catch {
-          setUser(null);
-        } finally {
-          setIsLoading(false);
-        }
+  // Handle Google OAuth response
+  useEffect(() => {
+    if (googleResponse?.type === "success") {
+      const { id_token } = googleResponse.params;
+      const credential = GoogleAuthProvider.credential(id_token);
+      signInWithCredential(auth, credential).catch((err) => {
+        console.warn("Google credential sign-in failed:", err);
       });
-    })();
-
-    return () => {
-      unsubscribe?.();
-      if (tokenRefreshTimer.current) clearTimeout(tokenRefreshTimer.current);
-    };
-  }, [getFirebaseAuth, scheduleTokenRefresh]);
-
-  const getToken = useCallback(async (): Promise<string> => {
-    const auth = await getFirebaseAuth();
-    if (!auth) return user?.idToken ?? "";
-    try {
-      return (await auth.currentUser?.getIdToken(false)) ?? user?.idToken ?? "";
-    } catch {
-      return user?.idToken ?? "";
     }
-  }, [getFirebaseAuth, user?.idToken]);
+  }, [googleResponse]);
 
-  // Stores the confirmation object returned by signInWithPhoneNumber
-  const confirmationRef = useRef<any>(null);
-
-  const signInWithPhone = useCallback(async (phone: string): Promise<{ verificationId: string }> => {
-    if (!/^\d{10}$/.test(phone)) {
+  async function signInWithPhone(phone: string): Promise<string> {
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length !== 10) {
       throw new Error("Please enter a valid 10-digit mobile number");
     }
-    const auth = await getFirebaseAuth();
-    if (!auth) throw new Error("Firebase auth not available");
     try {
-      const confirmation = await auth.signInWithPhoneNumber(`+91${phone}`);
+      const confirmation = await signInWithPhoneNumber(auth, `+91${cleaned}`);
       confirmationRef.current = confirmation;
-      return { verificationId: "confirmation-stored" };
-    } catch (e: any) {
-      throw new Error(mapFirebaseError(e?.code ?? ""));
+      return confirmation.verificationId;
+    } catch (err: any) {
+      throw new Error(mapFirebaseError(err?.code ?? ""));
     }
-  }, [getFirebaseAuth]);
+  }
 
-  const confirmOtp = useCallback(async (_verificationId: string, otp: string): Promise<void> => {
-    if (!confirmationRef.current) throw new Error("No OTP session. Please request a new OTP.");
+  async function confirmOtp(verificationId: string, otp: string): Promise<void> {
     try {
-      await confirmationRef.current.confirm(otp);
-    } catch (e: any) {
-      throw new Error(mapFirebaseError(e?.code ?? ""));
+      if (confirmationRef.current) {
+        await confirmationRef.current.confirm(otp);
+      } else {
+        const credential = PhoneAuthProvider.credential(verificationId, otp);
+        await signInWithCredential(auth, credential);
+      }
+    } catch (err: any) {
+      throw new Error(mapFirebaseError(err?.code ?? ""));
     }
-  }, []);
+  }
 
-  const signInWithGoogle = useCallback(async (): Promise<void> => {
+  async function signInWithGoogle(): Promise<void> {
     try {
-      const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
-      const { GoogleAuthProvider } = await import("@react-native-firebase/auth");
-      const auth = await getFirebaseAuth();
-      if (!auth) throw new Error("Firebase auth not available");
-
-      GoogleSignin.configure({
-        webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-      });
-      await GoogleSignin.hasPlayServices();
-      const { data } = await GoogleSignin.signIn();
-      const credential = GoogleAuthProvider.credential(data?.idToken ?? null);
-      await auth.signInWithCredential(credential);
-    } catch (e: any) {
-      throw new Error(mapFirebaseError(e?.code ?? ""));
+      await promptGoogleAsync();
+    } catch {
+      throw new Error("Google Sign-In failed. Please try again.");
     }
-  }, [getFirebaseAuth]);
+  }
 
-  const signOut = useCallback(async (): Promise<void> => {
-    const auth = await getFirebaseAuth();
-    if (!auth) return;
+  async function signOut(): Promise<void> {
     try {
       const token = await getToken();
       if (token) {
@@ -198,17 +178,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           headers: { Authorization: `Bearer ${token}` },
         }).catch(() => {});
       }
-      const provider = user?.phone ? "phone" : "google";
-      await auth.signOut();
-      if (provider === "google") {
-        try {
-          const { GoogleSignin } = await import("@react-native-google-signin/google-signin");
-          await GoogleSignin.signOut();
-        } catch {}
-      }
-    } catch {}
-    setUser(null);
-  }, [getFirebaseAuth, getToken, user?.phone]);
+      await firebaseSignOut(auth);
+    } catch (err) {
+      console.warn("Sign out error:", err);
+    }
+  }
+
+  async function getToken(): Promise<string> {
+    return (await auth.currentUser?.getIdToken(false)) ?? "";
+  }
 
   return (
     <AuthContext.Provider
@@ -216,9 +194,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         isAuthenticated: !!user,
-        signInWithGoogle,
         signInWithPhone,
         confirmOtp,
+        signInWithGoogle,
         signOut,
         getToken,
       }}
@@ -229,5 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
 }

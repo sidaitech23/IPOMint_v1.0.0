@@ -1,28 +1,20 @@
-import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
+  View,
   Text,
   TextInput,
-  View,
-  Linking,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from "react-native";
+import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 
-const GREEN = "#16A34A";
-const GREEN_LIGHT = "#F0FDF4";
-const BORDER = "#D1FAE5";
-
 export default function LoginScreen() {
-  const router = useRouter();
-  const { signInWithPhone, confirmOtp, signInWithGoogle, isAuthenticated, isLoading } = useAuth();
+  const { signInWithPhone, confirmOtp, signInWithGoogle, isAuthenticated } = useAuth();
 
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -32,42 +24,79 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [countdown, setCountdown] = useState(0);
-
   const otpRefs = useRef<(TextInput | null)[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
-      router.replace("/(tabs)");
-    }
-  }, [isAuthenticated, isLoading]);
+    if (isAuthenticated) router.replace("/(tabs)");
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, []);
+    if (countdown > 0) {
+      timerRef.current = setInterval(() => {
+        setCountdown((c) => {
+          if (c <= 1) {
+            clearInterval(timerRef.current!);
+            return 0;
+          }
+          return c - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [countdown]);
 
-  function startCountdown() {
-    setCountdown(60);
-    timerRef.current = setInterval(() => {
-      setCountdown((c) => {
-        if (c <= 1) { if (timerRef.current) clearInterval(timerRef.current); return 0; }
-        return c - 1;
-      });
-    }, 1000);
-  }
-
-  async function handleGetOtp() {
+  async function handleSendOtp() {
     setError("");
-    if (!/^\d{10}$/.test(phone)) { setError("Please enter a valid 10-digit mobile number"); return; }
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length !== 10) {
+      setError("Please enter a valid 10-digit mobile number");
+      return;
+    }
     setPhoneLoading(true);
     try {
-      const { verificationId: vid } = await signInWithPhone(phone);
+      const vid = await signInWithPhone(cleaned);
       setVerificationId(vid);
-      startCountdown();
-    } catch (e: any) {
-      setError(e.message ?? "Failed to send OTP");
+      setCountdown(60);
+      setTimeout(() => otpRefs.current[0]?.focus(), 300);
+    } catch (err: any) {
+      setError(err.message);
     } finally {
       setPhoneLoading(false);
+    }
+  }
+
+  function handleOtpChange(val: string, idx: number) {
+    const digit = val.replace(/\D/g, "").slice(-1);
+    const newOtp = [...otp];
+    newOtp[idx] = digit;
+    setOtp(newOtp);
+    if (digit && idx < 5) otpRefs.current[idx + 1]?.focus();
+    if (!digit && idx > 0) otpRefs.current[idx - 1]?.focus();
+  }
+
+  async function handleVerifyOtp() {
+    const code = otp.join("");
+    if (code.length !== 6) {
+      setError("Please enter the complete 6-digit OTP");
+      return;
+    }
+    if (!verificationId) {
+      setError("Please request an OTP first");
+      return;
+    }
+    setError("");
+    setOtpLoading(true);
+    try {
+      await confirmOtp(verificationId, code);
+    } catch (err: any) {
+      setError(err.message);
+      setOtp(["", "", "", "", "", ""]);
+      otpRefs.current[0]?.focus();
+    } finally {
+      setOtpLoading(false);
     }
   }
 
@@ -75,32 +104,7 @@ export default function LoginScreen() {
     if (countdown > 0) return;
     setOtp(["", "", "", "", "", ""]);
     setError("");
-    await handleGetOtp();
-  }
-
-  function handleOtpChange(text: string, idx: number) {
-    const digit = text.replace(/[^0-9]/g, "").slice(-1);
-    const next = [...otp];
-    next[idx] = digit;
-    setOtp(next);
-    if (digit && idx < 5) otpRefs.current[idx + 1]?.focus();
-    if (!digit && idx > 0) otpRefs.current[idx - 1]?.focus();
-  }
-
-  async function handleVerifyOtp() {
-    const code = otp.join("");
-    if (code.length < 6) { setError("Please enter all 6 digits"); return; }
-    if (!verificationId) return;
-    setError("");
-    setOtpLoading(true);
-    try {
-      await confirmOtp(verificationId, code);
-      router.replace("/(tabs)");
-    } catch (e: any) {
-      setError(e.message ?? "Incorrect OTP");
-    } finally {
-      setOtpLoading(false);
-    }
+    await handleSendOtp();
   }
 
   async function handleGoogle() {
@@ -108,9 +112,8 @@ export default function LoginScreen() {
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
-      router.replace("/(tabs)");
-    } catch (e: any) {
-      setError(e.message ?? "Google Sign-In failed");
+    } catch (err: any) {
+      setError(err.message);
     } finally {
       setGoogleLoading(false);
     }
@@ -118,16 +121,12 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {/* Logo */}
-        <View style={styles.logoArea}>
+        <View style={styles.logoSection}>
           <View style={styles.logoCircle}>
             <Text style={styles.logoText}>IPO</Text>
           </View>
@@ -135,119 +134,122 @@ export default function LoginScreen() {
           <Text style={styles.tagline}>India's IPO Intelligence Platform</Text>
         </View>
 
-        {/* Phone OTP section */}
+        {/* Card */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Sign in with Mobile</Text>
 
           {/* Phone input */}
           <View style={styles.phoneRow}>
-            <View style={styles.prefix}>
+            <View style={styles.prefixBox}>
               <Text style={styles.prefixText}>+91</Text>
             </View>
             <TextInput
-              style={[styles.phoneInput, verificationId ? styles.inputDisabled : null]}
+              style={styles.phoneInput}
               placeholder="10-digit mobile number"
               placeholderTextColor="#9CA3AF"
-              keyboardType="phone-pad"
+              keyboardType="number-pad"
               maxLength={10}
               value={phone}
-              onChangeText={setPhone}
-              editable={!verificationId}
+              onChangeText={(t) => {
+                setPhone(t.replace(/\D/g, ""));
+                setError("");
+              }}
+              editable={!verificationId || countdown === 0}
             />
           </View>
 
-          {!verificationId ? (
-            <Pressable
-              style={({ pressed }) => [styles.btn, styles.btnGreen, pressed && styles.btnPressed]}
-              onPress={handleGetOtp}
-              disabled={phoneLoading}
-            >
-              {phoneLoading
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Text style={styles.btnText}>Get OTP</Text>}
-            </Pressable>
-          ) : (
-            <View>
-              <Text style={styles.otpLabel}>Enter 6-digit OTP sent to +91{phone}</Text>
+          {/* OTP boxes */}
+          {verificationId && (
+            <>
+              <Text style={styles.otpHint}>
+                Enter the 6-digit OTP sent to +91 {phone}
+              </Text>
               <View style={styles.otpRow}>
-                {otp.map((digit, idx) => (
+                {otp.map((digit, i) => (
                   <TextInput
-                    key={idx}
-                    ref={(r) => { otpRefs.current[idx] = r; }}
+                    key={i}
+                    ref={(r) => { otpRefs.current[i] = r; }}
                     style={[styles.otpBox, digit ? styles.otpBoxFilled : null]}
                     value={digit}
-                    onChangeText={(t) => handleOtpChange(t, idx)}
+                    onChangeText={(v) => handleOtpChange(v, i)}
                     keyboardType="number-pad"
                     maxLength={1}
-                    autoFocus={idx === 0}
-                    textAlign="center"
+                    selectTextOnFocus
                   />
                 ))}
               </View>
               <View style={styles.resendRow}>
                 {countdown > 0 ? (
-                  <Text style={styles.countdown}>Resend OTP in {countdown}s</Text>
+                  <Text style={styles.countdownText}>Resend OTP in {countdown}s</Text>
                 ) : (
-                  <Pressable onPress={handleResendOtp}>
-                    <Text style={styles.resendLink}>Resend OTP</Text>
-                  </Pressable>
+                  <TouchableOpacity onPress={handleResendOtp}>
+                    <Text style={styles.resendText}>Resend OTP</Text>
+                  </TouchableOpacity>
                 )}
               </View>
-              <Pressable
-                style={({ pressed }) => [styles.btn, styles.btnGreen, pressed && styles.btnPressed]}
-                onPress={handleVerifyOtp}
-                disabled={otpLoading}
-              >
-                {otpLoading
-                  ? <ActivityIndicator color="#fff" size="small" />
-                  : <Text style={styles.btnText}>Verify OTP</Text>}
-              </Pressable>
-              <Pressable onPress={() => { setVerificationId(null); setOtp(["","","","","",""]); setError(""); }}
-                style={{ marginTop: 10, alignItems: "center" }}>
-                <Text style={[styles.resendLink]}>← Change number</Text>
-              </Pressable>
-            </View>
+            </>
           )}
-        </View>
 
-        {/* Error */}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          {/* Error */}
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-        {/* OR divider */}
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>OR</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        {/* Google */}
-        <Pressable
-          style={({ pressed }) => [styles.btn, styles.btnGoogle, pressed && styles.btnPressed]}
-          onPress={handleGoogle}
-          disabled={googleLoading}
-        >
-          {googleLoading ? (
-            <ActivityIndicator color="#374151" size="small" />
+          {/* Primary action button */}
+          {!verificationId ? (
+            <TouchableOpacity
+              style={[styles.btn, styles.btnGreen, phoneLoading && styles.btnDisabled]}
+              onPress={handleSendOtp}
+              disabled={phoneLoading}
+            >
+              {phoneLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.btnText}>Get OTP</Text>
+              )}
+            </TouchableOpacity>
           ) : (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Text style={{ fontSize: 20 }}>G</Text>
-              <Text style={styles.btnTextGoogle}>Sign in with Google</Text>
-            </View>
+            <TouchableOpacity
+              style={[styles.btn, styles.btnGreen, otpLoading && styles.btnDisabled]}
+              onPress={handleVerifyOtp}
+              disabled={otpLoading}
+            >
+              {otpLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.btnText}>Verify OTP</Text>
+              )}
+            </TouchableOpacity>
           )}
-        </Pressable>
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>By continuing you agree to our </Text>
-          <View style={styles.footerLinks}>
-            <Pressable onPress={() => Linking.openURL("https://ipomint.app/terms")}>
-              <Text style={styles.footerLink}>Terms of Service</Text>
-            </Pressable>
-            <Text style={styles.footerText}> and </Text>
-            <Pressable onPress={() => Linking.openURL("https://ipomint.app/privacy")}>
-              <Text style={styles.footerLink}>Privacy Policy</Text>
-            </Pressable>
+          {/* OR divider */}
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>OR</Text>
+            <View style={styles.dividerLine} />
           </View>
+
+          {/* Google Sign-In */}
+          <TouchableOpacity
+            style={[styles.btn, styles.btnGoogle, googleLoading && styles.btnDisabled]}
+            onPress={handleGoogle}
+            disabled={googleLoading}
+          >
+            {googleLoading ? (
+              <ActivityIndicator color="#374151" />
+            ) : (
+              <>
+                <Text style={styles.googleIcon}>G</Text>
+                <Text style={styles.btnTextDark}>Sign in with Google</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          {/* Terms */}
+          <Text style={styles.terms}>
+            By continuing you agree to our{" "}
+            <Text style={styles.link}>Terms of Service</Text>
+            {" "}and{" "}
+            <Text style={styles.link}>Privacy Policy</Text>
+          </Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -255,38 +257,37 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, backgroundColor: GREEN_LIGHT, padding: 24, paddingTop: 60 },
-  logoArea: { alignItems: "center", marginBottom: 32 },
-  logoCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: GREEN, alignItems: "center", justifyContent: "center", marginBottom: 12 },
-  logoText: { color: "#fff", fontSize: 20, fontFamily: "Inter_700Bold" },
-  appName: { fontSize: 28, fontFamily: "Inter_800ExtraBold", color: "#14532D" },
-  tagline: { fontSize: 13, color: "#4B7A58", fontFamily: "Inter_400Regular", marginTop: 4 },
-  card: { backgroundColor: "#fff", borderRadius: 16, padding: 20, borderWidth: 1, borderColor: BORDER, marginBottom: 12 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#14532D", marginBottom: 16 },
-  phoneRow: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 10, marginBottom: 14, overflow: "hidden" },
-  prefix: { paddingHorizontal: 12, paddingVertical: 13, backgroundColor: "#F3F4F6", borderRightWidth: 1, borderRightColor: "#D1D5DB" },
-  prefixText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#374151" },
-  phoneInput: { flex: 1, paddingHorizontal: 12, paddingVertical: 12, fontSize: 15, fontFamily: "Inter_400Regular", color: "#111" },
-  inputDisabled: { color: "#9CA3AF" },
-  btn: { borderRadius: 10, paddingVertical: 14, alignItems: "center", justifyContent: "center" },
-  btnGreen: { backgroundColor: GREEN },
-  btnGoogle: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#D1D5DB" },
-  btnPressed: { opacity: 0.85 },
-  btnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  btnTextGoogle: { color: "#374151", fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  otpLabel: { fontSize: 13, color: "#6B7280", fontFamily: "Inter_400Regular", marginBottom: 12, textAlign: "center" },
-  otpRow: { flexDirection: "row", justifyContent: "center", gap: 8, marginBottom: 12 },
-  otpBox: { width: 44, height: 52, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 10, fontSize: 22, fontFamily: "Inter_700Bold", color: "#111", textAlign: "center", backgroundColor: "#F9FAFB" },
-  otpBoxFilled: { borderColor: GREEN, backgroundColor: "#F0FDF4" },
-  resendRow: { alignItems: "center", marginBottom: 12 },
-  countdown: { fontSize: 13, color: "#9CA3AF", fontFamily: "Inter_400Regular" },
-  resendLink: { fontSize: 13, color: GREEN, fontFamily: "Inter_600SemiBold" },
-  error: { color: "#DC2626", fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", marginBottom: 8, paddingHorizontal: 4 },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 12 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#D1FAE5" },
-  dividerText: { fontSize: 13, color: "#6B7280", fontFamily: "Inter_500Medium" },
-  footer: { marginTop: 28, alignItems: "center" },
-  footerText: { fontSize: 12, color: "#6B7280", fontFamily: "Inter_400Regular" },
-  footerLinks: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "center" },
-  footerLink: { fontSize: 12, color: GREEN, fontFamily: "Inter_500Medium" },
+  container:    { flex: 1, backgroundColor: "#F0FDF4" },
+  scroll:       { flexGrow: 1, justifyContent: "center", padding: 20 },
+  logoSection:  { alignItems: "center", marginBottom: 32 },
+  logoCircle:   { width: 80, height: 80, borderRadius: 40, backgroundColor: "#16A34A", justifyContent: "center", alignItems: "center", marginBottom: 12 },
+  logoText:     { color: "#fff", fontSize: 22, fontWeight: "800" },
+  appName:      { fontSize: 28, fontWeight: "800", color: "#14532D" },
+  tagline:      { fontSize: 14, color: "#6B7280", marginTop: 4 },
+  card:         { backgroundColor: "#fff", borderRadius: 20, padding: 24, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
+  sectionTitle: { fontSize: 18, fontWeight: "700", color: "#111827", marginBottom: 16 },
+  phoneRow:     { flexDirection: "row", marginBottom: 12 },
+  prefixBox:    { backgroundColor: "#F3F4F6", borderRadius: 10, paddingHorizontal: 14, justifyContent: "center", marginRight: 8 },
+  prefixText:   { fontSize: 16, fontWeight: "600", color: "#374151" },
+  phoneInput:   { flex: 1, backgroundColor: "#F9FAFB", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, borderWidth: 1, borderColor: "#E5E7EB", color: "#111827" },
+  otpHint:      { fontSize: 13, color: "#6B7280", marginBottom: 12, textAlign: "center" },
+  otpRow:       { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
+  otpBox:       { width: 44, height: 52, borderRadius: 10, borderWidth: 1.5, borderColor: "#D1D5DB", backgroundColor: "#F9FAFB", textAlign: "center", fontSize: 22, fontWeight: "700", color: "#111827" },
+  otpBoxFilled: { borderColor: "#16A34A", backgroundColor: "#F0FDF4" },
+  resendRow:    { alignItems: "center", marginBottom: 8 },
+  countdownText:{ color: "#9CA3AF", fontSize: 13 },
+  resendText:   { color: "#16A34A", fontSize: 13, fontWeight: "600" },
+  errorText:    { color: "#DC2626", fontSize: 13, textAlign: "center", marginBottom: 8 },
+  btn:          { borderRadius: 12, paddingVertical: 15, alignItems: "center", flexDirection: "row", justifyContent: "center", marginTop: 8 },
+  btnGreen:     { backgroundColor: "#16A34A" },
+  btnGoogle:    { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#D1D5DB" },
+  btnDisabled:  { opacity: 0.6 },
+  btnText:      { color: "#fff", fontSize: 16, fontWeight: "700" },
+  btnTextDark:  { color: "#374151", fontSize: 16, fontWeight: "600", marginLeft: 8 },
+  googleIcon:   { fontSize: 18, fontWeight: "800", color: "#4285F4" },
+  divider:      { flexDirection: "row", alignItems: "center", marginVertical: 16 },
+  dividerLine:  { flex: 1, height: 1, backgroundColor: "#E5E7EB" },
+  dividerText:  { marginHorizontal: 12, color: "#9CA3AF", fontWeight: "600" },
+  terms:        { textAlign: "center", color: "#9CA3AF", fontSize: 12, marginTop: 16 },
+  link:         { color: "#16A34A", fontWeight: "600" },
 });

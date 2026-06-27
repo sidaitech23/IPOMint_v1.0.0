@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
+import { useAuth } from "@/context/AuthContext";
 
 const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
@@ -48,6 +49,7 @@ type MenuAction =
   | "privacy"
   | "terms"
   | "logout"
+  | "admin"
   | "website";
 
 interface MenuItem {
@@ -62,7 +64,7 @@ interface Section {
   items: MenuItem[];
 }
 
-const SECTIONS: Section[] = [
+const BASE_SECTIONS: Section[] = [
   {
     title: "General",
     items: [
@@ -96,16 +98,64 @@ const SECTIONS: Section[] = [
   },
 ];
 
+function UserAvatar({ name, photoUrl, size = 60 }: { name: string; photoUrl?: string; size?: number }) {
+  const initials = (name || "?")
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  if (photoUrl) {
+    return (
+      <Image
+        source={{ uri: photoUrl }}
+        style={{ width: size, height: size, borderRadius: size / 2 }}
+      />
+    );
+  }
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: GREEN,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Text style={{ color: "#fff", fontSize: size * 0.35, fontFamily: "Inter_700Bold" }}>
+        {initials}
+      </Text>
+    </View>
+  );
+}
+
 export function SidebarDrawer() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isOpen, closeDrawer } = useDrawer();
+  const { user, signOut } = useAuth();
 
   const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const visible = useRef(false);
   const [mounted, setMounted] = React.useState(false);
+
+  // Build sections — insert Admin Panel if user is admin
+  const SECTIONS: Section[] = React.useMemo(() => {
+    if (user?.role !== "admin") return BASE_SECTIONS;
+    return [
+      ...BASE_SECTIONS.slice(0, 1),
+      {
+        title: "Admin",
+        items: [{ icon: "settings", label: "Admin Panel", action: "admin" }],
+      },
+      ...BASE_SECTIONS.slice(1),
+    ];
+  }, [user?.role]);
 
   useEffect(() => {
     if (isOpen && !visible.current) {
@@ -145,6 +195,20 @@ export function SidebarDrawer() {
 
   const handleAction = (action: MenuAction) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (action === "logout") {
+      Alert.alert("Sign Out", "Are you sure?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Sign Out",
+          style: "destructive",
+          onPress: async () => {
+            closeDrawer();
+            await signOut();
+          },
+        },
+      ]);
+      return;
+    }
     closeDrawer();
     switch (action) {
       case "home":
@@ -153,6 +217,15 @@ export function SidebarDrawer() {
       case "news":
         setTimeout(() => router.push("/(tabs)/news"), 250);
         break;
+      case "admin": {
+        const domain = process.env.EXPO_PUBLIC_DOMAIN;
+        const tokenStr = user?.idToken ?? "";
+        const adminUrl = domain
+          ? `https://${domain}/admin${tokenStr ? `?token=${tokenStr}` : ""}`
+          : "/admin";
+        Linking.openURL(adminUrl).catch(() => {});
+        break;
+      }
       case "share":
         Share.share({
           message: "Track Indian IPOs with IPO Mint: https://ipomint.app",
@@ -203,24 +276,42 @@ export function SidebarDrawer() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
         >
-          {/* Brand profile card */}
-          <View style={[styles.profileCard, { backgroundColor: "#fff", borderColor: colors.border }]}>
-            <View style={styles.avatarCircle}>
-              <Image source={ipoMintLogo} style={styles.avatarLogo} resizeMode="contain" />
+          {/* Profile card */}
+          {user ? (
+            <View style={[styles.profileCard, { backgroundColor: "#fff", borderColor: colors.border }]}>
+              <UserAvatar name={user.name} photoUrl={user.photoUrl || undefined} size={56} />
+              <View style={styles.profileInfo}>
+                <Text style={[styles.profileName, { color: colors.foreground }]} numberOfLines={1}>
+                  {user.name || "User"}
+                </Text>
+                <Text style={[styles.profileSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                  {user.phone || user.email || "—"}
+                </Text>
+                {user.role === "admin" && (
+                  <View style={styles.adminBadge}>
+                    <Text style={styles.adminBadgeText}>Admin</Text>
+                  </View>
+                )}
+              </View>
             </View>
-            <View style={styles.profileInfo}>
-              <Text style={[styles.profileName, { color: colors.foreground }]}>IPO Mint</Text>
-              <Pressable onPress={() => handleAction("website")}>
-                <Text style={styles.profileLink}>view our website</Text>
-              </Pressable>
+          ) : (
+            <View style={[styles.profileCard, { backgroundColor: "#fff", borderColor: colors.border }]}>
+              <View style={styles.avatarCircle}>
+                <Image source={ipoMintLogo} style={styles.avatarLogo} resizeMode="contain" />
+              </View>
+              <View style={styles.profileInfo}>
+                <Text style={[styles.profileName, { color: colors.foreground }]}>IPO Mint</Text>
+                <Pressable onPress={() => handleAction("website")}>
+                  <Text style={styles.profileLink}>view our website</Text>
+                </Pressable>
+              </View>
             </View>
-          </View>
+          )}
 
           {/* Sectioned cards */}
           {SECTIONS.map((section) => (
             <View key={section.title} style={styles.sectionBlock}>
               <View style={[styles.cardWithHeader, { backgroundColor: "#fff", borderColor: colors.border }]}>
-                {/* Section header row with green left accent */}
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionAccent} />
                   <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
@@ -228,7 +319,6 @@ export function SidebarDrawer() {
                   </Text>
                 </View>
 
-                {/* Items */}
                 {section.items.map((item, idx) => (
                   <React.Fragment key={item.action}>
                     <Pressable
@@ -340,17 +430,34 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   profileName: {
-    fontSize: 17,
+    fontSize: 16,
     fontFamily: "Inter_700Bold",
+  },
+  profileSub: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
   },
   profileLink: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: GREEN,
     textDecorationLine: "underline",
+  },
+  adminBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#FEF9C3",
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    marginTop: 2,
+  },
+  adminBadgeText: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
+    color: "#854D0E",
   },
   sectionBlock: {
     marginBottom: 16,

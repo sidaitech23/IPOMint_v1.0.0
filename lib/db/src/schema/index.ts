@@ -54,10 +54,42 @@ export const listingsTable = pgTable("listings", {
   gainPercent: real("gain_percent"),
 });
 
+export const usersTable = pgTable("users", {
+  id: text("id").primaryKey(),
+  phone: text("phone"),
+  email: text("email"),
+  name: text("name").default(""),
+  photoUrl: text("photo_url").default(""),
+  authProvider: text("auth_provider").notNull(),
+  role: text("role").notNull().default("user"),
+  isBlocked: text("is_blocked").notNull().default("false"),
+  fcmToken: text("fcm_token").default(""),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userActivityTable = pgTable("user_activity", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  action: text("action").notNull(),
+  meta: text("meta").default("{}"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userWatchlistTable = pgTable("user_watchlist", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  ipoId: text("ipo_id").notNull(),
+  addedAt: timestamp("added_at").defaultNow(),
+});
+
 export const insertIpoSchema = createInsertSchema(iposTable);
 export const insertSubscriptionSchema = createInsertSchema(subscriptionsTable);
 export const insertNewsSchema = createInsertSchema(newsTable);
 export const insertListingSchema = createInsertSchema(listingsTable);
+export const insertUserSchema = createInsertSchema(usersTable);
+export const insertUserActivitySchema = createInsertSchema(userActivityTable);
+export const insertUserWatchlistSchema = createInsertSchema(userWatchlistTable);
 
 export type InsertIpo = z.infer<typeof insertIpoSchema>;
 export type Ipo = typeof iposTable.$inferSelect;
@@ -67,3 +99,9 @@ export type InsertNews = z.infer<typeof insertNewsSchema>;
 export type News = typeof newsTable.$inferSelect;
 export type InsertListing = z.infer<typeof insertListingSchema>;
 export type Listing = typeof listingsTable.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof usersTable.$inferSelect;
+export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
+export type UserActivity = typeof userActivityTable.$inferSelect;
+export type InsertUserWatchlist = z.infer<typeof insertUserWatchlistSchema>;
+export type UserWatchlist = typeof userWatchlistTable.$inferSelect;

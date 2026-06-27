@@ -54,5 +54,11 @@
     "typescript": "~5.9.2",
     "zod": "catalog:",
     "zod-validation-error": "^3.4.0"
+  },
+  "dependencies": {
+    "@react-native-firebase/app": "^25.1.0",
+    "@react-native-firebase/auth": "^25.1.0",
+    "@react-native-google-signin/google-signin": "^16.1.2",
+    "expo-build-properties": "^56.0.19"
   }
 }

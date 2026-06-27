@@ -141,6 +141,31 @@ function ErrorIcon({ kind }: { kind: ErrorKind }) {
 
 /* ─── Main screen ─── */
 export default function LoginScreen() {
+  // Guard: show setup screen if Firebase hasn't been configured yet
+  const firebaseConfigured =
+    !!process.env.EXPO_PUBLIC_FIREBASE_API_KEY &&
+    process.env.EXPO_PUBLIC_FIREBASE_API_KEY !== "undefined";
+
+  if (!firebaseConfigured) {
+    return (
+      <View style={s.root}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 32 }}>
+          <Text style={{ fontSize: 52, marginBottom: 16 }}>⚙️</Text>
+          <Text style={{ fontSize: 20, fontWeight: "700", color: "#111827", textAlign: "center", marginBottom: 12 }}>
+            Firebase Not Configured
+          </Text>
+          <Text style={{ fontSize: 14, color: "#6B7280", textAlign: "center", lineHeight: 22 }}>
+            Add your Firebase config values to{"\n"}
+            <Text style={{ fontWeight: "600", color: "#16A34A" }}>artifacts/mobile/.env</Text>
+            {"\n\n"}
+            Get them from:{"\n"}
+            Firebase Console → Project Settings{"\n"}→ Your apps → Web app → SDK config
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
   const { signInWithPhone, confirmOtp, signInWithGoogle, isAuthenticated } = useAuth();
 
   const [phone, setPhone]                   = useState("");

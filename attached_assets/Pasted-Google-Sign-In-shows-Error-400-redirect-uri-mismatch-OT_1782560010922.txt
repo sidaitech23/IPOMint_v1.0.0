@@ -1,0 +1,294 @@
+Google Sign-In shows "Error 400: redirect_uri_mismatch"
+OTP also failing.
+
+These are Firebase Console + Google Cloud Console configuration issues,
+NOT code issues. Fix both with the steps below.
+
+══════════════════════════════════════════════════════════════
+TASK 1 — Fix the redirect_uri_mismatch for Google Sign-In
+══════════════════════════════════════════════════════════════
+
+The error means Google OAuth is rejecting the redirect URL that
+expo-auth-session sends. We need to:
+  a) Find what redirect URI Expo is actually sending
+  b) Add that exact URI to Google Cloud Console
+
+Step A — Print the exact redirect URI the app is using.
+
+In artifacts/mobile/context/AuthContext.tsx, add this debug log
+temporarily inside the AuthProvider component, BEFORE the return:
+
+  import * as AuthSession from "expo-auth-session";
+
+  // Add this inside AuthProvider, before the return statement:
+  useEffect(() => {
+    const redirectUri = AuthSession.makeRedirectUri({
+      scheme: "ipomint",
+      path: "auth",
+    });
+    console.log("EXPO REDIRECT URI:", redirectUri);
+  }, []);
+
+Restart the mobile app and check the console/logs for the line:
+  EXPO REDIRECT URI: https://auth.expo.io/@siddharthpandy6/IPO-Mint-v10
+
+OR it might be:
+  exp://192.168.x.x:8081
+  https://auth.expo.io/@your-username/your-slug
+
+Copy this EXACT URI — you will need it in Steps B and C.
+
+Step B — Add the redirect URI to Google Cloud Console:
+
+1. Go to https://console.cloud.google.com
+2. Select your Firebase project from the dropdown at the top
+3. APIs & Services → Credentials
+4. Click on your "Web client (auto created by Google Service)"
+   (this is the OAuth 2.0 Client ID that Firebase Auth uses)
+5. Under "Authorized redirect URIs" → Add URI:
+   Add ALL of these:
+     https://auth.expo.io/@siddharthpandy6/IPO-Mint-v10
+     https://auth.expo.io/@siddharthpandy6/ipo-mint
+     https://auth.expo.io/@siddharthpandy6/IPOMint
+     your-replit-url.replit.app
+     https://your-replit-url.replit.app/__/auth/handler
+6. Click Save. Takes 5 minutes to propagate.
+
+Step C — Also add to Firebase Console:
+
+1. Go to https://console.firebase.google.com
+2. Your project → Authentication → Settings → Authorized domains
+3. Add:
+     auth.expo.io
+     your-replit-url.replit.app
+4. Save.
+
+══════════════════════════════════════════════════════════════
+TASK 2 — Fix AuthContext.tsx: use correct redirect URI scheme
+══════════════════════════════════════════════════════════════
+
+The Google auth request must use the SAME redirect URI that is
+registered in Google Cloud Console.
+
+In artifacts/mobile/context/AuthContext.tsx, fix the Google
+auth request configuration:
+
+REPLACE the existing Google.useIdTokenAuthRequest call with:
+
+  import * as AuthSession from "expo-auth-session";
+  import * as Google from "expo-auth-session/providers/google";
+
+  // Inside AuthProvider:
+  const redirectUri = AuthSession.makeRedirectUri({
+    scheme: "ipomint",
+    path: "auth",
+  });
+
+  const [googleRequest, googleResponse, promptGoogleAsync] =
+    Google.useIdTokenAuthRequest({
+      clientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+      redirectUri,
+      scopes: ["profile", "email"],
+    });
+
+Also remove the debug useEffect from Task 1 after you confirm
+the redirect URI.
+
+══════════════════════════════════════════════════════════════
+TASK 3 — Add scheme to app.json
+══════════════════════════════════════════════════════════════
+
+In artifacts/mobile/app.json, inside the "expo" object,
+make sure this exists:
+
+  "scheme": "ipomint",
+  "slug": "IPO-Mint-v10",
+  "owner": "siddharthpandy6",
+
+The "scheme", "slug", and "owner" fields together determine
+what redirect URI Expo generates. They MUST match what you
+registered in Google Cloud Console.
+
+If "owner" is missing, add it — use your Replit/Expo username.
+If "slug" is different, note the exact value and use that same
+value when registering the redirect URI in Google Console.
+
+══════════════════════════════════════════════════════════════
+TASK 4 — Fix OTP: add test phone number for development
+══════════════════════════════════════════════════════════════
+
+OTP via Firebase Phone Auth requires:
+  a) Phone Auth enabled in Firebase Console
+  b) A real Android device OR a test phone number configured
+  c) App SHA-1 fingerprint registered (for production)
+
+For NOW (development/testing), use Firebase test numbers
+so no real SMS is sent and no SHA-1 is needed:
+
+MANUAL STEPS (do these in Firebase Console):
+  1. Firebase Console → Authentication → Sign-in method → Phone
+  2. Scroll to "Phone numbers for testing" section
+  3. Click "Add phone number"
+  4. Phone number: +91 9999999999
+  5. Verification code: 123456
+  6. Click Add → Save
+
+Now in the app you can test with:
+  Phone: 9999999999
+  OTP:   123456
+
+This works without real SMS and without SHA-1 fingerprint.
+
+══════════════════════════════════════════════════════════════
+TASK 5 — Fix OTP in code: handle reCAPTCHA for web/Expo
+══════════════════════════════════════════════════════════════
+
+The web Firebase SDK requires reCAPTCHA verification before
+sending OTP. In a React Native / Expo environment, we need to
+use signInWithPhoneNumber differently.
+
+In artifacts/mobile/context/AuthContext.tsx,
+REPLACE the signInWithPhone function with:
+
+  async function signInWithPhone(phone: string): Promise<string> {
+    const cleaned = phone.replace(/\D/g, "");
+    if (cleaned.length !== 10) {
+      throw new Error("Please enter a valid 10-digit mobile number");
+    }
+    const fullPhone = "+91" + cleaned;
+
+    try {
+      // For Expo/React Native with web Firebase SDK:
+      // signInWithPhoneNumber works without reCAPTCHA in React Native
+      // because Firebase detects it's not a browser environment.
+      // Pass undefined as the appVerifier for React Native.
+      const confirmation = await signInWithPhoneNumber(
+        auth,
+        fullPhone,
+        undefined as any   // no reCAPTCHA needed in React Native
+      );
+      confirmationRef.current = confirmation;
+      return confirmation.verificationId ?? "rn-confirmation";
+    } catch (err: any) {
+      console.error("signInWithPhoneNumber error:", err.code, err.message);
+      throw new Error(mapFirebaseError(err.code ?? ""));
+    }
+  }
+
+══════════════════════════════════════════════════════════════
+TASK 6 — Check .env values are correct
+══════════════════════════════════════════════════════════════
+
+In artifacts/mobile/.env, verify these are filled in:
+
+  EXPO_PUBLIC_FIREBASE_API_KEY=AIza...
+  EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
+  EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+  EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
+  EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
+  EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abc123
+
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=123456789-abc.apps.googleusercontent.com
+  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=123456789-xyz.apps.googleusercontent.com
+
+  EXPO_PUBLIC_API_URL=https://ipo-mint-v10.siddharthpandy6.repl.co
+
+The EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID must be the "Web client
+(auto created by Google Service)" from:
+  Google Cloud Console → APIs & Services → Credentials
+  NOT the Android client ID.
+
+The EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID is the "Android client"
+from the same page.
+
+If any value is empty, print which ones are missing so the user
+can fill them in from Firebase Console.
+
+══════════════════════════════════════════════════════════════
+TASK 7 — Add error boundary on login screen for config errors
+══════════════════════════════════════════════════════════════
+
+In artifacts/mobile/app/login.tsx, add a config check at the
+top of the LoginScreen component:
+
+  const firebaseConfigured =
+    !!process.env.EXPO_PUBLIC_FIREBASE_API_KEY &&
+    process.env.EXPO_PUBLIC_FIREBASE_API_KEY !== "undefined";
+
+  if (!firebaseConfigured) {
+    return (
+      <View style={styles.container}>
+        <View style={{ flex:1, justifyContent:"center", alignItems:"center", padding:32 }}>
+          <Text style={{ fontSize:48, marginBottom:16 }}>⚙️</Text>
+          <Text style={{ fontSize:20, fontWeight:"700", color:"#111827", textAlign:"center", marginBottom:12 }}>
+            Firebase Not Configured
+          </Text>
+          <Text style={{ fontSize:14, color:"#6B7280", textAlign:"center", lineHeight:22 }}>
+            Add your Firebase config values to the .env file to enable authentication.
+            {"\n\n"}
+            Get them from:{"\n"}
+            Firebase Console → Project Settings → Your apps → Web app
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+This replaces the confusing "Firebase auth not available" error
+with a clear setup instruction screen.
+
+══════════════════════════════════════════════════════════════
+TASK 8 — Restart and verify
+══════════════════════════════════════════════════════════════
+
+After all code changes:
+  pnpm run typecheck — fix any errors
+  Restart the mobile workflow
+
+Then test in this order:
+  1. Open login screen → should show normal login UI (not config error)
+  2. Enter 9999999999 → tap Get OTP → OTP boxes should appear
+  3. Enter 123456 → tap Verify → should log in successfully
+  4. For Google: tap Sign in with Google →
+     browser opens → account picker shows →
+     select account → should redirect back and log in
+
+══════════════════════════════════════════════════════════════
+IMPORTANT — MANUAL STEPS THE DEVELOPER MUST DO
+(Cannot be done by the Agent — requires Firebase Console access)
+══════════════════════════════════════════════════════════════
+
+Show this checklist to the user prominently:
+
+  [ ] 1. Firebase Console → Authentication → Sign-in method
+         → Phone → ENABLE → Save
+         → Google → ENABLE → Save
+
+  [ ] 2. Firebase Console → Authentication → Settings
+         → Authorized domains → ADD:
+             auth.expo.io
+             your-replit-app.replit.app
+
+  [ ] 3. Google Cloud Console → APIs & Services → Credentials
+         → Web client (auto created by Google Service) → Edit
+         → Authorized redirect URIs → ADD:
+             https://auth.expo.io/@siddharthpandy6/IPO-Mint-v10
+         → Save
+
+  [ ] 4. Firebase Console → Authentication → Sign-in method
+         → Phone → Phone numbers for testing → ADD:
+             +91 9999999999  /  123456
+         → Save
+
+  [ ] 5. Fill in artifacts/mobile/.env with all Firebase values
+
+  Without ALL 5 steps, auth will not work.
+
+══════════════════════════════════════════════════════════════
+DO NOT:
+══════════════════════════════════════════════════════════════
+- DO NOT change pnpm to npm
+- DO NOT hardcode Firebase keys in source code
+- DO NOT add SHA-1 fingerprint steps — not needed for Expo Go testing
+- DO NOT remove the config check added in Task 7

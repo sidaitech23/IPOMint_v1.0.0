@@ -1,11 +1,12 @@
 {
   "expo": {
     "name": "IPO Mint",
-    "slug": "mobile",
+    "slug": "IPO-Mint-v10",
+    "owner": "siddharthpandy6",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "ipomint",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {

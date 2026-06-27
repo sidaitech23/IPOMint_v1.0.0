@@ -11,6 +11,7 @@ import {
 } from "firebase/auth";
 import * as WebBrowser from "expo-web-browser";
 import * as Google from "expo-auth-session/providers/google";
+import * as AuthSession from "expo-auth-session";
 import { auth } from "../lib/firebaseConfig";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -102,9 +103,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
 
+  // Build the exact redirect URI Expo will use — must match Google Cloud Console
+  const redirectUri = AuthSession.makeRedirectUri({
+    scheme: "ipomint",
+    path:   "auth",
+  });
+
+  // Log once so the developer can copy it into Google Cloud Console
+  useEffect(() => {
+    console.log("EXPO REDIRECT URI (add this to Google Cloud Console):", redirectUri);
+  }, [redirectUri]);
+
   const [_googleRequest, googleResponse, promptGoogleAsync] = Google.useIdTokenAuthRequest({
     clientId:        process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    redirectUri,
+    scopes: ["profile", "email"],
   });
 
   // Listen to Firebase auth state changes
@@ -139,11 +153,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (cleaned.length !== 10) {
       throw new Error("Please enter a valid 10-digit mobile number");
     }
+    const fullPhone = `+91${cleaned}`;
     try {
-      const confirmation = await signInWithPhoneNumber(auth, `+91${cleaned}`);
+      // In React Native / Expo Go the web Firebase SDK detects it's not a browser
+      // and skips reCAPTCHA automatically — pass undefined as appVerifier.
+      const confirmation = await signInWithPhoneNumber(
+        auth,
+        fullPhone,
+        undefined as any,
+      );
       confirmationRef.current = confirmation;
-      return confirmation.verificationId;
+      return confirmation.verificationId ?? "rn-confirmation";
     } catch (err: any) {
+      console.error("signInWithPhoneNumber error:", err.code, err.message);
       throw new Error(mapFirebaseError(err?.code ?? ""));
     }
   }
@@ -164,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signInWithGoogle(): Promise<void> {
     try {
       await promptGoogleAsync();
+      // Result handled in the googleResponse useEffect above
     } catch {
       throw new Error("Google Sign-In failed. Please try again.");
     }

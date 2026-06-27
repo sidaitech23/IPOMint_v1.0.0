@@ -7,9 +7,9 @@ const router = Router();
 
 // requireAdmin middleware
 async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const uid = req.user?.uid;
-  if (!uid) { res.status(401).json({ error: "Unauthorized" }); return; }
-  const [user] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, uid)).limit(1);
+  const userId = req.user?.userId;
+  if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
+  const [user] = await db.select({ role: usersTable.role }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
   if (!user || user.role !== "admin") { res.status(403).json({ error: "Forbidden" }); return; }
   next();
 }

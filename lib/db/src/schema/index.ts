@@ -1,4 +1,4 @@
-import { pgTable, text, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, real, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -83,6 +83,15 @@ export const userWatchlistTable = pgTable("user_watchlist", {
   addedAt: timestamp("added_at").defaultNow(),
 });
 
+export const otpTable = pgTable("otp_codes", {
+  id:        text("id").primaryKey(),
+  phone:     text("phone").notNull(),
+  code:      text("code").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  used:      boolean("used").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertIpoSchema = createInsertSchema(iposTable);
 export const insertSubscriptionSchema = createInsertSchema(subscriptionsTable);
 export const insertNewsSchema = createInsertSchema(newsTable);
@@ -90,6 +99,7 @@ export const insertListingSchema = createInsertSchema(listingsTable);
 export const insertUserSchema = createInsertSchema(usersTable);
 export const insertUserActivitySchema = createInsertSchema(userActivityTable);
 export const insertUserWatchlistSchema = createInsertSchema(userWatchlistTable);
+export const insertOtpSchema = createInsertSchema(otpTable);
 
 export type InsertIpo = z.infer<typeof insertIpoSchema>;
 export type Ipo = typeof iposTable.$inferSelect;
@@ -105,3 +115,5 @@ export type InsertUserActivity = z.infer<typeof insertUserActivitySchema>;
 export type UserActivity = typeof userActivityTable.$inferSelect;
 export type InsertUserWatchlist = z.infer<typeof insertUserWatchlistSchema>;
 export type UserWatchlist = typeof userWatchlistTable.$inferSelect;
+export type InsertOtp = z.infer<typeof insertOtpSchema>;
+export type Otp = typeof otpTable.$inferSelect;

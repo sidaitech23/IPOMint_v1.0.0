@@ -219,7 +219,7 @@ export function SidebarDrawer() {
         break;
       case "admin": {
         const domain = process.env.EXPO_PUBLIC_DOMAIN;
-        const tokenStr = user?.idToken ?? "";
+        const tokenStr = user?.token ?? "";
         const adminUrl = domain
           ? `https://${domain}/admin${tokenStr ? `?token=${tokenStr}` : ""}`
           : "/admin";

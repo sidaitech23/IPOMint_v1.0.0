@@ -26,6 +26,7 @@ import { iposTable, subscriptionsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { collectLiveIpos, type LiveIpo, getProviderHealth } from "./liveIpoCollector";
 import { collectSubscriptions } from "./subscriptionCollector";
+import { parseIpoDate, computeLiveStatus } from "../lib/ipoDateUtils";
 
 export { getProviderHealth };
 
@@ -52,42 +53,15 @@ const FICTIONAL_IDS = [
 
 const ALL_BLOCKED_IDS = [...new Set([...SEEDED_IDS, ...FICTIONAL_IDS])];
 
-// ─── Date helpers ─────────────────────────────────────────────────────────────
+// ─── Deterministic logo colours (based on first char of name) ────────────────
 
-const MONTH_MAP: Record<string, number> = {
-  jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
-  january:0,february:1,march:2,april:3,june:5,july:6,august:7,
-  september:8,october:9,november:10,december:11,
-};
+const LOGO_COLORS = [
+  "#16A34A","#0EA5E9","#7C3AED","#DC2626","#EA580C",
+  "#0891B2","#65A30D","#D97706","#DB2777","#0F766E",
+];
 
-function parseDateStr(s: string): Date | null {
-  if (!s || s === "TBA" || s === "—") return null;
-  const m1 = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const mon = MONTH_MAP[m1[1].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
-  }
-  const m2 = s.match(/^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/);
-  if (m2) {
-    const mon = MONTH_MAP[m2[2].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
-
-function computeStatus(openDate: string, closeDate: string, listingDate: string): "upcoming" | "live" | "closed" | "listed" {
-  const open    = parseDateStr(openDate);
-  const close   = parseDateStr(closeDate);
-  const listing = parseDateStr(listingDate);
-  const now     = new Date();
-  const today   = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (listing && today > listing) return "listed";
-  if (!open || !close) return "upcoming";
-  const closeEnd = new Date(close.getFullYear(), close.getMonth(), close.getDate(), 23, 59, 59);
-  if (today < open) return "upcoming";
-  if (now <= closeEnd) return "live";
-  return "closed";
+function logoColorFor(name: string): string {
+  return LOGO_COLORS[name.charCodeAt(0) % LOGO_COLORS.length];
 }
 
 // ─── Clear legacy seed records ────────────────────────────────────────────────
@@ -114,7 +88,10 @@ async function upsertIpos(records: LiveIpo[], providerName: string): Promise<{ u
       continue;
     }
 
-    const status = computeStatus(r.openDate, r.closeDate, r.listingDate);
+    // Deterministic logo colour — use ipoDateUtils-style approach (charCode of first letter)
+    const logoColor   = r.logoColor   ?? logoColorFor(r.name);
+    const logoInitial = r.logoInitial ?? r.name.charAt(0).toUpperCase();
+    const industry    = r.industry    ?? "—";
 
     try {
       await db
@@ -124,9 +101,9 @@ async function upsertIpos(records: LiveIpo[], providerName: string): Promise<{ u
           exchange: r.exchange, priceBand: r.priceBand, lotSize: r.lotSize,
           issueSize: r.issueSize, openDate: r.openDate, closeDate: r.closeDate,
           allotmentDate: r.allotmentDate, listingDate: r.listingDate,
-          status, source: providerName,
-          logoColor: r.logoColor, logoInitial: r.logoInitial,
-          industry: r.industry, rating: r.rating,
+          status: "upcoming", source: providerName,
+          logoColor, logoInitial, industry,
+          rating: r.rating,
           gmp: r.gmp, gmpPercent: r.gmpPercent, updatedAt: new Date(),
         })
         .onConflictDoUpdate({
@@ -135,15 +112,34 @@ async function upsertIpos(records: LiveIpo[], providerName: string): Promise<{ u
             name: r.name, symbol: r.symbol, priceBand: r.priceBand,
             lotSize: r.lotSize, issueSize: r.issueSize, openDate: r.openDate,
             closeDate: r.closeDate, allotmentDate: r.allotmentDate,
-            listingDate: r.listingDate, status, source: providerName,
+            listingDate: r.listingDate,
+            status: "upcoming", source: providerName,
+            logoColor, logoInitial, industry,
             gmp: r.gmp, gmpPercent: r.gmpPercent, updatedAt: new Date(),
           },
         });
 
       await db
         .insert(subscriptionsTable)
-        .values({ ipoId: r.id, retail: r.retail, qib: r.qib, nii: r.nii, employee: 0, total: r.total, updatedAt: new Date() })
-        .onConflictDoNothing();
+        .values({
+          ipoId: r.id,
+          retail: r.retail ?? 0,
+          qib:    r.qib    ?? 0,
+          nii:    r.nii    ?? 0,
+          employee: 0,
+          total:  r.total  ?? 0,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: subscriptionsTable.ipoId,
+          set: {
+            ...((r.retail ?? 0) > 0 ? { retail: r.retail } : {}),
+            ...((r.qib    ?? 0) > 0 ? { qib:    r.qib    } : {}),
+            ...((r.nii    ?? 0) > 0 ? { nii:    r.nii    } : {}),
+            ...((r.total  ?? 0) > 0 ? { total:  r.total  } : {}),
+            updatedAt: new Date(),
+          },
+        });
 
       upserted++;
     } catch (err) {
@@ -166,12 +162,14 @@ async function pruneRemovedEntries(liveIds: Set<string>, typesWithData: Set<stri
   if (liveIds.size === 0) return; // never prune on empty provider response
   try {
     const dbRows = await db
-      .select({ id: iposTable.id, status: iposTable.status, type: iposTable.type })
+      .select({ id: iposTable.id, type: iposTable.type, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate })
       .from(iposTable);
 
     const staleIds = dbRows
       .filter(r => {
-        if (r.status === "listed") return false;             // never prune listed
+        // Never prune listed IPOs — use computeLiveStatus (not stored status which is "upcoming" placeholder)
+        const computedStatus = computeLiveStatus(r.openDate, r.closeDate, r.listingDate);
+        if (computedStatus === "listed") return false;
         if (!typesWithData.has(r.type ?? "Mainboard")) return false; // only prune covered types
         return !liveIds.has(r.id);
       })
@@ -191,19 +189,10 @@ async function pruneRemovedEntries(liveIds: Set<string>, typesWithData: Set<stri
 
 // ─── Status refresh ───────────────────────────────────────────────────────────
 
+// Status is now computed at READ TIME in routes/ipos.ts via computeLiveStatus().
+// refreshDbStatuses() is a no-op — kept for backwards compat but does nothing.
 async function refreshDbStatuses(): Promise<void> {
-  try {
-    const rows = await db
-      .select({ id: iposTable.id, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate })
-      .from(iposTable);
-    for (const row of rows) {
-      const s = computeStatus(row.openDate ?? "", row.closeDate ?? "", row.listingDate ?? "");
-      await db.update(iposTable).set({ status: s, updatedAt: new Date() }).where(eq(iposTable.id, row.id));
-    }
-    logger.info({ count: rows.length }, "ipoAggregator: DB statuses refreshed from real dates");
-  } catch (err) {
-    logger.warn({ err }, "ipoAggregator: status refresh failed");
-  }
+  logger.info("ipoAggregator: status computed at read time — DB refresh skipped");
 }
 
 // ─── Prune stale upcoming ─────────────────────────────────────────────────────
@@ -212,11 +201,13 @@ async function purgeStaleUpcoming(): Promise<void> {
   try {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 90);
-    const rows = await db.select({ id: iposTable.id, closeDate: iposTable.closeDate, status: iposTable.status }).from(iposTable);
+    const rows = await db.select({ id: iposTable.id, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate }).from(iposTable);
     const staleIds: string[] = [];
     for (const row of rows) {
-      if (row.status !== "upcoming") continue;
-      const close = parseDateStr(row.closeDate ?? "");
+      // Use computeLiveStatus since stored status is now just "upcoming" placeholder
+      const liveStatus = computeLiveStatus(row.openDate, row.closeDate, row.listingDate);
+      if (liveStatus !== "upcoming") continue;
+      const close = parseIpoDate(row.closeDate ?? "");
       if (close && close < cutoff) staleIds.push(row.id);
     }
     if (staleIds.length > 0) {
@@ -349,10 +340,15 @@ export async function runAggregator(): Promise<void> {
 
 export async function refreshSubscriptions(): Promise<void> {
   try {
-    const liveOrClosed = await db
-      .select({ id: iposTable.id, status: iposTable.status })
-      .from(iposTable)
-      .where(inArray(iposTable.status, ["live", "closed"]));
+    // Status is computed at read time — select all IPOs and filter by live computed status
+    const allRows = await db
+      .select({ id: iposTable.id, openDate: iposTable.openDate, closeDate: iposTable.closeDate, listingDate: iposTable.listingDate })
+      .from(iposTable);
+
+    const liveOrClosed = allRows.filter(r => {
+      const s = computeLiveStatus(r.openDate, r.closeDate, r.listingDate);
+      return s === "live" || s === "closed";
+    });
 
     if (liveOrClosed.length === 0) {
       logger.info("subscriptionCollector: no live/closed IPOs to refresh");

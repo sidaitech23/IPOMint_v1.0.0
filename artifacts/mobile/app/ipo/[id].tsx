@@ -303,7 +303,7 @@ export default function IPODetailScreen() {
                   ≡ Lot Size
                 </Text>
                 <Text style={[styles.quickStatValue, { color: colors.foreground }]}>
-                  {ipo.lotSize}
+                  {(ipo.lotSize ?? 0) > 0 ? `${ipo.lotSize} shares` : "TBA"}
                 </Text>
               </View>
             </View>
@@ -330,7 +330,7 @@ export default function IPODetailScreen() {
                 ]}
               >
                 {(ipo.gmp ?? 0) === 0
-                  ? "₹0 (0%) per Share"
+                  ? "—"
                   : `${gmpPositive ? "+" : ""}₹${ipo.gmp} (${gmpPositive ? "+" : ""}${ipo.gmpPercent}%) per Share`}
               </Text>
             </View>
@@ -550,6 +550,17 @@ export default function IPODetailScreen() {
           </View>
 
           {/* ── 6. SUBSCRIPTION DETAILS ── */}
+          {!hasSubscription && ipo.status === "upcoming" && (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
+              <SectionTitle title="Subscription Details" />
+              <View style={{ alignItems: "center", paddingVertical: 16, gap: 6 }}>
+                <Feather name="clock" size={28} color={colors.mutedForeground} />
+                <Text style={[styles.noteText, { color: colors.mutedForeground, textAlign: "center" }]}>
+                  Awaited — subscription data will appear once this IPO opens.
+                </Text>
+              </View>
+            </View>
+          )}
           {hasSubscription && (
             <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
               <View style={styles.sectionRow}>

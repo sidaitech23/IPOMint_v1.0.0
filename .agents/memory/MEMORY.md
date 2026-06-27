@@ -1,3 +1,4 @@
 - [Indian IPO data sources](indian-ipo-sources.md) — all Indian IPO APIs (NSE/BSE/Chittorgarh) block server-side; Yahoo Finance + ET live blogs work
 - [IPO Mint DB-first architecture](ipo-mint-db-arch.md) — DB is source of truth; no seed IPOs; NSE/BSE collectors are best-effort and return [] gracefully
 - [IPO Mint live pipeline constraint](ipo-mint-live-pipeline.md) — no free unauthenticated Indian IPO API works from cloud; Finnhub (FINNHUB_TOKEN, free) is only viable option; all seed data purged; DB starts empty
+- [ipowatch.in HTML structure](ipowatch-html-structure.md) — real table layout, date range format "DD-DD Month", SME detection via Platform column

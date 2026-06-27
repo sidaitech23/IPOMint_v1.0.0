@@ -8,9 +8,9 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   Pressable,
   Dimensions,
+  StatusBar,
 } from "react-native";
 import Animated, {
   useSharedValue,
@@ -23,38 +23,43 @@ import Animated, {
   Easing,
   FadeInDown,
   FadeInUp,
+  FadeIn,
+  SlideInRight,
+  SlideOutLeft,
   ZoomIn,
   FadeOut,
+  interpolate,
+  Extrapolation,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 
-const { height: SCREEN_H } = Dimensions.get("window");
-const POPUP_DISMISS_MS = 420; // ms to wait after animation before clearing state
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
-/* ─── Types ─── */
+/* ─── Error classification ─── */
 type ErrorKind = "network" | "tooMany" | "invalidPhone" | "captcha" | "quota" | "internal" | "generic";
 interface ErrorInfo { kind: ErrorKind; title: string; subtitle: string }
 
 function classifyError(msg: string): ErrorInfo {
   const m = msg.toLowerCase();
   if (m.includes("internet") || m.includes("network"))
-    return { kind: "network",      title: "No Internet Connection",  subtitle: "Check your Wi-Fi or mobile data and try again." };
+    return { kind: "network",      title: "No Internet",              subtitle: "Check your Wi-Fi or mobile data and try again." };
   if (m.includes("too many") || m.includes("wait"))
     return { kind: "tooMany",      title: "Too Many Attempts",        subtitle: "You've hit the rate limit. Please wait a few minutes." };
   if (m.includes("valid 10-digit") || m.includes("phone"))
-    return { kind: "invalidPhone", title: "Invalid Phone Number",     subtitle: "Enter a valid 10-digit Indian mobile number." };
+    return { kind: "invalidPhone", title: "Invalid Number",           subtitle: "Enter a valid 10-digit Indian mobile number." };
   if (m.includes("captcha") || m.includes("verification failed"))
-    return { kind: "captcha",      title: "Verification Failed",      subtitle: "Security check failed. Tap Try Again." };
+    return { kind: "captcha",      title: "Verification Failed",      subtitle: "Security check failed. Please try again." };
   if (m.includes("quota"))
-    return { kind: "quota",        title: "OTP Quota Exceeded",       subtitle: "Daily OTP limit reached. Try again tomorrow." };
+    return { kind: "quota",        title: "OTP Limit Reached",        subtitle: "Daily OTP limit reached. Try again tomorrow." };
   if (m.includes("incorrect otp") || m.includes("invalid-verification"))
-    return { kind: "generic",      title: "Incorrect OTP",            subtitle: "The code is wrong. Check and try again." };
+    return { kind: "generic",      title: "Incorrect OTP",            subtitle: "The code doesn't match. Please check and retry." };
   if (m.includes("expired"))
-    return { kind: "generic",      title: "OTP Expired",              subtitle: "Code has expired. Request a new OTP." };
-  return   { kind: "internal",     title: "Authentication Failed",    subtitle: "Couldn't verify your number. Please check your connection and try again." };
+    return { kind: "generic",      title: "OTP Expired",              subtitle: "Code expired. Request a new one." };
+  return   { kind: "internal",     title: "Sign In Failed",           subtitle: "Couldn't verify your number. Please try again." };
 }
 
 const ERROR_ICON: Record<ErrorKind, string> = {
@@ -66,14 +71,7 @@ const ERROR_COLOR: Record<ErrorKind, string> = {
   quota: "#EF4444", invalidPhone: "#F97316", internal: "#EF4444", generic: "#EF4444",
 };
 
-const REASONS = [
-  { icon: "📶", text: "Weak or no internet connection" },
-  { icon: "🔒", text: "Server authentication unavailable" },
-  { icon: "📱", text: "Invalid or unregistered phone number" },
-  { icon: "⏳", text: "Request timed out — server slow" },
-];
-
-/* ─── Animated press button ─── */
+/* ─── Animated press wrapper ─── */
 function PressBtn({ onPress, disabled, style, children }: {
   onPress: () => void; disabled?: boolean; style?: object; children: React.ReactNode;
 }) {
@@ -81,30 +79,28 @@ function PressBtn({ onPress, disabled, style, children }: {
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
     <Pressable
-      onPressIn={() => { sc.value = withSpring(0.96, { damping: 18, stiffness: 300 }); }}
-      onPressOut={() => { sc.value = withSpring(1,    { damping: 18, stiffness: 300 }); }}
+      onPressIn={() => { sc.value = withSpring(0.96, { damping: 20, stiffness: 300 }); }}
+      onPressOut={() => { sc.value = withSpring(1,    { damping: 20, stiffness: 300 }); }}
       onPress={onPress}
       disabled={disabled}
     >
-      <Animated.View style={[anim, disabled && { opacity: 0.5 }, style]}>
+      <Animated.View style={[anim, style]}>
         {children}
       </Animated.View>
     </Pressable>
   );
 }
 
-/* ─── Error icon with spring bounce + pulse glow ─── */
+/* ─── Error icon with bounce + pulse ─── */
 function ErrorIcon({ kind }: { kind: ErrorKind }) {
-  const color  = ERROR_COLOR[kind];
+  const color   = ERROR_COLOR[kind];
   const bounceY = useSharedValue(-40);
   const bounceO = useSharedValue(0);
   const pulse   = useSharedValue(1);
 
   useEffect(() => {
-    // Bounce in
     bounceO.value = withTiming(1, { duration: 200 });
     bounceY.value = withSpring(0, { damping: 10, stiffness: 180 });
-    // Then start pulse glow
     setTimeout(() => {
       pulse.value = withRepeat(
         withSequence(
@@ -139,77 +135,98 @@ function ErrorIcon({ kind }: { kind: ErrorKind }) {
   );
 }
 
+/* ─── OTP digit box ─── */
+function OtpBox({ value, focused, onFocus }: { value: string; focused: boolean; onFocus: () => void }) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (value) {
+      scale.value = withSequence(
+        withSpring(1.12, { damping: 12, stiffness: 280 }),
+        withSpring(1,    { damping: 18, stiffness: 260 }),
+      );
+    }
+  }, [value]);
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
+  return (
+    <Pressable onPress={onFocus}>
+      <Animated.View style={[
+        otpS.box,
+        focused && otpS.boxFocused,
+        value    && otpS.boxFilled,
+        animStyle,
+      ]}>
+        {value
+          ? <Text style={otpS.digit}>{value}</Text>
+          : focused
+            ? <View style={otpS.cursor} />
+            : <View style={otpS.placeholder} />
+        }
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 /* ─── Main screen ─── */
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const { sendOtp, verifyOtp, signInWithGoogle, isAuthenticated } = useAuth();
 
   const [phone, setPhone]                   = useState("");
   const [otp, setOtp]                       = useState(["","","","","",""]);
-  const [verificationId, setVerificationId] = useState<string | null>(null);
+  const [focusedOtp, setFocusedOtp]         = useState<number>(-1);
+  const [step, setStep]                     = useState<"phone" | "otp">("phone");
   const [devOtp, setDevOtp]                 = useState<string | undefined>();
   const [phoneLoading, setPhoneLoading]     = useState(false);
   const [otpLoading, setOtpLoading]         = useState(false);
   const [googleLoading, setGoogleLoading]   = useState(false);
-  const [showSuccess, setShowSuccess]       = useState(false);
   const [countdown, setCountdown]           = useState(0);
   const [phoneHasError, setPhoneHasError]   = useState(false);
-  // errorInfo drives the popup: null = popup not rendered at all
   const [errorInfo, setErrorInfo]           = useState<ErrorInfo | null>(null);
-  // popupOpen drives the animation; errorInfo stays until animation is done
   const [popupOpen, setPopupOpen]           = useState(false);
 
-  const otpRefs   = useRef<(TextInput | null)[]>([]);
-  const timerRef  = useRef<ReturnType<typeof setInterval> | null>(null);
-  const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const otpInputRef   = useRef<TextInput | null>(null);
+  const timerRef      = useRef<ReturnType<typeof setInterval> | null>(null);
+  const dismissTimer  = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* shake + red-border on phone input */
+  /* shake animation */
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.value }] }));
   function triggerShake() {
     setPhoneHasError(true);
     shakeX.value = withSequence(
-      withTiming(-11,{duration:50}), withTiming(11,{duration:50}),
-      withTiming(-9, {duration:50}), withTiming(9, {duration:50}),
-      withTiming(-5, {duration:50}), withTiming(5, {duration:50}),
-      withTiming(0,  {duration:50}),
+      withTiming(-10,{duration:45}), withTiming(10,{duration:45}),
+      withTiming(-8, {duration:45}), withTiming(8, {duration:45}),
+      withTiming(-4, {duration:45}), withTiming(4, {duration:45}),
+      withTiming(0,  {duration:45}),
     );
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(()=>{});
   }
 
-  /* popup slide-up / backdrop */
+  /* popup */
   const popupY    = useSharedValue(SCREEN_H);
   const backdropO = useSharedValue(0);
   const popupAnim   = useAnimatedStyle(() => ({ transform: [{ translateY: popupY.value }] }));
   const backdropAnim = useAnimatedStyle(() => ({ opacity: backdropO.value }));
 
   const showPopup = useCallback((info: ErrorInfo) => {
-    // Cancel any pending dismiss
     if (dismissTimer.current) clearTimeout(dismissTimer.current);
     setErrorInfo(info);
     setPopupOpen(true);
-    backdropO.value = withTiming(1, { duration: 280 });
-    popupY.value    = withSpring(0, { damping: 16, stiffness: 160, overshootClamping: false });
+    backdropO.value = withTiming(1, { duration: 260 });
+    popupY.value    = withSpring(0, { damping: 18, stiffness: 180 });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(()=>{});
   }, []);
 
   const hidePopup = useCallback(() => {
     setPopupOpen(false);
-    backdropO.value = withTiming(0, { duration: 250 });
-    popupY.value    = withSpring(SCREEN_H, { damping: 22, stiffness: 220 });
-    // Clear state AFTER animation so backdrop is gone before unmounting
-    dismissTimer.current = setTimeout(() => {
-      setErrorInfo(null);
-    }, POPUP_DISMISS_MS);
+    backdropO.value = withTiming(0, { duration: 220 });
+    popupY.value    = withSpring(SCREEN_H, { damping: 24, stiffness: 240 });
+    dismissTimer.current = setTimeout(() => setErrorInfo(null), 380);
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (dismissTimer.current) clearTimeout(dismissTimer.current);
-    };
-  }, []);
-
+  useEffect(() => () => { if (dismissTimer.current) clearTimeout(dismissTimer.current); }, []);
   useEffect(() => { if (isAuthenticated) router.replace("/(tabs)"); }, [isAuthenticated]);
-
   useEffect(() => {
     if (countdown > 0) {
       timerRef.current = setInterval(() => {
@@ -219,11 +236,20 @@ export default function LoginScreen() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [countdown]);
 
+  /* hidden single-field OTP input technique */
+  function handleOtpKey(text: string) {
+    const digits = text.replace(/\D/g,"").slice(0, 6).split("");
+    const next = ["","","","","",""];
+    digits.forEach((d, i) => { next[i] = d; });
+    setOtp(next);
+    setFocusedOtp(Math.min(digits.length, 5));
+  }
+
   async function handleSendOtp() {
-    const cleaned = phone.replace(/\D/g, "");
+    const cleaned = phone.replace(/\D/g,"");
     if (cleaned.length !== 10) {
       triggerShake();
-      showPopup({ kind: "invalidPhone", title: "Invalid Phone Number", subtitle: "Please enter a valid 10-digit Indian mobile number." });
+      showPopup({ kind: "invalidPhone", title: "Invalid Number", subtitle: "Enter a valid 10-digit Indian mobile number." });
       return;
     }
     setPhoneHasError(false);
@@ -231,14 +257,10 @@ export default function LoginScreen() {
     try {
       const result = await sendOtp(cleaned);
       setDevOtp(result.devOtp);
-      setVerificationId("sent");
-      setShowSuccess(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
-      setTimeout(() => {
-        setShowSuccess(false);
-        setCountdown(60);
-        setTimeout(() => otpRefs.current[0]?.focus(), 300);
-      }, 1700);
+      setStep("otp");
+      setCountdown(60);
+      setTimeout(() => otpInputRef.current?.focus(), 400);
     } catch (err: any) {
       triggerShake();
       showPopup(classifyError(err.message ?? ""));
@@ -247,17 +269,9 @@ export default function LoginScreen() {
     }
   }
 
-  function handleOtpChange(val: string, idx: number) {
-    const digit = val.replace(/\D/g,"").slice(-1);
-    const next = [...otp]; next[idx] = digit; setOtp(next);
-    if (digit && idx < 5) otpRefs.current[idx+1]?.focus();
-    if (!digit && idx > 0) otpRefs.current[idx-1]?.focus();
-  }
-
   async function handleVerifyOtp() {
     const code = otp.join("");
     if (code.length !== 6) { triggerShake(); return; }
-    if (!verificationId) return;
     setOtpLoading(true);
     try {
       await verifyOtp(phone, code);
@@ -265,20 +279,22 @@ export default function LoginScreen() {
     } catch (err: any) {
       showPopup(classifyError(err.message ?? ""));
       setOtp(["","","","","",""]);
+      setFocusedOtp(0);
       triggerShake();
     } finally { setOtpLoading(false); }
   }
 
-  async function handleResendOtp() {
+  async function handleResend() {
     if (countdown > 0) return;
-    setOtp(["","","","","",""]); await handleSendOtp();
+    setOtp(["","","","","",""]);
+    setFocusedOtp(-1);
+    await handleSendOtp();
   }
 
   function handleGoogle() {
     setGoogleLoading(true);
     try {
-      signInWithGoogle(); // opens device browser → deep-link returns JWT
-      // Auto-clear loading after 10s (user completed or cancelled in browser)
+      signInWithGoogle();
       setTimeout(() => setGoogleLoading(false), 10_000);
     } catch (err: any) {
       showPopup(classifyError(err.message ?? ""));
@@ -290,137 +306,196 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView
-          contentContainerStyle={s.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          // Prevent scroll while popup is open
-          scrollEnabled={!popupOpen}
-        >
-          {/* Logo */}
-          <Animated.View entering={FadeInDown.duration(480).delay(60)} style={s.logoSection}>
-            <View style={s.logoCircle}><Text style={s.logoText}>IPO</Text></View>
+      <StatusBar barStyle="dark-content" backgroundColor="#F8FFF9" />
+
+      {/* Soft gradient bg */}
+      <LinearGradient
+        colors={["#F0FDF4","#FFFFFF","#F0FDF4"]}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
+      {/* Decorative circles */}
+      <View style={[s.decor, s.decorTL]} />
+      <View style={[s.decor, s.decorBR]} />
+
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      >
+        <View style={[s.inner, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 24 }]}>
+
+          {/* ── Logo ── */}
+          <Animated.View entering={FadeInDown.duration(500).delay(50).springify().damping(18)} style={s.logoSection}>
+            <View style={s.logoRing}>
+              <LinearGradient colors={["#22C55E","#15803D"]} start={{x:0,y:0}} end={{x:1,y:1}} style={s.logoGrad}>
+                <Text style={s.logoText}>₹</Text>
+              </LinearGradient>
+            </View>
             <Text style={s.appName}>IPO Mint</Text>
             <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
           </Animated.View>
 
-          {/* Main card — always stays on screen */}
-          <Animated.View entering={FadeInUp.duration(480).delay(160)} style={s.card}>
-            <Text style={s.sectionTitle}>Sign in with Mobile</Text>
+          {/* ── Step: Phone ── */}
+          {step === "phone" && (
+            <Animated.View
+              key="phone-step"
+              entering={FadeInUp.duration(420).delay(120).springify().damping(18)}
+              exiting={SlideOutLeft.duration(260)}
+              style={s.card}
+            >
+              <Text style={s.cardTitle}>Sign In</Text>
+              <Text style={s.cardSub}>Enter your mobile number to get started</Text>
 
-            {/* Phone input with shake + red border on error */}
-            <Animated.View style={[s.phoneRow, shakeStyle]}>
-              <View style={[s.prefixBox, phoneHasError && s.inputError]}>
-                <Text style={s.prefixText}>+91</Text>
-              </View>
-              <TextInput
-                style={[s.phoneInput, phoneHasError && s.inputError, (verificationId && !showSuccess) && s.phoneInputDim]}
-                placeholder="10-digit mobile number"
-                placeholderTextColor={phoneHasError ? "#FCA5A5" : "#9CA3AF"}
-                keyboardType="number-pad"
-                maxLength={10}
-                value={phone}
-                onChangeText={t => { setPhone(t.replace(/\D/g,"")); setPhoneHasError(false); }}
-                editable={!verificationId && !isLoading}
-              />
-            </Animated.View>
-
-            {/* OTP sent success banner */}
-            {showSuccess && (
-              <Animated.View entering={ZoomIn.springify().damping(14)} exiting={FadeOut.duration(200)} style={s.successBanner}>
-                <View style={s.successIconCircle}><Text style={s.successCheckText}>✓</Text></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.successTitle}>OTP Sent Successfully!</Text>
-                  <Text style={s.successSub}>Code sent to +91 {phone}</Text>
+              <Animated.View style={[s.phoneRow, shakeStyle]}>
+                <View style={[s.prefix, phoneHasError && s.inputErr]}>
+                  <Text style={s.prefixText}>🇮🇳  +91</Text>
                 </View>
+                <TextInput
+                  style={[s.phoneInput, phoneHasError && s.inputErr]}
+                  placeholder="10-digit number"
+                  placeholderTextColor={phoneHasError ? "#FCA5A5" : "#9CA3AF"}
+                  keyboardType="number-pad"
+                  maxLength={10}
+                  value={phone}
+                  onChangeText={t => { setPhone(t.replace(/\D/g,"")); setPhoneHasError(false); }}
+                  editable={!isLoading}
+                  returnKeyType="done"
+                  onSubmitEditing={handleSendOtp}
+                />
               </Animated.View>
-            )}
 
-            {/* OTP boxes */}
-            {verificationId && !showSuccess && (
-              <Animated.View entering={FadeInDown.duration(360).springify()}>
-                {/* Dev-mode OTP hint — only shown when Fast2SMS is not configured */}
-                {devOtp && (
-                  <View style={s.devOtpBox}>
-                    <Text style={s.devOtpLabel}>🛠 Dev Mode OTP:</Text>
-                    <Text style={s.devOtpCode}>{devOtp}</Text>
-                    <Text style={s.devOtpHint}>(Fast2SMS not configured — using dev OTP)</Text>
-                  </View>
-                )}
-                <Text style={s.otpHint}>
-                  6-digit code sent to{" "}
-                  <Text style={{ fontWeight: "700", color: "#16A34A" }}>+91 {phone}</Text>
-                </Text>
-                <View style={s.otpRow}>
-                  {otp.map((digit, i) => (
-                    <TextInput
-                      key={i}
-                      ref={r => { otpRefs.current[i] = r; }}
-                      style={[s.otpBox, digit ? s.otpBoxFilled : null]}
-                      value={digit}
-                      onChangeText={v => handleOtpChange(v, i)}
-                      keyboardType="number-pad"
-                      maxLength={1}
-                      selectTextOnFocus
-                      editable={!otpLoading}
-                    />
-                  ))}
-                </View>
-                <View style={s.resendRow}>
-                  {countdown > 0
-                    ? <Text style={s.countdownText}>Resend OTP in {countdown}s</Text>
-                    : <TouchableOpacity onPress={handleResendOtp}><Text style={s.resendText}>↺  Resend OTP</Text></TouchableOpacity>
+              <PressBtn onPress={handleSendOtp} disabled={isLoading} style={{ marginTop: 8 }}>
+                <LinearGradient colors={["#22C55E","#15803D"]} start={{x:0,y:0}} end={{x:1,y:0}} style={[s.primaryBtn, isLoading && {opacity:0.7}]}>
+                  {phoneLoading
+                    ? <><ActivityIndicator color="#fff" size="small" /><Text style={[s.primaryBtnText,{marginLeft:10}]}>Sending OTP…</Text></>
+                    : <Text style={s.primaryBtnText}>Get OTP  →</Text>
                   }
-                </View>
-              </Animated.View>
-            )}
-
-            {/* Primary CTA */}
-            {!showSuccess && (
-              <PressBtn
-                onPress={verificationId ? handleVerifyOtp : handleSendOtp}
-                disabled={isLoading}
-                style={{ marginTop: 14 }}
-              >
-                <LinearGradient colors={["#22C55E","#16A34A"]} start={{x:0,y:0}} end={{x:1,y:0}} style={s.gradBtn}>
-                  {phoneLoading ? (
-                    <><ActivityIndicator color="#fff" size="small" /><Text style={[s.btnText,{marginLeft:9}]}>Requesting OTP…</Text></>
-                  ) : otpLoading ? (
-                    <><ActivityIndicator color="#fff" size="small" /><Text style={[s.btnText,{marginLeft:9}]}>Verifying…</Text></>
-                  ) : verificationId ? (
-                    <Text style={s.btnText}>✓  Verify OTP</Text>
-                  ) : (
-                    <Text style={s.btnText}>Get OTP  →</Text>
-                  )}
                 </LinearGradient>
               </PressBtn>
-            )}
 
-            {/* Divider */}
-            <View style={s.divider}>
-              <View style={s.divLine} /><Text style={s.divText}>OR</Text><View style={s.divLine} />
-            </View>
-
-            {/* Google */}
-            <PressBtn onPress={handleGoogle} disabled={isLoading}>
-              <View style={[s.googleBtn, isLoading && {opacity:0.5}]}>
-                {googleLoading
-                  ? <><ActivityIndicator color="#374151" size="small" /><Text style={s.googleTxt}>  Opening Google...</Text></>
-                  : <><Text style={s.googleG}>G</Text><Text style={s.googleTxt}>Sign in with Google</Text></>
-                }
+              <View style={s.divRow}>
+                <View style={s.divLine} />
+                <Text style={s.divLabel}>or</Text>
+                <View style={s.divLine} />
               </View>
-            </PressBtn>
 
-            <Text style={s.terms}>
-              By continuing you agree to our <Text style={s.link}>Terms of Service</Text>{" "}
-              and <Text style={s.link}>Privacy Policy</Text>
-            </Text>
-          </Animated.View>
-        </ScrollView>
+              <PressBtn onPress={handleGoogle} disabled={isLoading}>
+                <View style={[s.googleBtn, googleLoading && {opacity:0.65}]}>
+                  {googleLoading
+                    ? <><ActivityIndicator color="#374151" size="small" /><Text style={s.googleText}>  Opening Google…</Text></>
+                    : <>
+                        <View style={s.googleIconBox}><Text style={s.googleG}>G</Text></View>
+                        <Text style={s.googleText}>Continue with Google</Text>
+                      </>
+                  }
+                </View>
+              </PressBtn>
+
+              <Text style={s.terms}>
+                By continuing, you agree to our{" "}
+                <Text style={s.termsLink}>Terms</Text>
+                <Text style={s.terms}>{" & "}</Text>
+                <Text style={s.termsLink}>Privacy Policy</Text>
+              </Text>
+            </Animated.View>
+          )}
+
+          {/* ── Step: OTP ── */}
+          {step === "otp" && (
+            <Animated.View
+              key="otp-step"
+              entering={SlideInRight.duration(300).springify().damping(20)}
+              exiting={SlideOutLeft.duration(220)}
+              style={s.card}
+            >
+              {/* Back button */}
+              <TouchableOpacity
+                style={s.backBtn}
+                onPress={() => { setStep("phone"); setOtp(["","","","","",""]); setDevOtp(undefined); }}
+                disabled={otpLoading}
+              >
+                <Text style={s.backArrow}>←</Text>
+                <Text style={s.backText}>Change number</Text>
+              </TouchableOpacity>
+
+              <Animated.View entering={FadeInDown.duration(320).delay(60)}>
+                <Text style={s.cardTitle}>Enter OTP</Text>
+                <Text style={s.cardSub}>
+                  Sent to <Text style={s.phoneBold}>+91 {phone}</Text>
+                </Text>
+
+                {/* Dev OTP banner */}
+                {devOtp && (
+                  <Animated.View entering={ZoomIn.springify().damping(14)} style={s.devBanner}>
+                    <View style={s.devBannerLeft}>
+                      <Text style={s.devBannerIcon}>🛠</Text>
+                    </View>
+                    <View style={{flex:1}}>
+                      <Text style={s.devBannerLabel}>Dev Mode — OTP Code</Text>
+                      <Text style={s.devBannerCode}>{devOtp}</Text>
+                    </View>
+                  </Animated.View>
+                )}
+
+                {/* OTP visual boxes + hidden input */}
+                <View style={s.otpArea}>
+                  <View style={s.otpBoxRow}>
+                    {otp.map((digit, i) => (
+                      <OtpBox
+                        key={i}
+                        value={digit}
+                        focused={focusedOtp === i && !otpLoading}
+                        onFocus={() => { setFocusedOtp(i); otpInputRef.current?.focus(); }}
+                      />
+                    ))}
+                  </View>
+                  {/* Hidden real input */}
+                  <TextInput
+                    ref={otpInputRef}
+                    style={s.hiddenInput}
+                    value={otp.join("")}
+                    onChangeText={handleOtpKey}
+                    onFocus={() => setFocusedOtp(prev => prev < 0 ? 0 : prev)}
+                    onBlur={() => setFocusedOtp(-1)}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    editable={!otpLoading}
+                    caretHidden
+                  />
+                </View>
+
+                {/* Resend */}
+                <View style={s.resendRow}>
+                  {countdown > 0
+                    ? <Text style={s.countdownText}>Resend in <Text style={{fontWeight:"700"}}>{countdown}s</Text></Text>
+                    : <TouchableOpacity onPress={handleResend} disabled={isLoading}>
+                        <Text style={s.resendLink}>↺  Resend OTP</Text>
+                      </TouchableOpacity>
+                  }
+                </View>
+
+                <PressBtn onPress={handleVerifyOtp} disabled={isLoading || otp.join("").length !== 6} style={{marginTop:4}}>
+                  <LinearGradient
+                    colors={otp.join("").length === 6 ? ["#22C55E","#15803D"] : ["#D1D5DB","#9CA3AF"]}
+                    start={{x:0,y:0}} end={{x:1,y:0}}
+                    style={[s.primaryBtn, (isLoading || otp.join("").length !== 6) && {opacity:0.75}]}
+                  >
+                    {otpLoading
+                      ? <><ActivityIndicator color="#fff" size="small" /><Text style={[s.primaryBtnText,{marginLeft:10}]}>Verifying…</Text></>
+                      : <Text style={s.primaryBtnText}>Verify & Sign In  ✓</Text>
+                    }
+                  </LinearGradient>
+                </PressBtn>
+              </Animated.View>
+            </Animated.View>
+          )}
+        </View>
       </KeyboardAvoidingView>
 
-      {/* ── Backdrop: only rendered when errorInfo exists ── */}
+      {/* ── Error backdrop ── */}
       {errorInfo && (
         <Animated.View
           style={[StyleSheet.absoluteFill, s.backdrop, backdropAnim]}
@@ -430,141 +505,150 @@ export default function LoginScreen() {
         </Animated.View>
       )}
 
-      {/* ── Error popup bottom-sheet: only rendered when errorInfo exists ── */}
+      {/* ── Error bottom sheet ── */}
       {errorInfo && (
-        <Animated.View style={[s.popup, popupAnim]}>
-          {/* Drag handle */}
+        <Animated.View style={[s.popup, { paddingBottom: insets.bottom + 12 }, popupAnim]}>
           <View style={s.handle} />
-
-          {/* Icon bounces in, then pulses */}
           <ErrorIcon key={errorInfo.title} kind={errorInfo.kind} />
-
           <Text style={s.popTitle}>{errorInfo.title}</Text>
           <Text style={s.popSub}>{errorInfo.subtitle}</Text>
 
-          {/* Reasons grid for generic/network/internal errors */}
-          {(errorInfo.kind === "internal" || errorInfo.kind === "network" || errorInfo.kind === "generic") && (
-            <View style={s.reasonsBox}>
-              {REASONS.map((r, i) => (
-                <View key={i} style={s.reasonRow}>
-                  <Text style={s.reasonIcon}>{r.icon}</Text>
-                  <Text style={s.reasonText}>{r.text}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* Try Again */}
-          <PressBtn onPress={hidePopup} style={s.tryBtn}>
-            <LinearGradient colors={["#22C55E","#16A34A"]} start={{x:0,y:0}} end={{x:1,y:0}} style={s.tryGrad}>
-              <Text style={s.tryText}>🔄  Try Again</Text>
+          <PressBtn onPress={hidePopup} style={{ width: "100%", marginTop: 20 }}>
+            <LinearGradient colors={["#22C55E","#15803D"]} start={{x:0,y:0}} end={{x:1,y:0}} style={s.primaryBtn}>
+              <Text style={s.primaryBtnText}>Try Again</Text>
             </LinearGradient>
           </PressBtn>
 
-          {/* Google fallback */}
-          <PressBtn onPress={() => { hidePopup(); setTimeout(handleGoogle, 300); }} disabled={googleLoading} style={s.googleOutBtn}>
-            <View style={s.googleOutInner}>
-              <Text style={s.googleG}>G</Text>
-              <Text style={s.googleTxt}>Use Google Sign-In Instead</Text>
+          <PressBtn onPress={() => { hidePopup(); setTimeout(handleGoogle, 320); }} disabled={googleLoading} style={{ width:"100%", marginTop:10 }}>
+            <View style={s.googleBtn}>
+              <View style={s.googleIconBox}><Text style={s.googleG}>G</Text></View>
+              <Text style={s.googleText}>Use Google instead</Text>
             </View>
           </PressBtn>
 
-          <Text style={s.dismissHint}>Tap anywhere outside to dismiss</Text>
+          <Text style={s.dismissHint}>Tap outside to dismiss</Text>
         </Animated.View>
       )}
     </View>
   );
 }
 
-/* ─── Error icon styles ─── */
+/* ─── OTP box styles ─── */
+const otpS = StyleSheet.create({
+  box: {
+    width: 46, height: 58, borderRadius: 14,
+    borderWidth: 1.5, borderColor: "#E5E7EB",
+    backgroundColor: "#F9FAFB",
+    alignItems: "center", justifyContent: "center",
+  },
+  boxFocused: { borderColor: "#22C55E", backgroundColor: "#F0FDF4", borderWidth: 2, shadowColor: "#22C55E", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset:{width:0,height:2}, elevation:3 },
+  boxFilled:  { borderColor: "#16A34A", backgroundColor: "#F0FDF4" },
+  digit:      { fontSize: 24, fontWeight: "800", color: "#111827" },
+  cursor:     { width: 2, height: 26, borderRadius: 1, backgroundColor: "#22C55E" },
+  placeholder:{ width: 8, height: 2, borderRadius: 1, backgroundColor: "#D1D5DB" },
+});
+
+/* ─── ErrorIcon styles ─── */
 const ec = StyleSheet.create({
-  wrap:  { alignItems:"center", marginBottom:18 },
-  glow:  { position:"absolute", width:112, height:112, borderRadius:56 },
-  ring:  { width:92, height:92, borderRadius:46, alignItems:"center", justifyContent:"center" },
-  inner: { width:72, height:72, borderRadius:36, alignItems:"center", justifyContent:"center" },
-  emoji: { fontSize:30 },
+  wrap:  { alignItems:"center", marginBottom:16 },
+  glow:  { position:"absolute", width:108, height:108, borderRadius:54 },
+  ring:  { width:88,  height:88,  borderRadius:44, alignItems:"center", justifyContent:"center" },
+  inner: { width:68,  height:68,  borderRadius:34, alignItems:"center", justifyContent:"center" },
+  emoji: { fontSize:28 },
 });
 
 /* ─── Screen styles ─── */
 const s = StyleSheet.create({
-  root:         { flex:1, backgroundColor:"#F5FFF7" },
-  scroll:       { flexGrow:1, justifyContent:"center", padding:20, paddingBottom:48 },
+  root:    { flex:1, backgroundColor:"#F8FFF9" },
+  inner:   { flex:1, paddingHorizontal:20, justifyContent:"center" },
 
-  logoSection:  { alignItems:"center", marginBottom:28 },
-  logoCircle:   { width:80, height:80, borderRadius:40, backgroundColor:"#16A34A", justifyContent:"center", alignItems:"center", marginBottom:12, shadowColor:"#16A34A", shadowOpacity:0.32, shadowRadius:18, shadowOffset:{width:0,height:6}, elevation:8 },
-  logoText:     { color:"#fff", fontSize:22, fontWeight:"800" },
-  appName:      { fontSize:28, fontWeight:"800", color:"#14532D" },
-  tagline:      { fontSize:13, color:"#6B7280", marginTop:4, letterSpacing:0.2 },
+  /* decorative bg blobs */
+  decor:   { position:"absolute", borderRadius:999, opacity:0.06 },
+  decorTL: { width:280, height:280, backgroundColor:"#22C55E", top:-80, left:-80 },
+  decorBR: { width:220, height:220, backgroundColor:"#15803D", bottom:-60, right:-60 },
 
-  card:         { backgroundColor:"#fff", borderRadius:24, padding:24, shadowColor:"#000", shadowOpacity:0.06, shadowRadius:20, shadowOffset:{width:0,height:8}, elevation:5 },
-  sectionTitle: { fontSize:18, fontWeight:"700", color:"#1F2937", marginBottom:18 },
+  /* logo */
+  logoSection: { alignItems:"center", marginBottom:32 },
+  logoRing:    { width:88, height:88, borderRadius:44, padding:3, backgroundColor:"#E6F9EF", marginBottom:14, shadowColor:"#22C55E", shadowOpacity:0.28, shadowRadius:20, shadowOffset:{width:0,height:8}, elevation:10 },
+  logoGrad:    { flex:1, borderRadius:40, alignItems:"center", justifyContent:"center" },
+  logoText:    { color:"#fff", fontSize:36, fontWeight:"800" },
+  appName:     { fontSize:30, fontWeight:"800", color:"#14532D", letterSpacing:-0.5 },
+  tagline:     { fontSize:13, color:"#6B7280", marginTop:5, letterSpacing:0.1 },
 
-  phoneRow:     { flexDirection:"row", marginBottom:12 },
-  prefixBox:    { backgroundColor:"#F3F4F6", borderRadius:12, paddingHorizontal:14, justifyContent:"center", marginRight:8, borderWidth:1.5, borderColor:"#E5E7EB" },
-  prefixText:   { fontSize:16, fontWeight:"700", color:"#374151" },
-  phoneInput:   { flex:1, backgroundColor:"#F9FAFB", borderRadius:12, paddingHorizontal:16, paddingVertical:14, fontSize:16, borderWidth:1.5, borderColor:"#E5E7EB", color:"#111827" },
-  phoneInputDim:{ opacity:0.5 },
-  inputError:   { borderColor:"#FCA5A5", backgroundColor:"#FFF5F5" },
+  /* card */
+  card: {
+    backgroundColor:"#fff",
+    borderRadius:28,
+    padding:26,
+    shadowColor:"#000",
+    shadowOpacity:0.07,
+    shadowRadius:24,
+    shadowOffset:{width:0,height:10},
+    elevation:6,
+    borderWidth:1,
+    borderColor:"#F0FDF4",
+  },
+  cardTitle: { fontSize:22, fontWeight:"800", color:"#111827", marginBottom:6 },
+  cardSub:   { fontSize:14, color:"#6B7280", marginBottom:22, lineHeight:20 },
 
-  successBanner:     { flexDirection:"row", alignItems:"center", backgroundColor:"#F0FDF4", borderRadius:14, padding:14, marginBottom:12, borderWidth:1.5, borderColor:"#86EFAC", gap:12 },
-  successIconCircle: { width:38, height:38, borderRadius:19, backgroundColor:"#16A34A", alignItems:"center", justifyContent:"center" },
-  successCheckText:  { color:"#fff", fontSize:20, fontWeight:"800" },
-  successTitle:      { fontSize:14, fontWeight:"700", color:"#14532D" },
-  successSub:        { fontSize:12, color:"#6B7280", marginTop:2 },
+  /* phone input */
+  phoneRow:  { flexDirection:"row", gap:8, marginBottom:14 },
+  prefix:    { backgroundColor:"#F3F4F6", borderRadius:14, paddingHorizontal:14, justifyContent:"center", borderWidth:1.5, borderColor:"#E5E7EB", minWidth:100 },
+  prefixText:{ fontSize:15, fontWeight:"700", color:"#374151" },
+  phoneInput:{ flex:1, backgroundColor:"#F9FAFB", borderRadius:14, paddingHorizontal:16, paddingVertical:15, fontSize:16, borderWidth:1.5, borderColor:"#E5E7EB", color:"#111827", fontWeight:"600" },
+  inputErr:  { borderColor:"#FCA5A5", backgroundColor:"#FFF5F5" },
 
-  devOtpBox:    { backgroundColor:"#FEF9C3", borderRadius:10, padding:12, marginBottom:12, alignItems:"center", borderWidth:1, borderColor:"#FDE047" },
-  devOtpLabel:  { fontSize:12, color:"#92400E", fontWeight:"600" },
-  devOtpCode:   { fontSize:28, fontWeight:"800", color:"#92400E", letterSpacing:6 },
-  devOtpHint:   { fontSize:11, color:"#A16207", marginTop:2 },
+  /* buttons */
+  primaryBtn:     { borderRadius:16, paddingVertical:17, alignItems:"center", flexDirection:"row", justifyContent:"center" },
+  primaryBtnText: { color:"#fff", fontSize:16, fontWeight:"800", letterSpacing:0.1 },
 
-  otpHint:      { fontSize:13, color:"#6B7280", marginBottom:14, textAlign:"center", lineHeight:19 },
-  otpRow:       { flexDirection:"row", justifyContent:"space-between", marginBottom:10 },
-  otpBox:       { width:44, height:54, borderRadius:12, borderWidth:1.5, borderColor:"#D1D5DB", backgroundColor:"#F9FAFB", textAlign:"center", fontSize:22, fontWeight:"700", color:"#111827" },
-  otpBoxFilled: { borderColor:"#16A34A", backgroundColor:"#F0FDF4" },
-  resendRow:    { alignItems:"center", marginBottom:4 },
-  countdownText:{ color:"#9CA3AF", fontSize:13 },
-  resendText:   { color:"#16A34A", fontSize:13, fontWeight:"700" },
+  /* divider */
+  divRow:  { flexDirection:"row", alignItems:"center", marginVertical:18, gap:10 },
+  divLine: { flex:1, height:1, backgroundColor:"#F3F4F6" },
+  divLabel:{ color:"#9CA3AF", fontSize:13, fontWeight:"600" },
 
-  gradBtn:      { borderRadius:14, paddingVertical:16, alignItems:"center", flexDirection:"row", justifyContent:"center" },
-  btnText:      { color:"#fff", fontSize:16, fontWeight:"700", letterSpacing:0.2 },
+  /* google button */
+  googleBtn:     { flexDirection:"row", alignItems:"center", justifyContent:"center", borderRadius:16, borderWidth:1.5, borderColor:"#E5E7EB", backgroundColor:"#fff", paddingVertical:15, gap:10, shadowColor:"#000", shadowOpacity:0.04, shadowRadius:6, shadowOffset:{width:0,height:2} },
+  googleIconBox: { width:28, height:28, borderRadius:6, backgroundColor:"#F3F4F6", alignItems:"center", justifyContent:"center" },
+  googleG:       { fontSize:16, fontWeight:"800", color:"#4285F4" },
+  googleText:    { fontSize:15, fontWeight:"700", color:"#374151" },
 
-  divider:      { flexDirection:"row", alignItems:"center", marginVertical:18 },
-  divLine:      { flex:1, height:1, backgroundColor:"#F3F4F6" },
-  divText:      { marginHorizontal:14, color:"#9CA3AF", fontWeight:"600", fontSize:13 },
+  /* terms */
+  terms:     { textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:18, lineHeight:18 },
+  termsLink: { color:"#16A34A", fontWeight:"600" },
 
-  googleBtn:    { flexDirection:"row", alignItems:"center", justifyContent:"center", borderRadius:14, paddingVertical:14, borderWidth:1.5, borderColor:"#E5E7EB", backgroundColor:"#fff" },
-  googleG:      { fontSize:17, fontWeight:"800", color:"#4285F4" },
-  googleTxt:    { color:"#374151", fontSize:15, fontWeight:"600", marginLeft:8 },
+  /* OTP step */
+  backBtn:   { flexDirection:"row", alignItems:"center", gap:6, marginBottom:18 },
+  backArrow: { fontSize:20, color:"#374151", fontWeight:"700" },
+  backText:  { fontSize:14, color:"#6B7280", fontWeight:"500" },
+  phoneBold: { fontWeight:"700", color:"#14532D" },
 
-  terms:        { textAlign:"center", color:"#9CA3AF", fontSize:11.5, marginTop:18, lineHeight:17 },
-  link:         { color:"#16A34A", fontWeight:"600" },
+  devBanner:      { flexDirection:"row", alignItems:"center", backgroundColor:"#FEFCE8", borderRadius:14, padding:14, marginBottom:18, borderWidth:1.5, borderColor:"#FDE047", gap:12 },
+  devBannerLeft:  { width:40, height:40, borderRadius:10, backgroundColor:"#FEF08A", alignItems:"center", justifyContent:"center" },
+  devBannerIcon:  { fontSize:20 },
+  devBannerLabel: { fontSize:12, fontWeight:"600", color:"#92400E", marginBottom:4 },
+  devBannerCode:  { fontSize:26, fontWeight:"800", color:"#78350F", letterSpacing:8 },
 
-  backdrop:     { backgroundColor:"rgba(0,0,0,0.48)", zIndex:10 },
+  otpArea:    { position:"relative", marginBottom:6 },
+  otpBoxRow:  { flexDirection:"row", justifyContent:"space-between", marginBottom:0 },
+  hiddenInput:{ position:"absolute", opacity:0, width:1, height:1 },
 
-  popup:        {
+  resendRow:     { alignItems:"center", marginVertical:16 },
+  countdownText: { color:"#9CA3AF", fontSize:13 },
+  resendLink:    { color:"#16A34A", fontSize:14, fontWeight:"700" },
+
+  /* popup */
+  backdrop: { backgroundColor:"rgba(0,0,0,0.48)" },
+  popup:    {
     position:"absolute", bottom:0, left:0, right:0,
     backgroundColor:"#fff",
     borderTopLeftRadius:28, borderTopRightRadius:28,
-    paddingHorizontal:26, paddingTop:12, paddingBottom:44,
-    zIndex:20,
-    shadowColor:"#000", shadowOpacity:0.22, shadowRadius:28, shadowOffset:{width:0,height:-8},
-    elevation:24,
+    padding:28,
+    shadowColor:"#000", shadowOpacity:0.18, shadowRadius:24, shadowOffset:{width:0,height:-6},
+    elevation:20,
   },
-  handle:       { width:44, height:5, borderRadius:3, backgroundColor:"#E5E7EB", alignSelf:"center", marginBottom:22 },
-  popTitle:     { fontSize:21, fontWeight:"800", color:"#1F2937", textAlign:"center", marginBottom:8 },
-  popSub:       { fontSize:14, color:"#6B7280", textAlign:"center", lineHeight:21, marginBottom:20 },
-
-  reasonsBox:   { backgroundColor:"#FFF9F9", borderRadius:16, padding:16, marginBottom:20, borderWidth:1, borderColor:"#FEE2E2" },
-  reasonRow:    { flexDirection:"row", alignItems:"center", paddingVertical:6 },
-  reasonIcon:   { fontSize:18, marginRight:12, width:26 },
-  reasonText:   { fontSize:13, color:"#374151", flex:1 },
-
-  tryBtn:       { marginBottom:10 },
-  tryGrad:      { borderRadius:14, paddingVertical:16, alignItems:"center", flexDirection:"row", justifyContent:"center" },
-  tryText:      { color:"#fff", fontSize:16, fontWeight:"700" },
-
-  googleOutBtn: { marginBottom:16 },
-  googleOutInner:{ flexDirection:"row", alignItems:"center", justifyContent:"center", borderRadius:14, paddingVertical:14, borderWidth:1.5, borderColor:"#D1D5DB", backgroundColor:"#fff" },
-
-  dismissHint:  { textAlign:"center", color:"#9CA3AF", fontSize:12 },
+  handle:     { width:40, height:4, borderRadius:2, backgroundColor:"#E5E7EB", alignSelf:"center", marginBottom:22 },
+  popTitle:   { fontSize:20, fontWeight:"800", color:"#111827", textAlign:"center", marginBottom:8 },
+  popSub:     { fontSize:14, color:"#6B7280", textAlign:"center", lineHeight:21 },
+  dismissHint:{ textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:16 },
 });

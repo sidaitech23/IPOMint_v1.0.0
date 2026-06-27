@@ -1,0 +1,260 @@
+Redesign the OTP Authentication Failed screen for the IPO Mint application.
+
+Theme:
+Modern Fintech
+Premium
+Minimal
+Google Material 3
+Smooth animations
+Glassmorphism + soft shadows
+Green (#16A34A) primary color
+Light mint background (#F5FFF7)
+
+The current red text:
+"Authentication failed. Please try again."
+
+Replace it with a beautiful animated error card.
+
+-----------------------------------------
+Error Card
+-----------------------------------------
+
+Show a rounded card with
+
+Animated icon:
+❌ Instead of plain text use
+
+• Circular red background
+• Animated warning shield
+• WiFi/Auth lock icon
+• Slight bounce animation
+• Pulse glow every 2 seconds
+
+Below icon
+
+Title
+Authentication Failed
+
+Subtitle
+
+We couldn't verify your phone number.
+Please check your internet connection or try again.
+
+-----------------------------------------
+Possible Reasons Section
+-----------------------------------------
+
+Display icons beside each reason
+
+📶 Weak Internet Connection
+
+🔒 Firebase Authentication unavailable
+
+📱 Invalid Phone Number
+
+⏳ Request Timed Out
+
+-----------------------------------------
+Buttons
+-----------------------------------------
+
+Primary Button
+
+🟢 Try Again
+
+• Full width
+• Green gradient
+• Ripple effect
+• Scale animation while pressed
+
+Secondary Button
+
+📞 Use Google Sign In
+
+Outlined button
+
+-----------------------------------------
+Bottom Help Section
+-----------------------------------------
+
+Need Help?
+
+Chat with Support
+
+OR
+
+Retry after a few seconds
+
+-----------------------------------------
+Animation
+-----------------------------------------
+
+Use
+
+react-native-reanimated
+
+or
+
+Moti
+
+Sequence
+
+Card fades in
+
+Error icon scales
+
+Text slides upward
+
+Buttons fade
+
+Small vibration when error occurs
+
+Icon pulses continuously
+
+-----------------------------------------
+Loading State
+-----------------------------------------
+
+When user taps Get OTP
+
+Replace button with
+
+Circular progress indicator
+
+"Requesting OTP..."
+
+Disable phone field
+
+-----------------------------------------
+Network Error
+-----------------------------------------
+
+If offline
+
+Show animated cloud-off icon
+
+"No Internet Connection"
+
+instead of Authentication Failed.
+
+-----------------------------------------
+Firebase Error Mapping
+-----------------------------------------
+
+firebase/auth/network-request-failed
+
+Show
+
+No internet connection
+
+firebase/auth/too-many-requests
+
+Show
+
+Too many attempts.
+Please wait a few minutes.
+
+firebase/auth/invalid-phone-number
+
+Show
+
+Please enter a valid mobile number.
+
+firebase/auth/captcha-check-failed
+
+Show
+
+Verification failed.
+Tap Try Again.
+
+firebase/auth/quota-exceeded
+
+Show
+
+OTP quota exceeded.
+Please try tomorrow.
+
+firebase/auth/internal-error
+
+Show
+
+Something went wrong.
+Please try again later.
+
+-----------------------------------------
+Success Animation
+-----------------------------------------
+
+When OTP is sent
+
+Replace error card with
+
+Green check animation
+
+Animated mail/sms icon
+
+Text
+
+OTP Sent Successfully
+
+Verification code has been sent to your mobile number.
+
+Auto transition to OTP input after 1 second.
+
+-----------------------------------------
+Design Guidelines
+-----------------------------------------
+
+Border radius: 24
+
+Card elevation: Soft
+
+Icon size: 72
+
+Spacing: 20px
+
+Material typography
+
+Primary Green
+
+#16A34A
+
+Error Red
+
+#EF4444
+
+Warning Orange
+
+#F59E0B
+
+Text
+
+#1F2937
+
+Background
+
+#F5FFF7
+
+-----------------------------------------
+Micro Interactions
+-----------------------------------------
+
+Phone input shakes if invalid
+
+Error card slides from top
+
+Button ripple
+
+Soft haptic feedback
+
+Animated SVG icons
+
+Smooth 60fps transitions
+
+-----------------------------------------
+Final Goal
+-----------------------------------------
+
+Create a world-class authentication experience comparable to Google Pay, Zerodha Kite, Groww, CRED, and PhonePe.
+
+The UI should feel premium, trustworthy, modern, responsive, and polished, with clean animations and excellent user experience.

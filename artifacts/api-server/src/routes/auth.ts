@@ -1,129 +1,291 @@
 import { Router } from "express";
-import { eq, and } from "drizzle-orm";
-import { db, usersTable, userActivityTable, userWatchlistTable } from "@workspace/db";
+import { eq, and, gt } from "drizzle-orm";
+import { db, usersTable, userActivityTable, userWatchlistTable, otpTable } from "@workspace/db";
 import { requireAuth } from "../middlewares/authMiddleware.js";
+import { generateOtp, generateJwt, sendOtpViaSms } from "../services/authService.js";
 import { randomUUID } from "node:crypto";
 
 const router = Router();
 
-const ALLOWED_ACTIONS = new Set([
-  "login", "logout", "view_ipo", "add_watchlist", "remove_watchlist",
-  "apply_filter", "search", "open_news", "check_allotment", "view_buyback",
-]);
+// ── POST /api/auth/send-otp ───────────────────────────────────────────────────
+router.post("/auth/send-otp", async (req, res) => {
+  const { phone } = req.body as { phone?: string };
+  const cleaned = (phone ?? "").replace(/\D/g, "");
+  if (cleaned.length !== 10) {
+    res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
+    return;
+  }
+  const fullPhone  = `+91${cleaned}`;
+  const otp        = generateOtp();
+  const expiresAt  = new Date(Date.now() + 10 * 60 * 1000); // 10 min
 
-// POST /api/auth/register
-router.post("/auth/register", requireAuth, async (req, res) => {
-  const user = req.user!;
-  const { fcmToken = "" } = req.body as { fcmToken?: string };
-  const provider = user.phone_number ? "phone" : "google";
-  const now = new Date();
+  // Invalidate any previous unused OTPs for this number
+  await db.update(otpTable)
+    .set({ used: true })
+    .where(eq(otpTable.phone, fullPhone));
 
-  const existing = await db.select().from(usersTable).where(eq(usersTable.id, user.uid)).limit(1);
+  await db.insert(otpTable).values({
+    id: randomUUID(),
+    phone: fullPhone,
+    code: otp,
+    expiresAt,
+    used: false,
+  });
 
-  if (existing.length > 0) {
-    await db
-      .update(usersTable)
-      .set({ lastSeenAt: now, fcmToken: fcmToken || existing[0].fcmToken || "" })
-      .where(eq(usersTable.id, user.uid));
+  const result = await sendOtpViaSms(cleaned, otp);
+  if (!result.success) {
+    res.status(500).json({ error: result.message });
+    return;
+  }
+
+  res.json({
+    success: true,
+    message: result.message,
+    // Only expose OTP in dev so testers don't need a real SMS
+    ...(process.env["NODE_ENV"] !== "production" ? { devOtp: otp } : {}),
+  });
+});
+
+// ── POST /api/auth/verify-otp ─────────────────────────────────────────────────
+router.post("/auth/verify-otp", async (req, res) => {
+  const { phone, otp } = req.body as { phone?: string; otp?: string };
+  const cleaned = (phone ?? "").replace(/\D/g, "");
+  if (cleaned.length !== 10) {
+    res.status(400).json({ error: "Invalid phone number" });
+    return;
+  }
+  const fullPhone = `+91${cleaned}`;
+
+  const records = await db.select().from(otpTable)
+    .where(
+      and(
+        eq(otpTable.phone,  fullPhone),
+        eq(otpTable.used,   false),
+        gt(otpTable.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+
+  if (!records.length || records[0]!.code !== (otp ?? "").trim()) {
+    res.status(400).json({ error: "Incorrect OTP. Please try again." });
+    return;
+  }
+
+  // Mark OTP used
+  await db.update(otpTable)
+    .set({ used: true })
+    .where(eq(otpTable.id, records[0]!.id));
+
+  // Upsert user
+  const userId   = `phone_${cleaned}`;
+  const existing = await db.select().from(usersTable)
+    .where(eq(usersTable.id, userId)).limit(1);
+
+  if (existing.length) {
+    await db.update(usersTable)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(usersTable.id, userId));
   } else {
     await db.insert(usersTable).values({
-      id: user.uid,
-      phone: user.phone_number ?? null,
-      email: user.email ?? null,
-      name: user.name ?? "",
-      photoUrl: user.picture ?? "",
-      authProvider: provider,
-      fcmToken,
-      lastSeenAt: now,
-      createdAt: now,
+      id:           userId,
+      phone:        fullPhone,
+      email:        null,
+      name:         "",
+      photoUrl:     "",
+      authProvider: "phone",
+      role:         "user",
+      isBlocked:    "false",
+      fcmToken:     "",
+      lastSeenAt:   new Date(),
+      createdAt:    new Date(),
     });
   }
 
   await db.insert(userActivityTable).values({
-    id: randomUUID(),
-    userId: user.uid,
-    action: "login",
-    meta: JSON.stringify({ provider, platform: "android" }),
-    createdAt: now,
+    id:        randomUUID(),
+    userId,
+    action:    "login",
+    meta:      JSON.stringify({ provider: "phone" }),
+    createdAt: new Date(),
+  }).catch(() => {});
+
+  const dbUser = existing[0];
+  const token  = generateJwt({
+    userId,
+    phone: fullPhone,
+    role:  dbUser?.role ?? "user",
   });
 
-  const [dbUser] = await db.select().from(usersTable).where(eq(usersTable.id, user.uid)).limit(1);
-
   res.json({
+    token,
     user: {
-      id: dbUser.id,
-      phone: dbUser.phone,
-      email: dbUser.email,
-      name: dbUser.name,
-      photoUrl: dbUser.photoUrl,
-      role: dbUser.role,
-      createdAt: dbUser.createdAt,
+      id:       userId,
+      phone:    fullPhone,
+      name:     dbUser?.name     ?? "",
+      photoUrl: dbUser?.photoUrl ?? "",
+      role:     dbUser?.role     ?? "user",
     },
   });
 });
 
-// POST /api/auth/activity
-router.post("/auth/activity", requireAuth, async (req, res) => {
-  const user = req.user!;
-  const { action, meta = {} } = req.body as { action: string; meta?: object };
+// ── GET /api/auth/google ──────────────────────────────────────────────────────
+// Kick off Google OAuth — redirects browser to Google's consent screen
+router.get("/auth/google", (req, res) => {
+  const clientId    = process.env["GOOGLE_CLIENT_ID"] ?? "";
+  const baseUrl     = `${req.protocol}://${req.get("host")}`;
+  const redirectUri = encodeURIComponent(`${baseUrl}/api/auth/google/callback`);
+  const scope       = encodeURIComponent("openid email profile");
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&access_type=offline&prompt=select_account`;
+  res.redirect(url);
+});
 
-  if (!ALLOWED_ACTIONS.has(action)) {
-    res.status(400).json({ error: `Invalid action. Must be one of: ${[...ALLOWED_ACTIONS].join(", ")}` });
+// ── GET /api/auth/google/callback ─────────────────────────────────────────────
+router.get("/auth/google/callback", async (req, res) => {
+  const { code } = req.query as { code?: string };
+  if (!code) {
+    res.status(400).send("No code received from Google");
     return;
   }
 
-  await db.insert(userActivityTable).values({
-    id: randomUUID(),
-    userId: user.uid,
-    action,
-    meta: JSON.stringify(meta),
-    createdAt: new Date(),
-  });
+  const clientId     = process.env["GOOGLE_CLIENT_ID"]     ?? "";
+  const clientSecret = process.env["GOOGLE_CLIENT_SECRET"] ?? "";
+  const baseUrl      = `${req.protocol}://${req.get("host")}`;
+  const redirectUri  = `${baseUrl}/api/auth/google/callback`;
 
+  try {
+    // Exchange code for tokens
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method:  "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id:     clientId,
+        client_secret: clientSecret,
+        redirect_uri:  redirectUri,
+        grant_type:    "authorization_code",
+      }),
+    });
+    const tokens = (await tokenRes.json()) as { access_token?: string };
+    if (!tokens.access_token) throw new Error("No access token from Google");
+
+    // Fetch user profile
+    const userRes  = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const googleUser = (await userRes.json()) as {
+      id: string; email: string; name: string; picture?: string;
+    };
+
+    // Upsert user
+    const userId   = `google_${googleUser.id}`;
+    const existing = await db.select().from(usersTable)
+      .where(eq(usersTable.id, userId)).limit(1);
+
+    if (existing.length) {
+      await db.update(usersTable)
+        .set({ lastSeenAt: new Date(), name: googleUser.name, photoUrl: googleUser.picture ?? "" })
+        .where(eq(usersTable.id, userId));
+    } else {
+      await db.insert(usersTable).values({
+        id:           userId,
+        phone:        null,
+        email:        googleUser.email,
+        name:         googleUser.name    ?? "",
+        photoUrl:     googleUser.picture ?? "",
+        authProvider: "google",
+        role:         "user",
+        isBlocked:    "false",
+        fcmToken:     "",
+        lastSeenAt:   new Date(),
+        createdAt:    new Date(),
+      });
+    }
+
+    await db.insert(userActivityTable).values({
+      id:        randomUUID(),
+      userId,
+      action:    "login",
+      meta:      JSON.stringify({ provider: "google" }),
+      createdAt: new Date(),
+    }).catch(() => {});
+
+    const dbUser   = existing[0];
+    const jwtToken = generateJwt({
+      userId,
+      email: googleUser.email,
+      role:  dbUser?.role ?? "user",
+    });
+
+    // Deep-link back into the app with the JWT
+    const appRedirect = `ipomint://auth?token=${jwtToken}&name=${encodeURIComponent(googleUser.name)}&email=${encodeURIComponent(googleUser.email)}&photo=${encodeURIComponent(googleUser.picture ?? "")}`;
+    res.redirect(appRedirect);
+  } catch (err) {
+    req.log.error({ err }, "Google OAuth callback error");
+    res.redirect("ipomint://auth?error=google_failed");
+  }
+});
+
+// ── GET /api/auth/me ──────────────────────────────────────────────────────────
+router.get("/auth/me", requireAuth, async (req, res) => {
+  const user = await db.select().from(usersTable)
+    .where(eq(usersTable.id, req.user!.userId)).limit(1);
+  if (!user.length) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+  const u = user[0]!;
+  res.json({ id: u.id, phone: u.phone, email: u.email, name: u.name, photoUrl: u.photoUrl, role: u.role });
+});
+
+// ── POST /api/auth/activity ───────────────────────────────────────────────────
+router.post("/auth/activity", requireAuth, async (req, res) => {
+  const { action, meta = {} } = req.body as { action?: string; meta?: object };
+  await db.insert(userActivityTable).values({
+    id:        randomUUID(),
+    userId:    req.user!.userId,
+    action:    action ?? "unknown",
+    meta:      JSON.stringify(meta),
+    createdAt: new Date(),
+  }).catch(() => {});
   res.json({ ok: true });
 });
 
-// POST /api/auth/watchlist/sync
+// ── POST /api/auth/watchlist/sync ─────────────────────────────────────────────
 router.post("/auth/watchlist/sync", requireAuth, async (req, res) => {
-  const user = req.user!;
   const { ipoIds = [] } = req.body as { ipoIds?: string[] };
 
-  await db.delete(userWatchlistTable).where(eq(userWatchlistTable.userId, user.uid));
+  await db.delete(userWatchlistTable)
+    .where(eq(userWatchlistTable.userId, req.user!.userId));
 
   if (ipoIds.length > 0) {
     await db.insert(userWatchlistTable).values(
       ipoIds.map((ipoId) => ({
-        id: randomUUID(),
-        userId: user.uid,
-        ipoId,
-        addedAt: new Date(),
-      }))
+        id: randomUUID(), userId: req.user!.userId, ipoId, addedAt: new Date(),
+      })),
     );
   }
 
   res.json({ synced: ipoIds.length });
 });
 
-// GET /api/auth/watchlist
+// ── GET /api/auth/watchlist ───────────────────────────────────────────────────
 router.get("/auth/watchlist", requireAuth, async (req, res) => {
-  const user = req.user!;
   const rows = await db
     .select({ ipoId: userWatchlistTable.ipoId })
     .from(userWatchlistTable)
-    .where(eq(userWatchlistTable.userId, user.uid));
+    .where(eq(userWatchlistTable.userId, req.user!.userId));
   res.json({ ipoIds: rows.map((r) => r.ipoId) });
 });
 
-// POST /api/auth/logout
+// ── POST /api/auth/logout ─────────────────────────────────────────────────────
 router.post("/auth/logout", requireAuth, async (req, res) => {
-  const user = req.user!;
   await db.insert(userActivityTable).values({
-    id: randomUUID(),
-    userId: user.uid,
-    action: "logout",
-    meta: "{}",
+    id:        randomUUID(),
+    userId:    req.user!.userId,
+    action:    "logout",
+    meta:      "{}",
     createdAt: new Date(),
-  });
+  }).catch(() => {});
   res.json({ ok: true });
 });
 

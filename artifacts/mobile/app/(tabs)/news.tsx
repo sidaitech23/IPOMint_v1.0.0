@@ -2,7 +2,6 @@ import { useListNews, getListNewsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef } from "react";
 import {
@@ -24,13 +23,7 @@ import { AppHeader } from "@/components/AppHeader";
 
 async function openArticle(url: string): Promise<void> {
   if (!url) return;
-  try {
-    await WebBrowser.openBrowserAsync(url, {
-      presentationStyle: WebBrowser.WebBrowserPresentationStyle.FORM_SHEET,
-    });
-  } catch {
-    try { await Linking.openURL(url); } catch {}
-  }
+  try { await Linking.openURL(url); } catch {}
 }
 
 export default function NewsScreen() {

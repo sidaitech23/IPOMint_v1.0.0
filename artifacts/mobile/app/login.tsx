@@ -68,7 +68,7 @@ const ERROR_COLOR: Record<ErrorKind, string> = {
 
 const REASONS = [
   { icon: "📶", text: "Weak or no internet connection" },
-  { icon: "🔒", text: "Firebase authentication unavailable" },
+  { icon: "🔒", text: "Server authentication unavailable" },
   { icon: "📱", text: "Invalid or unregistered phone number" },
   { icon: "⏳", text: "Request timed out — server slow" },
 ];
@@ -141,36 +141,12 @@ function ErrorIcon({ kind }: { kind: ErrorKind }) {
 
 /* ─── Main screen ─── */
 export default function LoginScreen() {
-  // Guard: show setup screen if Firebase hasn't been configured yet
-  const firebaseConfigured =
-    !!process.env.EXPO_PUBLIC_FIREBASE_API_KEY &&
-    process.env.EXPO_PUBLIC_FIREBASE_API_KEY !== "undefined";
-
-  if (!firebaseConfigured) {
-    return (
-      <View style={s.root}>
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 32 }}>
-          <Text style={{ fontSize: 52, marginBottom: 16 }}>⚙️</Text>
-          <Text style={{ fontSize: 20, fontWeight: "700", color: "#111827", textAlign: "center", marginBottom: 12 }}>
-            Firebase Not Configured
-          </Text>
-          <Text style={{ fontSize: 14, color: "#6B7280", textAlign: "center", lineHeight: 22 }}>
-            Add your Firebase config values to{"\n"}
-            <Text style={{ fontWeight: "600", color: "#16A34A" }}>artifacts/mobile/.env</Text>
-            {"\n\n"}
-            Get them from:{"\n"}
-            Firebase Console → Project Settings{"\n"}→ Your apps → Web app → SDK config
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  const { signInWithPhone, confirmOtp, signInWithGoogle, isAuthenticated } = useAuth();
+  const { sendOtp, verifyOtp, signInWithGoogle, isAuthenticated } = useAuth();
 
   const [phone, setPhone]                   = useState("");
   const [otp, setOtp]                       = useState(["","","","","",""]);
   const [verificationId, setVerificationId] = useState<string | null>(null);
+  const [devOtp, setDevOtp]                 = useState<string | undefined>();
   const [phoneLoading, setPhoneLoading]     = useState(false);
   const [otpLoading, setOtpLoading]         = useState(false);
   const [googleLoading, setGoogleLoading]   = useState(false);
@@ -253,8 +229,9 @@ export default function LoginScreen() {
     setPhoneHasError(false);
     setPhoneLoading(true);
     try {
-      const vid = await signInWithPhone(cleaned);
-      setVerificationId(vid);
+      const result = await sendOtp(cleaned);
+      setDevOtp(result.devOtp);
+      setVerificationId("sent");
       setShowSuccess(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
       setTimeout(() => {
@@ -283,7 +260,7 @@ export default function LoginScreen() {
     if (!verificationId) return;
     setOtpLoading(true);
     try {
-      await confirmOtp(verificationId, code);
+      await verifyOtp(phone, code);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
     } catch (err: any) {
       showPopup(classifyError(err.message ?? ""));
@@ -297,9 +274,9 @@ export default function LoginScreen() {
     setOtp(["","","","","",""]); await handleSendOtp();
   }
 
-  async function handleGoogle() {
+  function handleGoogle() {
     setGoogleLoading(true);
-    try { await signInWithGoogle(); }
+    try { signInWithGoogle(); }
     catch (err: any) { showPopup(classifyError(err.message ?? "")); }
     finally { setGoogleLoading(false); }
   }
@@ -358,6 +335,14 @@ export default function LoginScreen() {
             {/* OTP boxes */}
             {verificationId && !showSuccess && (
               <Animated.View entering={FadeInDown.duration(360).springify()}>
+                {/* Dev-mode OTP hint — only shown when Fast2SMS is not configured */}
+                {devOtp && (
+                  <View style={s.devOtpBox}>
+                    <Text style={s.devOtpLabel}>🛠 Dev Mode OTP:</Text>
+                    <Text style={s.devOtpCode}>{devOtp}</Text>
+                    <Text style={s.devOtpHint}>(Fast2SMS not configured — using dev OTP)</Text>
+                  </View>
+                )}
                 <Text style={s.otpHint}>
                   6-digit code sent to{" "}
                   <Text style={{ fontWeight: "700", color: "#16A34A" }}>+91 {phone}</Text>
@@ -521,6 +506,11 @@ const s = StyleSheet.create({
   successCheckText:  { color:"#fff", fontSize:20, fontWeight:"800" },
   successTitle:      { fontSize:14, fontWeight:"700", color:"#14532D" },
   successSub:        { fontSize:12, color:"#6B7280", marginTop:2 },
+
+  devOtpBox:    { backgroundColor:"#FEF9C3", borderRadius:10, padding:12, marginBottom:12, alignItems:"center", borderWidth:1, borderColor:"#FDE047" },
+  devOtpLabel:  { fontSize:12, color:"#92400E", fontWeight:"600" },
+  devOtpCode:   { fontSize:28, fontWeight:"800", color:"#92400E", letterSpacing:6 },
+  devOtpHint:   { fontSize:11, color:"#A16207", marginTop:2 },
 
   otpHint:      { fontSize:13, color:"#6B7280", marginBottom:14, textAlign:"center", lineHeight:19 },
   otpRow:       { flexDirection:"row", justifyContent:"space-between", marginBottom:10 },

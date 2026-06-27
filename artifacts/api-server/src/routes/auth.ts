@@ -38,11 +38,11 @@ router.post("/auth/send-otp", async (req, res) => {
     return;
   }
 
+  const isDev = result.message === "dev";
   res.json({
     success: true,
-    message: result.message,
-    // Only expose OTP in dev so testers don't need a real SMS
-    ...(process.env["NODE_ENV"] !== "production" ? { devOtp: otp } : {}),
+    message: isDev ? "OTP ready (dev mode)" : "OTP sent to your mobile number",
+    ...(isDev ? { devOtp: otp } : {}),
   });
 });
 
@@ -129,27 +129,49 @@ router.post("/auth/verify-otp", async (req, res) => {
 });
 
 // ── GET /api/auth/google ──────────────────────────────────────────────────────
-// Kick off Google OAuth — redirects browser to Google's consent screen
-router.get("/auth/google", (req, res) => {
-  const clientId    = process.env["GOOGLE_CLIENT_ID"] ?? "";
-  const baseUrl     = `${req.protocol}://${req.get("host")}`;
+router.get("/auth/google", (_req, res) => {
+  const clientId   = process.env["GOOGLE_CLIENT_ID"] ?? "";
+  const baseUrl    = process.env["API_BASE_URL"]
+    ?? "https://7523aa98-1431-46ef-bd39-e109234293e9-00-bvf6vwfaxvfg.sisko.replit.dev";
   const redirectUri = encodeURIComponent(`${baseUrl}/api/auth/google/callback`);
   const scope       = encodeURIComponent("openid email profile");
-  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&access_type=offline&prompt=select_account`;
+
+  if (!clientId) {
+    res.status(500).send(`
+      <h2>Google Sign-In Not Configured</h2>
+      <p>GOOGLE_CLIENT_ID secret is missing in Replit.</p>
+      <p>Go to: Google Cloud Console → APIs &amp; Services → Credentials → Create OAuth 2.0 Client ID</p>
+    `);
+    return;
+  }
+
+  const url = [
+    "https://accounts.google.com/o/oauth2/v2/auth",
+    `?client_id=${clientId}`,
+    `&redirect_uri=${redirectUri}`,
+    `&response_type=code`,
+    `&scope=${scope}`,
+    `&access_type=offline`,
+    `&prompt=select_account`,
+  ].join("");
+
   res.redirect(url);
 });
 
 // ── GET /api/auth/google/callback ─────────────────────────────────────────────
 router.get("/auth/google/callback", async (req, res) => {
-  const { code } = req.query as { code?: string };
-  if (!code) {
-    res.status(400).send("No code received from Google");
+  const { code, error } = req.query as Record<string, string>;
+
+  if (error || !code) {
+    console.error("Google OAuth error:", error);
+    res.redirect("ipomint://auth?error=google_cancelled");
     return;
   }
 
   const clientId     = process.env["GOOGLE_CLIENT_ID"]     ?? "";
   const clientSecret = process.env["GOOGLE_CLIENT_SECRET"] ?? "";
-  const baseUrl      = `${req.protocol}://${req.get("host")}`;
+  const baseUrl      = process.env["API_BASE_URL"]
+    ?? "https://7523aa98-1431-46ef-bd39-e109234293e9-00-bvf6vwfaxvfg.sisko.replit.dev";
   const redirectUri  = `${baseUrl}/api/auth/google/callback`;
 
   try {
@@ -164,17 +186,23 @@ router.get("/auth/google/callback", async (req, res) => {
         redirect_uri:  redirectUri,
         grant_type:    "authorization_code",
       }),
+      signal: AbortSignal.timeout(15_000),
     });
-    const tokens = (await tokenRes.json()) as { access_token?: string };
-    if (!tokens.access_token) throw new Error("No access token from Google");
+    const tokens = (await tokenRes.json()) as { access_token?: string; id_token?: string; error?: string; error_description?: string };
+    console.log("Google token exchange:", tokenRes.status, tokens.error ?? "ok");
+
+    if (!tokens.id_token) {
+      throw new Error(tokens.error_description ?? "No ID token received");
+    }
 
     // Fetch user profile
-    const userRes  = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    const userRes    = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     const googleUser = (await userRes.json()) as {
       id: string; email: string; name: string; picture?: string;
     };
+    console.log("Google user:", googleUser.email);
 
     // Upsert user
     const userId   = `google_${googleUser.id}`;
@@ -217,12 +245,34 @@ router.get("/auth/google/callback", async (req, res) => {
     });
 
     // Deep-link back into the app with the JWT
-    const appRedirect = `ipomint://auth?token=${jwtToken}&name=${encodeURIComponent(googleUser.name)}&email=${encodeURIComponent(googleUser.email)}&photo=${encodeURIComponent(googleUser.picture ?? "")}`;
-    res.redirect(appRedirect);
-  } catch (err) {
-    req.log.error({ err }, "Google OAuth callback error");
-    res.redirect("ipomint://auth?error=google_failed");
+    const deepLink = [
+      "ipomint://auth",
+      `?token=${encodeURIComponent(jwtToken)}`,
+      `&uid=${encodeURIComponent(userId)}`,
+      `&name=${encodeURIComponent(googleUser.name ?? "")}`,
+      `&email=${encodeURIComponent(googleUser.email ?? "")}`,
+      `&photo=${encodeURIComponent(googleUser.picture ?? "")}`,
+    ].join("");
+    res.redirect(deepLink);
+  } catch (err: any) {
+    console.error("Google callback error:", err.message);
+    res.redirect(`ipomint://auth?error=${encodeURIComponent(err.message ?? "google_failed")}`);
   }
+});
+
+// ── GET /api/auth/config-check ────────────────────────────────────────────────
+router.get("/auth/config-check", (_req, res) => {
+  res.json({
+    jwt_secret:           !!process.env["JWT_SECRET"],
+    firebase_project_id:  !!process.env["FIREBASE_PROJECT_ID"],
+    google_client_id:     !!process.env["GOOGLE_CLIENT_ID"],
+    google_client_secret: !!process.env["GOOGLE_CLIENT_SECRET"],
+    fast2sms_api_key:     !!process.env["FAST2SMS_API_KEY"],
+    api_base_url:         process.env["API_BASE_URL"] ?? "NOT SET",
+    google_oauth_url:     process.env["GOOGLE_CLIENT_ID"]
+      ? `${process.env["API_BASE_URL"] ?? "NOT SET"}/api/auth/google`
+      : "NOT CONFIGURED",
+  });
 });
 
 // ── GET /api/auth/me ──────────────────────────────────────────────────────────

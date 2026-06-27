@@ -276,9 +276,14 @@ export default function LoginScreen() {
 
   function handleGoogle() {
     setGoogleLoading(true);
-    try { signInWithGoogle(); }
-    catch (err: any) { showPopup(classifyError(err.message ?? "")); }
-    finally { setGoogleLoading(false); }
+    try {
+      signInWithGoogle(); // opens device browser → deep-link returns JWT
+      // Auto-clear loading after 10s (user completed or cancelled in browser)
+      setTimeout(() => setGoogleLoading(false), 10_000);
+    } catch (err: any) {
+      showPopup(classifyError(err.message ?? ""));
+      setGoogleLoading(false);
+    }
   }
 
   const isLoading = phoneLoading || otpLoading || googleLoading;
@@ -401,7 +406,7 @@ export default function LoginScreen() {
             <PressBtn onPress={handleGoogle} disabled={isLoading}>
               <View style={[s.googleBtn, isLoading && {opacity:0.5}]}>
                 {googleLoading
-                  ? <ActivityIndicator color="#374151" size="small" />
+                  ? <><ActivityIndicator color="#374151" size="small" /><Text style={s.googleTxt}>  Opening Google...</Text></>
                   : <><Text style={s.googleG}>G</Text><Text style={s.googleTxt}>Sign in with Google</Text></>
                 }
               </View>

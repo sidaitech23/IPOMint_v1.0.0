@@ -19,6 +19,7 @@ import { load } from "cheerio";
 import { logger } from "../lib/logger";
 import { retryFetch } from "../lib/retryFetch";
 import type { LiveIpo } from "./liveIpoCollector";
+import { parseIpoDate, formatIpoDate } from "../lib/ipoDateUtils";
 
 const BASE = "https://ipowatch.in";
 
@@ -35,20 +36,15 @@ const TIMEOUT_MS = 15000;
 // ─── Logo helpers ─────────────────────────────────────────────────────────────
 
 const LOGO_COLORS = [
-  "#0EA5E9","#8B5CF6","#EC4899","#F59E0B","#16A34A",
-  "#DC2626","#1E3A8A","#0F766E","#7C3AED","#EF4444",
+  "#16A34A","#0EA5E9","#7C3AED","#DC2626","#EA580C",
+  "#0891B2","#65A30D","#D97706","#DB2777","#0F766E",
 ];
 
-let logoIdx = 0;
-function assignLogo() {
-  const color = LOGO_COLORS[logoIdx % LOGO_COLORS.length];
-  logoIdx++;
-  return color;
+function logoColorFor(name: string): string {
+  return LOGO_COLORS[name.charCodeAt(0) % LOGO_COLORS.length];
 }
 
 // ─── Parse helpers ────────────────────────────────────────────────────────────
-
-const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 const MONTH_MAP: Record<string, number> = {
   jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11,
@@ -105,51 +101,28 @@ function parseDateRange(raw: string): { openDate: string; closeDate: string } {
   }
 
   return {
-    openDate:  `${startDay} ${MONTH_NAMES[startMonthIdx]} ${startYear}`,
-    closeDate: `${endDay} ${MONTH_NAMES[endMonthIdx]} ${endYear}`,
+    openDate:  formatIpoDate(new Date(startYear, startMonthIdx, startDay)),
+    closeDate: formatIpoDate(new Date(endYear,   endMonthIdx,   endDay)),
   };
 }
 
 /**
- * Parse a full date like "Dec 31, 2025" or "Jan 02, 2026".
- * Returns "D Mon YYYY" string (consistent with parseDateRange output).
+ * Parse any date string ipowatch.in serves and return a "DD Mon YYYY" display string.
+ * Delegates to ipoDateUtils.parseIpoDate + formatIpoDate.
  */
 function parseFullDate(raw: string | undefined | null): string {
-  const s = (raw ?? "").replace(/\s+/g, " ").trim();
-  if (!s || s === "-" || s === "—" || s.toUpperCase() === "TBA") return "TBA";
-
-  // "Mon DD, YYYY"
-  const m1 = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const mon = MONTH_MAP[m1[1].toLowerCase().slice(0, 3)];
-    if (mon !== undefined) {
-      return `${parseInt(m1[2], 10)} ${MONTH_NAMES[mon]} ${m1[3]}`;
-    }
-  }
-
-  // Already "D Mon YYYY"
-  const m2 = s.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
-  if (m2) {
-    const mon = MONTH_MAP[m2[2].toLowerCase().slice(0, 3)];
-    if (mon !== undefined) return `${parseInt(m2[1], 10)} ${MONTH_NAMES[mon]} ${m2[3]}`;
-  }
-
-  return "TBA";
+  return formatIpoDate(parseIpoDate(raw));
 }
 
 /**
- * Add n days to a "D Mon YYYY" date string; return "D Mon YYYY".
+ * Add n days to a display date string; return a formatted date string.
  * Used to estimate listing date as closeDate + 6 days.
  */
 function addDaysToDisplayDate(displayDate: string, n: number): string {
-  if (displayDate === "TBA") return "TBA";
-  const m = displayDate.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
-  if (!m) return displayDate;
-  const mon = MONTH_MAP[m[2].toLowerCase()];
-  if (mon === undefined) return displayDate;
-  const d = new Date(parseInt(m[3], 10), mon, parseInt(m[1], 10));
+  const d = parseIpoDate(displayDate);
+  if (!d) return "TBA";
   d.setDate(d.getDate() + n);
-  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+  return formatIpoDate(d);
 }
 
 /** Parse price band "₹161 to ₹170" or "₹220" → { priceBand, issuePrice } */
@@ -274,7 +247,7 @@ function parseUpcomingPage(html: string): LiveIpo[] {
           : "NSE";
 
       const id          = makeId(name, isSme ? "sme" : undefined);
-      const logoColor   = assignLogo();
+      const logoColor   = logoColorFor(name);
       const logoInitial = name.charAt(0).toUpperCase();
 
       results.push({
@@ -365,7 +338,7 @@ function parseSmePage(html: string): LiveIpo[] {
         : "";
 
       const id          = makeId(name, "sme");
-      const logoColor   = assignLogo();
+      const logoColor   = logoColorFor(name);
       const logoInitial = name.charAt(0).toUpperCase();
 
       results.push({

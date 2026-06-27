@@ -5,6 +5,7 @@ import { iposTable, subscriptionsTable, listingsTable } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { getNews } from "../services/newsService";
 import { runAggregator, getSyncStatus, getProviderHealth } from "../collectors/ipoAggregator";
+import { computeLiveStatus } from "../lib/ipoDateUtils";
 
 const router = Router();
 
@@ -15,31 +16,6 @@ interface YFPrice {
   change: number;
   changePercent: number;
 }
-
-// ─── Date Helpers ─────────────────────────────────────────────────────────────
-
-const MONTH_MAP: Record<string, number> = {
-  jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
-  january:0,february:1,march:2,april:3,june:5,july:6,august:7,
-  september:8,october:9,november:10,december:11,
-};
-
-function parseDateStr(s: string): Date | null {
-  if (!s || s === "TBA" || s === "—") return null;
-  const m1 = s.match(/^(\w+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const mon = MONTH_MAP[m1[1].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
-  }
-  const m2 = s.match(/^(\d{1,2})\s+(\w+),?\s+(\d{4})$/);
-  if (m2) {
-    const mon = MONTH_MAP[m2[2].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
-
 
 // ─── Yahoo Finance — Live Prices ──────────────────────────────────────────────
 
@@ -221,7 +197,7 @@ function mapRowToIpo(row: IpoRow, livePrice: YFPrice | null) {
     closeDate: row.closeDate ?? "TBA",
     allotmentDate: row.allotmentDate ?? "TBA",
     listingDate: row.listingDate ?? "TBA",
-    status: row.status as "upcoming" | "live" | "closed" | "listed",
+    status: computeLiveStatus(row.openDate, row.closeDate, row.listingDate),
     category,
     subscriptionTimes: row.total ?? 0,
     gmp,
@@ -289,8 +265,15 @@ router.get("/ipos", async (req, res) => {
   const prices = await batchFetchPrices(rows.map((r) => r.id));
 
   let result = rows.map((row) => mapRowToIpo(row, prices.get(row.id) ?? null));
-  if (status)     result = result.filter((i) => i.status === status);
-  if (category)   result = result.filter((i) => i.category === category);
+  if (status) {
+    // Accept both "live" and "open" as the same status
+    const normalised = status === "open" ? "live" : status;
+    result = result.filter((i) => i.status === normalised);
+  }
+  if (category) {
+    const cat = category.toLowerCase();
+    result = result.filter((i) => i.category === cat);
+  }
   if (typeFilter) result = result.filter((i) =>
     (i as { type?: string }).type?.toLowerCase() === typeFilter.toLowerCase()
   );
@@ -301,6 +284,40 @@ router.get("/ipos", async (req, res) => {
 
 // ─── Health / Provider Status ─────────────────────────────────────────────────
 // MUST be registered before /ipos/:id to avoid being swallowed by the param route
+
+router.get("/ipos/debug", async (_req, res) => {
+  const rows = await fetchIposFromDb(true);
+  const summary = rows.map(r => ({
+    id:            r.id,
+    name:          r.name,
+    type:          r.type,
+    openDate:      r.openDate,
+    closeDate:     r.closeDate,
+    allotmentDate: r.allotmentDate,
+    listingDate:   r.listingDate,
+    storedStatus:  r.status,
+    liveStatus:    computeLiveStatus(r.openDate, r.closeDate, r.listingDate),
+    priceBand:     r.priceBand,
+    lotSize:       r.lotSize,
+    issueSize:     r.issueSize,
+    gmp:           r.storedGmp,
+    retail:        r.retail,
+    qib:           r.qib,
+    nii:           r.nii,
+    total:         r.total,
+  }));
+  const byStatus = {
+    upcoming: summary.filter(r => r.liveStatus === "upcoming").length,
+    live:     summary.filter(r => r.liveStatus === "live").length,
+    closed:   summary.filter(r => r.liveStatus === "closed").length,
+    listed:   summary.filter(r => r.liveStatus === "listed").length,
+  };
+  const byType = {
+    mainboard: summary.filter(r => r.type?.toLowerCase() === "mainboard").length,
+    sme:       summary.filter(r => r.type?.toLowerCase() === "sme").length,
+  };
+  return res.json({ total: rows.length, byStatus, byType, ipos: summary });
+});
 
 router.get("/ipos/health", (_req, res) => {
   const sync      = getSyncStatus();

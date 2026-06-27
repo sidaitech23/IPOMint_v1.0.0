@@ -208,9 +208,13 @@ function mapRowToIpo(row: IpoRow, livePrice: YFPrice | null) {
     id: row.id,
     name: row.name,
     ticker: row.symbol ?? row.id.toUpperCase().slice(0, 8),
+    symbol: row.symbol ?? row.id.toUpperCase().slice(0, 8),
+    type: row.type ?? "Mainboard",
+    exchange: row.exchange ?? "NSE",
     logoColor: row.logoColor ?? "#16A34A",
     logoInitial: row.logoInitial ?? row.name.charAt(0).toUpperCase(),
     priceRange: row.priceBand ?? "TBA",
+    priceBand: row.priceBand ?? "TBA",
     lotSize: row.lotSize ?? 0,
     issueSize: row.issueSize ?? "TBA",
     openDate: row.openDate ?? "TBA",
@@ -268,7 +272,7 @@ async function fetchBbPrice(symbol: string): Promise<YFPrice | null> {
 // ─── Route Handlers ───────────────────────────────────────────────────────────
 
 router.get("/ipos", async (req, res) => {
-  const { status, category, refresh } = req.query as Record<string, string>;
+  const { status, category, refresh, type: typeFilter } = req.query as Record<string, string>;
   const forceRefresh = refresh === "true";
 
   if (forceRefresh) {
@@ -285,10 +289,13 @@ router.get("/ipos", async (req, res) => {
   const prices = await batchFetchPrices(rows.map((r) => r.id));
 
   let result = rows.map((row) => mapRowToIpo(row, prices.get(row.id) ?? null));
-  if (status) result = result.filter((i) => i.status === status);
-  if (category) result = result.filter((i) => i.category === category);
+  if (status)     result = result.filter((i) => i.status === status);
+  if (category)   result = result.filter((i) => i.category === category);
+  if (typeFilter) result = result.filter((i) =>
+    (i as { type?: string }).type?.toLowerCase() === typeFilter.toLowerCase()
+  );
 
-  logger.info({ total: result.length, forced: forceRefresh }, "GET /api/ipos: response sent");
+  logger.info({ total: result.length, forced: forceRefresh, typeFilter: typeFilter ?? "all" }, "GET /api/ipos: response sent");
   return res.json(result);
 });
 
@@ -304,24 +311,39 @@ router.get("/ipos/health", (_req, res) => {
   let overallStatus: string;
   if (anyOk) {
     overallStatus = "live";
-  } else if (!sync.finnhubConfigured) {
-    overallStatus = "no_provider";     // FINNHUB_TOKEN not set — no live source configured
+  } else if (!sync.finnhubConfigured && !providers.some(p => p.name.includes("IPO Watch") && p.status === "ok")) {
+    overallStatus = "no_provider";
   } else if (dbCount > 0) {
-    overallStatus = "db_last_known";   // token set but all providers failed this sync
+    overallStatus = "db_last_known";
   } else {
-    overallStatus = "degraded";        // token set, all fail, DB empty
+    overallStatus = "degraded";
   }
 
   return res.json({
     status:             overallStatus,
     dbIpoCount:         dbCount,
+    dbCounts: {
+      mainboard: sync.dbCountMainboard,
+      sme:       sync.dbCountSme,
+      total:     sync.dbCount,
+    },
     lastSync:           sync.lastRun?.toISOString() ?? null,
     providerUsed:       sync.lastProviderUsed ?? "none",
     allFailed:          sync.allProvidersFailed,
     finnhubConfigured:  sync.finnhubConfigured,
-    action:             sync.finnhubConfigured
-      ? (anyOk ? null : "All providers failed — DB retains last synced records")
-      : "Set FINNHUB_TOKEN env var (free at https://finnhub.io) to enable live data",
+    action:             anyOk
+      ? null
+      : (sync.finnhubConfigured
+          ? "All providers failed — DB retains last synced records"
+          : "Set FINNHUB_TOKEN env var (free at https://finnhub.io) as a Finnhub fallback"),
+    dataProviders:      providers.map((p) => ({
+      name:        p.name,
+      status:      p.status,
+      lastAttempt: p.lastAttempt?.toISOString() ?? null,
+      lastSuccess: p.lastSuccess?.toISOString() ?? null,
+      lastError:   p.lastError,
+      lastCount:   p.lastCount,
+    })),
     providers:          providers.map((p) => ({
       name:        p.name,
       status:      p.status,

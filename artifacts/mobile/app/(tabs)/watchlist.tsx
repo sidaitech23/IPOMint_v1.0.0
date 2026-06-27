@@ -39,6 +39,9 @@ export default function SMEScreen() {
   const router  = useRouter();
   const { data: allIpos = [], isLoading, refetch, isRefetching } = useListIpos();
 
+  const allSmeIpos        = allIpos.filter((i) => i.category === "sme");
+  const isSmeProviderDown = !isLoading && !isRefetching && allSmeIpos.length === 0;
+
   const [statusFilter, setStatus] = useState<StatusFilter>("upcoming");
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery]     = useState("");
@@ -153,6 +156,18 @@ export default function SMEScreen() {
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={[styles.stateText, { color: colors.mutedForeground }]}>Fetching SME IPOs…</Text>
           </View>
+        ) : isSmeProviderDown ? (
+          <View style={styles.centeredState}>
+            <Feather name="clock" size={44} color={colors.mutedForeground} />
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Live Data Unavailable</Text>
+            <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+              Our data provider is being configured.{"\n"}Pull down to refresh or check back soon.
+            </Text>
+            <Pressable onPress={onRefresh} style={[styles.refreshBtn, { backgroundColor: colors.primary }]}>
+              <Feather name="refresh-cw" size={14} color="#FFF" />
+              <Text style={styles.refreshBtnText}>Refresh</Text>
+            </Pressable>
+          </View>
         ) : smeIpos.length === 0 ? (
           <View style={styles.centeredState}>
             <Feather name="bar-chart-2" size={44} color={colors.mutedForeground} />
@@ -200,6 +215,8 @@ const styles = StyleSheet.create({
   },
   listContent: { paddingTop: 16 },
   centeredState: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
-  emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   stateText: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
+  refreshBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
+  refreshBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFF" },
 });

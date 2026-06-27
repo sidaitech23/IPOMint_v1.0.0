@@ -1,0 +1,267 @@
+My IPO Mint app is live on the Play Store but shows no IPO data.
+The root cause is that ALL Indian IPO sources (NSE, BSE, Chittorgarh,
+Groww, Moneycontrol) block cloud/datacenter IPs using Cloudflare bot
+protection. The ONLY working free cloud-compatible source is Finnhub
+(finnhub.io) — but it only covers some fields. For full data (lot size,
+close date, allotment date, listing date, GMP, subscription figures,
+SME IPOs), we need to scrape IPO Watch (ipowatch.in) from the server.
+
+This is a complete replacement of the data pipeline. Do ALL of the
+following tasks in order:
+
+═══════════════════════════════════════════════════════════════
+TASK 1 — ADD NEW SCRAPER: ipowatch.in (primary full-data source)
+═══════════════════════════════════════════════════════════════
+
+Create file: artifacts/api-server/src/collectors/ipowatchCollector.ts
+
+This collector scrapes https://ipowatch.in/ipo-subscription-status-live/
+and https://ipowatch.in/upcoming-ipo/ using cheerio.
+
+Install cheerio if not already installed:
+  pnpm --filter @workspace/api-server add cheerio
+
+The scraper must:
+
+1. Fetch https://ipowatch.in/ipo-subscription-status-live/ with these
+   headers to avoid bot detection:
+     User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36
+     Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+     Accept-Language: en-IN,en;q=0.9
+     Referer: https://ipowatch.in/
+     Cache-Control: no-cache
+
+2. Parse the HTML table using cheerio. Each row has these columns
+   (column order may vary — match by header text):
+     Company Name | Open Date | Close Date | IPO Size | IPO Price |
+     Lot Size | GMP | Subscription (Retail/NII/QIB/Total) | Type | Exchange
+
+3. Also fetch https://ipowatch.in/upcoming-ipo/ and parse upcoming IPOs.
+
+4. Return an array of LiveIpo objects (same interface as liveIpoCollector.ts).
+
+5. For the "type" field: if the table or page says "SME" set type="SME",
+   otherwise type="Mainboard".
+
+6. For "exchange": if it says "NSE SME" set exchange="NSE", if "BSE SME"
+   set exchange="BSE", otherwise default to "NSE".
+
+7. Compute status using the same computeStatus() logic already in
+   liveIpoCollector.ts (open, close, listing dates).
+
+8. Parse subscription figures as numbers (e.g., "2.45x" → 2.45,
+   "1,23,456" → 123456, strip "x" suffix).
+
+9. Parse GMP: strip "₹" and convert to number. gmpPercent = (gmp / issuePrice) * 100.
+
+10. On any network error or parse error, log a warning and return [].
+    Never throw. Mark the provider health appropriately.
+
+Export: export async function collectIpoWatch(): Promise<LiveIpo[]>
+
+═══════════════════════════════════════════════════════════════
+TASK 2 — ADD SECOND SCRAPER: iposmart.in (SME fallback)
+═══════════════════════════════════════════════════════════════
+
+Create file: artifacts/api-server/src/collectors/iposmartCollector.ts
+
+Scrape https://www.iposmart.in/sme-ipo/ for SME IPO data.
+
+Same headers and cheerio approach as Task 1.
+
+Parse the table for: company name, open/close/listing dates, price band,
+lot size, issue size, GMP, subscription figures, exchange (NSE SME / BSE SME).
+
+Set type="SME" for all entries from this source.
+
+Return LiveIpo[] — same interface. Return [] on any error.
+
+Export: export async function collectIpoSmart(): Promise<LiveIpo[]>
+
+═══════════════════════════════════════════════════════════════
+TASK 3 — UPDATE liveIpoCollector.ts: add new providers to cascade
+═══════════════════════════════════════════════════════════════
+
+In artifacts/api-server/src/collectors/liveIpoCollector.ts:
+
+1. Import collectIpoWatch from ./ipowatchCollector
+2. Import collectIpoSmart from ./iposmartCollector
+
+3. Change the provider priority order in collectLiveIpos() to:
+   Priority 1: ipowatch.in  (full data, both Mainboard + SME)
+   Priority 2: iposmart.in  (SME-specific fallback)
+   Priority 3: Finnhub       (partial data, Mainboard only)
+   Priority 4: Groww         (blocked on Replit but kept as fallback)
+   Priority 5: Yahoo Finance Calendar
+   Priority 6: NSE Archives CSV
+   Priority 7: Moneycontrol
+
+4. Add health entries for the new providers:
+   ipowatch: { name: "IPO Watch", status: "unknown", ... }
+   iposmart: { name: "IPO Smart", status: "unknown", ... }
+
+5. In the cascade loop, for IPO Watch and IPO Smart:
+   - If the provider returns > 0 results, use them as the primary result.
+   - But ALSO try to merge Finnhub data on top:
+     * For each Finnhub IPO, if no matching record (by name similarity)
+       exists in the ipowatch result, add it to the final list.
+     * Name similarity: lowercase, strip "Ltd"/"Limited"/"Inc",
+       check if one name contains the other.
+
+═══════════════════════════════════════════════════════════════
+TASK 4 — UPDATE ipoAggregator.ts: store Mainboard + SME separately
+═══════════════════════════════════════════════════════════════
+
+In artifacts/api-server/src/collectors/ipoAggregator.ts:
+
+1. After collecting LiveIpos, split them into:
+   - mainboardIpos = ipos.filter(i => i.type === "Mainboard")
+   - smeIpos       = ipos.filter(i => i.type === "SME")
+   Log both counts.
+
+2. Upsert ALL ipos (both types) into the iposTable — no change needed
+   to schema since type is already stored.
+
+3. In the pruneRemovedEntries() logic — when pruning, only prune within
+   the same type. That is:
+   - If the live source returned Mainboard IPOs, prune non-listed
+     Mainboard entries not in the result.
+   - If the live source returned SME IPOs, prune non-listed SME entries
+     not in the result.
+   - Never prune SME entries when only Mainboard data was fetched.
+
+4. After sync, log a summary:
+   "Sync complete: X Mainboard + Y SME IPOs in DB"
+
+═══════════════════════════════════════════════════════════════
+TASK 5 — UPDATE /api/ipos route: support type filter
+═══════════════════════════════════════════════════════════════
+
+In artifacts/api-server/src/routes/ipos.ts:
+
+The existing GET /api/ipos already accepts ?status= and ?category=
+query params. Ensure it also supports:
+
+  GET /api/ipos?type=Mainboard
+  GET /api/ipos?type=SME
+  GET /api/ipos        (returns all — both Mainboard and SME)
+
+Add a where clause for the type filter using Drizzle ORM's eq().
+Keep the existing status and category filters working alongside it.
+
+Also ensure the response includes ALL fields:
+  id, name, symbol, type, exchange, priceBand, lotSize, issueSize,
+  openDate, closeDate, allotmentDate, listingDate, status, source,
+  logoColor, logoInitial, industry, rating, gmp, gmpPercent, updatedAt
+
+And join with subscriptionsTable to include:
+  retail, qib, nii, total (subscription figures)
+
+If a subscription row doesn't exist for an IPO, return 0 for all fields.
+
+═══════════════════════════════════════════════════════════════
+TASK 6 — UPDATE GET /api/health endpoint
+═══════════════════════════════════════════════════════════════
+
+In the health route (artifacts/api-server/src/routes/health.ts or
+wherever the health endpoint is):
+
+Add to the health response:
+  - dataProviders: getProviderHealth() — array of provider statuses
+  - dbCounts: { mainboard: number, sme: number, total: number }
+    (query iposTable grouped by type)
+  - lastSync: timestamp of last successful aggregator run
+  - finnhubConfigured: boolean
+
+This lets me diagnose data issues from the Play Store app without
+looking at server logs.
+
+═══════════════════════════════════════════════════════════════
+TASK 7 — HANDLE EMPTY DB GRACEFULLY IN MOBILE APP
+═══════════════════════════════════════════════════════════════
+
+In artifacts/mobile/app/(tabs)/index.tsx (Mainboard tab):
+In artifacts/mobile/app/(tabs)/watchlist.tsx (SME tab, if it queries IPOs):
+
+When the API returns an empty array [], show this UI instead of a
+blank screen:
+
+  - A centered icon (e.g., a clock or refresh icon)
+  - Title: "Live Data Unavailable"
+  - Subtitle: "Our data provider is being configured.
+               Pull down to refresh or check back soon."
+  - A "Refresh" button that calls the existing refresh function
+
+Do NOT show "No IPOs found" — that message is for when filters return
+nothing from a populated list. These are different cases.
+
+═══════════════════════════════════════════════════════════════
+TASK 8 — ADD RETRY WITH BACKOFF to liveIpoCollector.ts
+═══════════════════════════════════════════════════════════════
+
+In liveIpoCollector.ts, add a retryFetch() helper:
+
+  async function retryFetch(
+    url: string,
+    options: RequestInit,
+    maxRetries: number = 2,
+    baseDelayMs: number = 1500
+  ): Promise<Response>
+
+  - On network error or non-200: wait baseDelayMs * attempt, then retry
+  - Max retries: 2 (so 3 total attempts)
+  - On 403/429 (bot-blocked): do NOT retry — return immediately
+  - Log each retry attempt
+
+Replace direct fetch() calls inside fetchIpoWatch and fetchIpoSmart
+with retryFetch().
+
+═══════════════════════════════════════════════════════════════
+TASK 9 — VERIFY BUILD
+═══════════════════════════════════════════════════════════════
+
+After all changes:
+
+1. Run: pnpm run typecheck
+   Fix ALL TypeScript errors before proceeding.
+
+2. Run: pnpm --filter @workspace/api-server run build
+   Fix any build errors.
+
+3. Restart the server workflow.
+
+4. Check the server logs for:
+   "liveIpoCollector: provider succeeded" with provider = "IPO Watch"
+   OR any other provider that succeeded.
+
+5. Curl the health endpoint: curl http://localhost:5000/api/health
+   Confirm dataProviders array shows at least one provider with status "ok".
+
+6. Curl the IPOs endpoint: curl "http://localhost:5000/api/ipos"
+   Confirm it returns a non-empty JSON array.
+
+7. Curl SME filter: curl "http://localhost:5000/api/ipos?type=SME"
+   Confirm SME IPOs are returned.
+
+═══════════════════════════════════════════════════════════════
+IMPORTANT CONSTRAINTS — DO NOT VIOLATE
+═══════════════════════════════════════════════════════════════
+
+1. DO NOT add any hardcoded/seed IPO data. If all providers fail,
+   return [] and show the "Live Data Unavailable" empty state.
+
+2. DO NOT remove the existing FICTIONAL_IDS and SEEDED_IDS blocklist
+   in ipoAggregator.ts. Keep clearSeedData() running on every sync.
+
+3. DO NOT remove Finnhub support. Keep FINNHUB_TOKEN working.
+   If someone sets it, it should still be used (as priority 3 now).
+
+4. The ipowatch scraper must handle the case where the website changes
+   its HTML structure — wrap ALL cheerio parsing in try/catch and
+   return [] gracefully if parsing fails.
+
+5. Use pnpm (not npm or yarn) for all package installs.
+
+6. All new files must be TypeScript (.ts). No .js files in src/.
+
+7. Do not change the DB schema. The existing 4 tables are sufficient.

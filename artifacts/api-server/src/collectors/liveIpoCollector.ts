@@ -28,6 +28,8 @@
  */
 
 import { logger } from "../lib/logger";
+import { collectIpoWatch } from "./ipowatchCollector";
+import { collectIpoSmart } from "./iposmartCollector";
 
 // ─── Shared output type ───────────────────────────────────────────────────────
 
@@ -71,7 +73,9 @@ export interface ProviderHealth {
 }
 
 const health: Record<string, ProviderHealth> = {
-  finnhub:       { name: "Finnhub (primary)",    status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  ipowatch:      { name: "IPO Watch (primary)",  status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  iposmart:      { name: "IPO Smart (SME)",       status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  finnhub:       { name: "Finnhub",              status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   groww:         { name: "Groww",                status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   yahooCalendar: { name: "Yahoo Finance",        status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   nseArchives:   { name: "NSE Archives CSV",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
@@ -602,6 +606,19 @@ async function fetchMoneycontrol(): Promise<LiveIpo[]> {
   return [];
 }
 
+// ─── Name similarity (for Finnhub merge deduplication) ────────────────────────
+
+function nameSimilar(a: string, b: string): boolean {
+  const clean = (s: string) => s.toLowerCase()
+    .replace(/\b(ltd|limited|inc|pvt|private|corp|corporation|technologies|tech|solutions|india|enterprises)\b/g, "")
+    .replace(/[^a-z0-9]/g, "");
+  const ca = clean(a).slice(0, 18);
+  const cb = clean(b).slice(0, 18);
+  if (!ca || !cb || ca.length < 4 || cb.length < 4) return false;
+  return ca.includes(cb) || cb.includes(ca) ||
+    (ca.length >= 8 && cb.length >= 8 && ca.slice(0, 8) === cb.slice(0, 8));
+}
+
 // ─── Main entry point ─────────────────────────────────────────────────────────
 
 export interface CollectorResult {
@@ -616,6 +633,69 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
   const finnhubConfigured = !!process.env["FINNHUB_TOKEN"]?.trim();
   logger.info({ finnhubConfigured }, "liveIpoCollector: === starting provider cascade ===");
 
+  // ── Priority 1: IPO Watch (full data — Mainboard + SME) ─────────────────
+  let ipowatchIpos: LiveIpo[] = [];
+  try {
+    ipowatchIpos = await collectIpoWatch();
+    markOk("ipowatch", ipowatchIpos.length);
+    logger.info({ count: ipowatchIpos.length }, "liveIpoCollector [IPO Watch]: result");
+  } catch (err) {
+    markFail("ipowatch", err);
+    logger.warn({ err }, "liveIpoCollector [IPO Watch]: threw");
+  }
+
+  if (ipowatchIpos.length > 0) {
+    // Merge Finnhub on top to pick up any IPOs ipowatch missed
+    let merged = [...ipowatchIpos];
+    if (finnhubConfigured) {
+      try {
+        const finnhubIpos = await fetchFinnhub();
+        let added = 0;
+        for (const fi of finnhubIpos) {
+          if (!merged.some(r => nameSimilar(r.name, fi.name))) {
+            merged.push(fi);
+            added++;
+          }
+        }
+        if (added > 0) logger.info({ added }, "liveIpoCollector: Finnhub merge added new IPOs on top of IPO Watch");
+      } catch { /* Finnhub merge failure is non-fatal */ }
+    }
+    logger.info({ count: merged.length, durationMs: Date.now() - start }, "liveIpoCollector: IPO Watch succeeded");
+    return { ipos: merged, providerUsed: "IPO Watch", allFailed: false, finnhubConfigured };
+  }
+
+  // ── Priority 2: IPO Smart (SME-specific fallback) ────────────────────────
+  let iposmartIpos: LiveIpo[] = [];
+  try {
+    iposmartIpos = await collectIpoSmart();
+    markOk("iposmart", iposmartIpos.length);
+    logger.info({ count: iposmartIpos.length }, "liveIpoCollector [IPO Smart]: result");
+  } catch (err) {
+    markFail("iposmart", err);
+    logger.warn({ err }, "liveIpoCollector [IPO Smart]: threw");
+  }
+
+  if (iposmartIpos.length > 0) {
+    // Merge Finnhub (Mainboard) on top of iposmart SME data
+    let merged = [...iposmartIpos];
+    if (finnhubConfigured) {
+      try {
+        const finnhubIpos = await fetchFinnhub();
+        let added = 0;
+        for (const fi of finnhubIpos) {
+          if (!merged.some(r => nameSimilar(r.name, fi.name))) {
+            merged.push(fi);
+            added++;
+          }
+        }
+        if (added > 0) logger.info({ added }, "liveIpoCollector: Finnhub merge added Mainboard IPOs on top of IPO Smart");
+      } catch { /* non-fatal */ }
+    }
+    logger.info({ count: merged.length, durationMs: Date.now() - start }, "liveIpoCollector: IPO Smart succeeded");
+    return { ipos: merged, providerUsed: "IPO Smart", allFailed: false, finnhubConfigured };
+  }
+
+  // ── Priorities 3–7: linear cascade ──────────────────────────────────────
   const providers: Array<{ key: string; name: string; fn: () => Promise<LiveIpo[]> }> = [
     { key: "finnhub",       name: "Finnhub",         fn: fetchFinnhub        },
     { key: "groww",         name: "Groww",           fn: fetchGroww          },
@@ -642,9 +722,8 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
 
   if (!finnhubConfigured) {
     logger.error(
-      "liveIpoCollector: NO LIVE DATA — Finnhub token not configured. " +
-      "All other Indian IPO sources block cloud server IPs. " +
-      "Set FINNHUB_TOKEN env var (free at https://finnhub.io) to enable live data.",
+      "liveIpoCollector: NO LIVE DATA — IPO Watch unavailable and FINNHUB_TOKEN not set. " +
+      "Set FINNHUB_TOKEN (free at https://finnhub.io) as a fallback.",
     );
   } else {
     logger.warn({ durationMs: Date.now() - start }, "liveIpoCollector: all providers failed");

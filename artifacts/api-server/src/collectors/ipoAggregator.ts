@@ -157,18 +157,24 @@ async function upsertIpos(records: LiveIpo[], providerName: string): Promise<{ u
 
 // ─── Prune entries no longer in the live source ───────────────────────────────
 //
-// After a successful sync, delete upcoming/live/closed entries that the live
-// provider no longer returns.  Listed entries are never pruned (historical facts).
+// After a successful sync, delete upcoming/live/closed entries of each type
+// that the live provider no longer returns.
+// Listed entries are NEVER pruned (historical facts).
+// SME entries are never pruned if the sync only returned Mainboard data (and vice-versa).
 
-async function pruneRemovedEntries(liveIds: Set<string>): Promise<void> {
+async function pruneRemovedEntries(liveIds: Set<string>, typesWithData: Set<string>): Promise<void> {
   if (liveIds.size === 0) return; // never prune on empty provider response
   try {
     const dbRows = await db
-      .select({ id: iposTable.id, status: iposTable.status })
+      .select({ id: iposTable.id, status: iposTable.status, type: iposTable.type })
       .from(iposTable);
 
     const staleIds = dbRows
-      .filter(r => r.status !== "listed" && !liveIds.has(r.id))
+      .filter(r => {
+        if (r.status === "listed") return false;             // never prune listed
+        if (!typesWithData.has(r.type ?? "Mainboard")) return false; // only prune covered types
+        return !liveIds.has(r.id);
+      })
       .map(r => r.id);
 
     if (staleIds.length > 0) {
@@ -245,6 +251,8 @@ interface SyncStatus {
   allProvidersFailed: boolean;
   finnhubConfigured: boolean;
   dbCount: number;
+  dbCountMainboard: number;
+  dbCountSme: number;
 }
 
 const syncStatus: SyncStatus = {
@@ -254,6 +262,8 @@ const syncStatus: SyncStatus = {
   allProvidersFailed: false,
   finnhubConfigured: !!process.env["FINNHUB_TOKEN"]?.trim(),
   dbCount: 0,
+  dbCountMainboard: 0,
+  dbCountSme: 0,
 };
 
 export function getSyncStatus(): SyncStatus {
@@ -278,16 +288,22 @@ export async function runAggregator(): Promise<void> {
   syncStatus.finnhubConfigured  = finnhubConfigured;
 
   if (ipos.length > 0) {
-    // Step 3a: Upsert fresh data
+    // Step 3a: Split by type and log
+    const mainboardIpos = ipos.filter(i => i.type === "Mainboard");
+    const smeIpos = ipos.filter(i => i.type === "SME");
+    logger.info({ mainboard: mainboardIpos.length, sme: smeIpos.length, total: ipos.length, provider: providerUsed }, "ipoAggregator: fetched IPOs by type");
+
+    // Step 3b: Upsert all
     const deduped = deduplicateByName(ipos);
     logger.info({ raw: ipos.length, deduped: deduped.length, provider: providerUsed }, "ipoAggregator: upserting live data");
     const { upserted, failed } = await upsertIpos(deduped, providerUsed ?? "unknown");
     syncStatus.lastIpoCount = upserted;
     logger.info({ upserted, failed, provider: providerUsed }, "ipoAggregator: live data upserted");
 
-    // Step 3b: Remove IPOs no longer in the live source
+    // Step 3c: Remove IPOs no longer in the live source (type-aware — never prune types not covered by this sync)
     const liveIds = new Set(deduped.map(r => r.id));
-    await pruneRemovedEntries(liveIds);
+    const typesWithData = new Set(deduped.map(r => r.type));
+    await pruneRemovedEntries(liveIds, typesWithData);
   } else {
     syncStatus.lastIpoCount = 0;
     if (allFailed && !finnhubConfigured) {
@@ -307,21 +323,25 @@ export async function runAggregator(): Promise<void> {
   // Step 5: Remove upcoming rows that are >90 days stale
   await purgeStaleUpcoming();
 
-  // Update DB count
+  // Update DB count (with type breakdown)
   try {
-    const rows = await db.select({ id: iposTable.id }).from(iposTable);
-    syncStatus.dbCount = rows.length;
+    const rows = await db.select({ id: iposTable.id, type: iposTable.type }).from(iposTable);
+    syncStatus.dbCount        = rows.length;
+    syncStatus.dbCountMainboard = rows.filter(r => r.type !== "SME").length;
+    syncStatus.dbCountSme       = rows.filter(r => r.type === "SME").length;
   } catch { /* ignore */ }
 
   logger.info(
     {
       durationMs: Date.now() - start,
       providerUsed: providerUsed ?? (finnhubConfigured ? "none (all failed)" : "none (FINNHUB_TOKEN not set)"),
-      dbCount: syncStatus.dbCount,
+      mainboard: syncStatus.dbCountMainboard,
+      sme: syncStatus.dbCountSme,
+      total: syncStatus.dbCount,
       allFailed,
       finnhubConfigured,
     },
-    "ipoAggregator: === sync complete ===",
+    `ipoAggregator: === Sync complete: ${syncStatus.dbCountMainboard} Mainboard + ${syncStatus.dbCountSme} SME IPOs in DB ===`,
   );
 }
 

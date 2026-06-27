@@ -47,3 +47,7 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Firebase credentials
+firebase-service-account.json
+google-services.json

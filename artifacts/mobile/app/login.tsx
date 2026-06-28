@@ -32,8 +32,8 @@ const SEG_MB   = SMALL ? 12 : 18;                  // tabs margin bottom
 const FIELD_MB = SMALL ? 8  : 12;                  // between fields
 const OR_MV    = SMALL ? 8  : 14;                  // or-divider vertical margin
 const LOGO_H   = SMALL ? 36 : MEDIUM ? 42 : 48;   // logo image height
-const TOP_PAD  = SMALL ? 14 : MEDIUM ? 24 : 36;   // extra below status bar
-const BTM_PAD  = SMALL ? 12 : 22;                  // extra above safe-area bottom
+const TOP_PAD  = SMALL ? 0  : MEDIUM ? 8  : 16;   // extra below status bar (trimmed 16-20px)
+const BTM_PAD  = SMALL ? 8  : 16;                  // extra above safe-area bottom (footer is outside KAV)
 const BRAND_MB = SMALL ? 12 : MEDIUM ? 18 : 24;   // brand → card gap
 const TERMS_MT = SMALL ? 10 : 16;                  // terms top margin
 
@@ -797,8 +797,8 @@ export default function LoginScreen() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [countdown]);
 
-  /* ── Tab switch: preserve phone, auto-focus relevant field ── */
-  function switchTab(t: Tab, autoFocusField?: "name" | "phone") {
+  /* ── Tab switch: preserve phone, no auto-focus (keyboard opens on explicit tap only) ── */
+  function switchTab(t: Tab, _autoFocusField?: "name" | "phone") {
     setTab(t);
     setStep("form");
     setFieldErrs({});
@@ -806,15 +806,7 @@ export default function LoginScreen() {
     setDevOtp(undefined);
     setCountdown(0);
     closeModal();
-
-    const focusTarget = autoFocusField ?? (t === "signup" ? "name" : "phone");
-    setTimeout(() => {
-      if (focusTarget === "name" && t === "signup") {
-        nameRef.current?.focus();
-      } else {
-        phoneRef.current?.focus();
-      }
-    }, 280); // after tab animation (~200ms) + small buffer
+    /* Intentionally NO auto-focus — keyboard must not open until user taps a field */
   }
 
   /* ── Continue (send OTP) ── */
@@ -951,15 +943,14 @@ export default function LoginScreen() {
         onDone={handleSuccessDone}
       />
 
+      {/* ── KAV only wraps brand + card, NOT the footer ── */}
       <KeyboardAvoidingView
         style={{ flex:1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
-        {/* ── No-scroll flex layout ── */}
         <View style={[s.inner, {
-          paddingTop:    insets.top + TOP_PAD,
-          paddingBottom: insets.bottom + BTM_PAD,
+          paddingTop: insets.top + TOP_PAD,
         }]}>
 
           {/* ── Brand + Card grouped so they stay visually connected ── */}
@@ -1071,11 +1062,13 @@ export default function LoginScreen() {
             )}
           </View>
           </View>{/* end mainGroup */}
-
-          {/* Premium animated footer */}
-          <SecureFooter />
         </View>
       </KeyboardAvoidingView>
+
+      {/* Footer OUTSIDE KeyboardAvoidingView — never moves with keyboard */}
+      <View style={[s.footerWrap, { paddingBottom: insets.bottom + BTM_PAD }]}>
+        <SecureFooter />
+      </View>
     </View>
   );
 }
@@ -1086,11 +1079,16 @@ export default function LoginScreen() {
 const s = StyleSheet.create({
   root:  { flex:1 },
 
-  /* Flex column — no ScrollView, fits screen exactly */
+  /* Flex column — brand+card only; footer is outside KAV */
   inner: {
     flex: 1,
     paddingHorizontal: 20,
-    justifyContent: "space-between",
+    justifyContent: "center",   // center brand+card vertically in remaining space
+  },
+
+  footerWrap: {
+    alignItems: "center",
+    paddingTop: 12,
   },
 
   /* Brand + Card sit close together; footer is pushed to bottom by space-between */

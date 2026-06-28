@@ -1,0 +1,60 @@
+Refine the Login & Sign Up screen without changing the existing background, colors, logo, typography, or overall design. Only improve layout, responsiveness, and user experience.
+
+### 1. Disable Auto Focus
+
+* Remove auto-focus from all input fields.
+* Keyboard must NOT open automatically when Login or Sign Up screen loads.
+* Cursor should appear only after the user taps an input field.
+
+### 2. Responsive Header
+
+* Keep the IPO Mint logo centered horizontally.
+* Reduce the empty space above the logo by 16–24px.
+* Keep the tagline directly below the logo with 8px spacing.
+* Maintain equal left and right margins on all screen sizes.
+
+### 3. Center the Authentication Card
+
+* Position the Login/Sign Up card vertically so it sits naturally under the logo.
+* Reduce the gap between the tagline and card to approximately 28–32px.
+* Keep equal side margins (20–24px).
+* Ensure the card remains perfectly centered on all mobile and tablet screen sizes.
+
+### 4. Fixed Bottom Secure Sign-in
+
+* Keep the "Secure Sign-in | IPO Mint" footer fixed above the device safe area.
+* It must always remain visible and never move when switching between Login and Sign Up.
+* Respect bottom safe-area insets on Android and iPhone.
+* Bottom spacing: 20–24px.
+* Center horizontally.
+
+### 5. Responsive Layout
+
+* Use a responsive layout instead of fixed heights.
+* Prevent vertical scrolling on standard mobile screens.
+* All elements should fit within the viewport.
+* Use SafeArea and responsive spacing for all screen sizes.
+
+### 6. Input Fields
+
+* Keep all fields the same height.
+* Maintain consistent spacing (20–24px) between fields.
+* Preserve the current green focus border.
+* Placeholder text should remain vertically centered.
+
+### 7. Login & Sign Up Tabs
+
+* Maintain equal width (50% each).
+* Active tab should animate smoothly (200–250ms).
+* No layout shift when switching tabs.
+
+### 8. Premium Visual Balance
+
+The final layout should feel like a premium fintech application:
+
+* Logo centered.
+* Authentication card centered.
+* Footer fixed at the bottom.
+* Equal top and bottom visual balance.
+* No unnecessary empty space.
+* Fully responsive across Android, iPhone, tablets, and foldable devices.

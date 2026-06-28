@@ -1,0 +1,150 @@
+Keep the existing background exactly as it is.
+
+DO NOT change:
+
+* Background color
+* Background gradient
+* Logo
+* Brand colors
+* Login card width
+* Overall UI theme
+
+Only improve spacing and premium layout.
+
+### 1. Header & Card Spacing (Highest Priority)
+
+Currently the logo/header and login card are too far apart.
+
+Reduce the vertical gap between:
+
+IPO Mint Logo
+↓
+Tagline
+↓
+Login Card
+
+Target spacing:
+
+* Logo → Tagline: 8px
+* Tagline → Login Card: 28-36px
+* Remove unnecessary empty whitespace.
+
+The login card should appear visually connected to the branding while still leaving comfortable breathing space.
+
+---
+
+### 2. Bottom "Secure Sign-in" Section
+
+The current bottom text looks floating and disconnected.
+
+Convert it into a premium footer.
+
+Design:
+
+🛡️ Shield Lock Icon (green)
+
+Secure Sign-in
+
+Thin vertical divider
+
+IPO Mint
+
+Style:
+
+* font-size: 15px
+* medium weight
+* icon size: 18px
+* opacity: 75%
+* centered horizontally
+* positioned 24-32px above bottom safe area
+
+Do NOT use emoji.
+Use a professional outlined shield icon.
+
+---
+
+### 3. Overall Vertical Balance
+
+Distribute content vertically like a premium fintech app.
+
+Top Section (Logo)
+≈25%
+
+Middle Section (Card)
+≈60%
+
+Bottom Footer
+≈15%
+
+Everything should feel centered vertically.
+
+---
+
+### 4. Login Card
+
+Do NOT redesign.
+
+Keep:
+
+* Tabs
+* Fields
+* Buttons
+* Google button
+
+Only reduce the outer top margin slightly so the card moves upward.
+
+---
+
+### 5. Card Shadow
+
+Use a premium soft shadow.
+
+box-shadow:
+0 12px 40px rgba(20,40,30,0.10);
+
+No heavy shadow.
+
+---
+
+### 6. Footer Animation
+
+On page load:
+
+Fade in
++
+Move upward 8px
+
+Duration:
+450ms
+
+No bouncing.
+
+---
+
+### 7. Safe Area
+
+Maintain equal padding:
+
+Top Safe Area:
+20-24px
+
+Bottom Safe Area:
+20-24px
+
+Nothing should feel stuck to screen edges.
+
+---
+
+### 8. Final Goal
+
+The screen should resemble a premium fintech application such as:
+
+* Groww
+* Zerodha Kite
+* INDmoney
+* CRED
+
+with clean spacing, perfect visual hierarchy, and balanced proportions.
+
+Important:
+Do not change the existing mint background, colors, logo, typography, buttons, or card design. Only optimize spacing, alignment, footer presentation, and premium visual balance.

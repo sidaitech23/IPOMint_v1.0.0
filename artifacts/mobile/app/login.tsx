@@ -529,6 +529,54 @@ const dob = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
+   SECURE FOOTER  (animated, professional)
+═══════════════════════════════════════════════════ */
+function ShieldCheckIcon({ size = 17, color = GREEN }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 2L3 6.5v5C3 16.65 6.96 21.45 12 23c5.04-1.55 9-6.35 9-11.5v-5L12 2z"
+        stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"
+      />
+      <Path
+        d="M9 12l2 2 4-4"
+        stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function SecureFooter() {
+  const ty = useSharedValue(8);
+  const op = useSharedValue(0);
+
+  useEffect(() => {
+    ty.value = withDelay(240, withTiming(0,    { duration: 450, easing: Easing.out(Easing.ease) }));
+    op.value = withDelay(240, withTiming(0.75, { duration: 450 }));
+  }, []);
+
+  const anim = useAnimatedStyle(() => ({
+    transform: [{ translateY: ty.value }],
+    opacity: op.value,
+  }));
+
+  return (
+    <Animated.View style={[sft.row, anim]}>
+      <ShieldCheckIcon size={17} color={GREEN} />
+      <Text style={sft.secure}>Secure Sign-in</Text>
+      <View style={sft.divider} />
+      <Text style={sft.brand}>IPO Mint</Text>
+    </Animated.View>
+  );
+}
+const sft = StyleSheet.create({
+  row:     { flexDirection:"row", alignItems:"center", justifyContent:"center", gap:8 },
+  secure:  { fontSize:14, fontWeight:"500", color:NAVY, letterSpacing:0.1 },
+  divider: { width:1, height:14, backgroundColor:MUTED, opacity:0.35, marginHorizontal:2 },
+  brand:   { fontSize:14, fontWeight:"700", color:NAVY },
+});
+
+/* ═══════════════════════════════════════════════════
    SUCCESS OVERLAY
 ═══════════════════════════════════════════════════ */
 /* Checkmark path: M22,52 L42,72 L78,32  ≈ 90 units total dash length */
@@ -914,14 +962,16 @@ export default function LoginScreen() {
           paddingBottom: insets.bottom + BTM_PAD,
         }]}>
 
-          {/* Brand */}
-          <View style={[s.brand, { marginBottom: BRAND_MB }]}>
-            <Image source={logo} style={[s.wordmark, { height: LOGO_H }]} resizeMode="contain" />
-            <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
-          </View>
+          {/* ── Brand + Card grouped so they stay visually connected ── */}
+          <View style={s.mainGroup}>
+            {/* Brand */}
+            <View style={s.brand}>
+              <Image source={logo} style={[s.wordmark, { height: LOGO_H }]} resizeMode="contain" />
+              <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
+            </View>
 
-          {/* Card */}
-          <View style={[s.card, { padding: CARD_PAD }]}>
+            {/* Card */}
+            <View style={[s.card, { padding: CARD_PAD }]}>
 
             {/* ─── FORM STEP ─── */}
             {step === "form" && (
@@ -1020,9 +1070,10 @@ export default function LoginScreen() {
               </Animated.View>
             )}
           </View>
+          </View>{/* end mainGroup */}
 
-          {/* Footer */}
-          <Text style={s.footer}>Secure sign-in 🔒  IPO Mint</Text>
+          {/* Premium animated footer */}
+          <SecureFooter />
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -1042,23 +1093,28 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
 
+  /* Brand + Card sit close together; footer is pushed to bottom by space-between */
+  mainGroup: {
+    gap: SMALL ? 22 : MEDIUM ? 28 : 34,   // tagline → card: 28–34px
+  },
+
   brand:    { alignItems:"center" },
   wordmark: { width: Math.min(W * 0.60, 230) },
-  tagline:  { fontSize:13, color:MUTED, marginTop:6, letterSpacing:0.2 },
+  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.2 }, // logo→tagline: 8px
 
   card: {
     backgroundColor:"#FFFFFF",
     borderRadius:22,
-    shadowColor:"#000",
-    shadowOpacity:0.12,
-    shadowRadius:22,
-    shadowOffset:{ width:0, height:8 },
-    elevation:8,
+    /* Premium soft shadow — matches Groww / INDmoney style */
+    shadowColor:"#14281E",
+    shadowOpacity:0.10,
+    shadowRadius:40,
+    shadowOffset:{ width:0, height:12 },
+    elevation:10,
   },
 
   terms: { textAlign:"center", color:MUTED, fontSize:12, lineHeight:18 },
   link:  { color:GREEN, fontWeight:"700" },
-  footer:{ textAlign:"center", color:MUTED, fontSize:12 },
 
   /* OTP step */
   backRow:  { flexDirection:"row", alignItems:"center", gap:6, marginBottom:16 },

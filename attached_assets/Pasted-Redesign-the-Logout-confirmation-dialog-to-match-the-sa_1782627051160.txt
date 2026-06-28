@@ -1,0 +1,95 @@
+Redesign the **Logout confirmation dialog** to match the same premium style, animations, rounded corners, colors, and button design used in the **Create Account Success** popup.
+
+### Required Changes
+
+#### 1. Rename
+
+* Replace **"Logout"** with **"Sign Out"** everywhere in the app.
+* Replace the popup title **"Sign Out"** with:
+  **Sign Out**
+
+#### 2. Premium Confirmation Popup
+
+Use the exact design language as the Create Account popup.
+
+Popup should include:
+
+* Rounded corners (24px radius)
+* Premium white card
+* Soft shadow
+* Fade + Scale animation (200–250ms)
+* Backdrop blur with dimmed background
+* Responsive on all mobile and tablet devices
+
+#### 3. Popup Content
+
+**Title**
+Sign Out
+
+**Message**
+Are you sure you want to sign out of your IPO Mint account?
+
+Use medium-weight typography with proper spacing.
+
+#### 4. Action Buttons
+
+Instead of plain text buttons, use premium rounded buttons.
+
+**Left Button**
+
+* Label: Cancel
+* White background
+* Light grey border
+* Dark text
+
+**Right Button**
+
+* Label: Sign Out
+* IPO Mint Green background
+* White text
+* Small logout icon on the left (optional)
+* Elevation/shadow matching primary buttons
+
+Both buttons:
+
+* Equal width
+* Height: 48–52px
+* Border radius: 14–16px
+* 16px gap between buttons
+
+#### 5. Interaction
+
+**Cancel**
+
+* Close popup with smooth fade animation.
+
+**Sign Out**
+
+* Show loading indicator for 300–500ms.
+* Clear user session securely.
+* Navigate to the Login screen.
+* Prevent back navigation to authenticated screens.
+
+#### 6. Visual Consistency
+
+Use the same:
+
+* Colors
+* Typography
+* Shadows
+* Corner radius
+* Button styles
+* Animation timing
+
+as the Create Account Success popup so the entire application has one consistent premium design language.
+
+#### 7. Responsive
+
+The dialog must:
+
+* Stay centered on every screen size.
+* Respect safe areas.
+* Never overflow on small devices.
+* Maintain comfortable padding (24px).
+
+Final result should look like a modern fintech application such as Groww, CRED, or INDmoney with a polished, premium confirmation dialog.

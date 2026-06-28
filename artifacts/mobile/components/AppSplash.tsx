@@ -4,6 +4,7 @@ import {
   Dimensions,
   Easing,
   Image,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -93,6 +94,22 @@ export function AppSplash({ onDone }: Props) {
   const screenOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    // On web, skip the full animation chain — just show briefly then dismiss.
+    if (Platform.OS === "web") {
+      iconOpacity.setValue(1);
+      iconScale.setValue(1);
+      textOpacity.setValue(1);
+      textTranslate.setValue(0);
+      chip1.setValue(1);
+      chip2.setValue(1);
+      chip3.setValue(1);
+      dotsOpacity.setValue(1);
+      const t = setTimeout(() => {
+        Animated.timing(screenOpacity, { toValue: 0, duration: 400, useNativeDriver: false }).start(onDone);
+      }, 1400);
+      return () => clearTimeout(t);
+    }
+
     const chipIn = (anim: Animated.Value, delay: number) =>
       Animated.spring(anim, { toValue: 1, tension: 85, friction: 8, delay, useNativeDriver: true });
 

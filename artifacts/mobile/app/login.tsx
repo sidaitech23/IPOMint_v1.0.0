@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  Dimensions, StatusBar, ScrollView, Image,
+  Dimensions, StatusBar, ScrollView, Image, Modal,
 } from "react-native";
 import Animated, {
   useSharedValue, useAnimatedStyle, withSpring, withTiming,
@@ -15,6 +15,8 @@ import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 
 const { width: W } = Dimensions.get("window");
+
+/* ── Brand colours ────────────────────────────────── */
 const GREEN       = "#16A34A";
 const GREEN_DARK  = "#15803D";
 const GREEN_LIGHT = "#F0FDF4";
@@ -25,14 +27,14 @@ const ERROR       = "#DC2626";
 
 const logo = require("@/assets/images/ipo-mint-logo.png");
 
-/* ─────────────────────────────────────────────────
-   TOAST
-───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   TOAST (top-slide, auto-dismiss)
+═══════════════════════════════════════════════════ */
 type ToastKind = "error" | "success" | "info";
 interface ToastState { visible: boolean; msg: string; kind: ToastKind }
 
 function ToastBar({ state, onDismiss }: { state: ToastState; onDismiss: () => void }) {
-  const ty = useSharedValue(-80);
+  const ty = useSharedValue(-90);
   const op = useSharedValue(0);
 
   useEffect(() => {
@@ -42,8 +44,8 @@ function ToastBar({ state, onDismiss }: { state: ToastState; onDismiss: () => vo
       const t = setTimeout(onDismiss, 3500);
       return () => clearTimeout(t);
     } else {
-      ty.value = withTiming(-80, { duration: 220 });
-      op.value = withTiming(0,  { duration: 180 });
+      ty.value = withTiming(-90, { duration: 220 });
+      op.value = withTiming(0,   { duration: 180 });
     }
   }, [state.visible]);
 
@@ -63,16 +65,88 @@ function ToastBar({ state, onDismiss }: { state: ToastState; onDismiss: () => vo
   );
 }
 const ts = StyleSheet.create({
-  bar:     { position:"absolute", top:0, left:16, right:16, flexDirection:"row", alignItems:"center", borderRadius:14, padding:14, gap:10, zIndex:999, shadowColor:"#000", shadowOpacity:0.18, shadowRadius:12, shadowOffset:{width:0,height:4}, elevation:12 },
-  iconBox: { width:26, height:26, borderRadius:13, backgroundColor:"rgba(255,255,255,0.2)", alignItems:"center", justifyContent:"center" },
+  bar:     { position:"absolute", top:0, left:16, right:16, flexDirection:"row", alignItems:"center", borderRadius:16, padding:14, gap:10, zIndex:999, shadowColor:"#000", shadowOpacity:0.18, shadowRadius:14, shadowOffset:{width:0,height:4}, elevation:14 },
+  iconBox: { width:26, height:26, borderRadius:13, backgroundColor:"rgba(255,255,255,0.22)", alignItems:"center", justifyContent:"center" },
   icon:    { color:"#fff", fontSize:13, fontWeight:"700" },
   msg:     { flex:1, color:"#fff", fontSize:14, fontWeight:"600", lineHeight:20 },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
+   PREMIUM MODAL DIALOG
+═══════════════════════════════════════════════════ */
+interface ModalCfg {
+  visible:        boolean;
+  emoji:          string;
+  title:          string;
+  body:           string;
+  primaryLabel:   string;
+  primaryAction:  () => void;
+  secondaryLabel: string;
+  secondaryAction:() => void;
+  primaryColor?:  string;
+}
+
+function AlertModal({ cfg }: { cfg: ModalCfg }) {
+  const sc = useSharedValue(0.82);
+  const op = useSharedValue(0);
+
+  useEffect(() => {
+    if (cfg.visible) {
+      sc.value = withSpring(1, { damping: 18, stiffness: 260 });
+      op.value = withTiming(1, { duration: 180 });
+    } else {
+      sc.value = withTiming(0.88, { duration: 140 });
+      op.value = withTiming(0,    { duration: 160 });
+    }
+  }, [cfg.visible]);
+
+  const boxAnim = useAnimatedStyle(() => ({
+    transform: [{ scale: sc.value }],
+    opacity: op.value,
+  }));
+
+  const primary = cfg.primaryColor ?? GREEN;
+
+  return (
+    <Modal visible={cfg.visible} transparent animationType="none" statusBarTranslucent>
+      <View style={am.overlay}>
+        <Animated.View style={[am.box, boxAnim]}>
+          <View style={am.emojiWrap}>
+            <Text style={am.emoji}>{cfg.emoji}</Text>
+          </View>
+          <Text style={am.title}>{cfg.title}</Text>
+          <Text style={am.body}>{cfg.body}</Text>
+          <View style={am.btns}>
+            <TouchableOpacity style={am.secBtn} onPress={cfg.secondaryAction} activeOpacity={0.7}>
+              <Text style={am.secTxt}>{cfg.secondaryLabel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[am.priBtn, { backgroundColor: primary }]} onPress={cfg.primaryAction} activeOpacity={0.85}>
+              <Text style={am.priTxt}>{cfg.primaryLabel}</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+const am = StyleSheet.create({
+  overlay:   { flex:1, backgroundColor:"rgba(17,24,39,0.55)", alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
+  box:       { backgroundColor:"#fff", borderRadius:24, padding:28, width:"100%", alignItems:"center", shadowColor:"#000", shadowOpacity:0.18, shadowRadius:30, shadowOffset:{width:0,height:10}, elevation:20 },
+  emojiWrap: { width:64, height:64, borderRadius:32, backgroundColor:"#F9FAFB", alignItems:"center", justifyContent:"center", marginBottom:16 },
+  emoji:     { fontSize:30 },
+  title:     { fontSize:19, fontWeight:"800", color:TEXT, textAlign:"center", marginBottom:8 },
+  body:      { fontSize:14, color:MUTED, textAlign:"center", lineHeight:22, marginBottom:24 },
+  btns:      { flexDirection:"row", gap:10, width:"100%" },
+  secBtn:    { flex:1, paddingVertical:14, borderRadius:14, borderWidth:1.5, borderColor:BORDER, alignItems:"center" },
+  secTxt:    { fontSize:14, fontWeight:"700", color:"#374151" },
+  priBtn:    { flex:1, paddingVertical:14, borderRadius:14, alignItems:"center" },
+  priTxt:    { fontSize:14, fontWeight:"800", color:"#fff" },
+});
+
+/* ═══════════════════════════════════════════════════
    SEGMENTED TABS
-───────────────────────────────────────────────── */
-function SegmentedTabs({ tab, onChange }: { tab: "login"|"signup"; onChange: (t: "login"|"signup") => void }) {
+═══════════════════════════════════════════════════ */
+function SegmentedTabs({ tab, onChange }: { tab: "login"|"signup"; onChange: (t:"login"|"signup") => void }) {
   const pill = useSharedValue(tab === "login" ? 0 : 1);
   const pillStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: interpolate(pill.value, [0,1], [2, (W - 40) / 2 - 2], Extrapolation.CLAMP) }],
@@ -97,28 +171,27 @@ function SegmentedTabs({ tab, onChange }: { tab: "login"|"signup"; onChange: (t:
   );
 }
 const seg = StyleSheet.create({
-  wrap:        { flexDirection:"row", backgroundColor:"#F3F4F6", borderRadius:14, padding:2, marginBottom:24, position:"relative" },
+  wrap:        { flexDirection:"row", backgroundColor:"#F0F2F5", borderRadius:14, padding:2, marginBottom:24, position:"relative" },
   pill:        { position:"absolute", top:2, bottom:2, width:"50%", borderRadius:12, backgroundColor:"#fff", shadowColor:"#000", shadowOpacity:0.08, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:3 },
   btn:         { flex:1, paddingVertical:11, alignItems:"center" },
   label:       { fontSize:14, fontWeight:"600", color:MUTED },
   labelActive: { color:TEXT },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    FLOATING LABEL INPUT
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 interface FloatInputProps {
   label: string;
   value: string;
   onChangeText: (t: string) => void;
-  keyboardType?: "default"|"email-address"|"number-pad"|"phone-pad";
-  returnKeyType?: "next"|"done"|"go";
+  keyboardType?: "default"|"email-address"|"number-pad";
+  returnKeyType?: "next"|"done";
   onSubmitEditing?: () => void;
   inputRef?: React.RefObject<TextInput | null>;
   autoCapitalize?: "none"|"words"|"sentences";
   error?: string;
   editable?: boolean;
-  maxLength?: number;
 }
 
 function FloatInput(p: FloatInputProps) {
@@ -138,7 +211,6 @@ function FloatInput(p: FloatInputProps) {
           onSubmitEditing={p.onSubmitEditing}
           autoCapitalize={p.autoCapitalize ?? "none"}
           editable={p.editable ?? true}
-          maxLength={p.maxLength}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder=""
@@ -158,9 +230,9 @@ const fi = StyleSheet.create({
   err:   { fontSize:12, color:ERROR, marginTop:4, marginLeft:2 },
 });
 
-/* ─────────────────────────────────────────────────
-   PHONE INPUT ROW
-───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   PHONE INPUT
+═══════════════════════════════════════════════════ */
 function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = true }: {
   value: string; onChange: (t: string) => void; error?: string;
   inputRef?: React.RefObject<TextInput | null>; onSubmit?: () => void; editable?: boolean;
@@ -199,27 +271,22 @@ const ph = StyleSheet.create({
   div:    { width:1, height:28, backgroundColor:BORDER },
 });
 
-/* ─────────────────────────────────────────────────
-   OTP INPUT  (6 individual TextInput boxes)
-   • immediate keyboard focus on first tap
-   • auto-advance after each digit
-   • backspace moves to previous box
-   • paste / SMS autofill handled via onChangeText length > 1
-───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   OTP INPUT  — 6 individual TextInput boxes
+   • immediate keyboard, auto-advance, backspace, paste
+═══════════════════════════════════════════════════ */
 const OTP_LEN = 6;
 
 function OtpInput({ value, onChange, autoFocus, disabled }: {
-  value: string;
-  onChange: (v: string) => void;
-  autoFocus?: boolean;
-  disabled?: boolean;
+  value: string; onChange: (v: string) => void;
+  autoFocus?: boolean; disabled?: boolean;
 }) {
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
   useEffect(() => {
     if (autoFocus) {
-      const timer = setTimeout(() => inputRefs.current[0]?.focus(), 120);
-      return () => clearTimeout(timer);
+      const t = setTimeout(() => inputRefs.current[0]?.focus(), 120);
+      return () => clearTimeout(t);
     }
   }, [autoFocus]);
 
@@ -229,23 +296,17 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
 
   function handleChange(text: string, idx: number) {
     const cleaned = text.replace(/\D/g, "");
-
     if (cleaned.length > 1) {
-      // Paste or SMS autofill — fill all boxes
       const pasted = cleaned.slice(0, OTP_LEN);
       onChange(pasted);
       focusBox(Math.min(pasted.length, OTP_LEN - 1));
       return;
     }
-
-    const arr = value.split("");
-    arr[idx]  = cleaned.slice(-1); // keep last digit
+    const arr  = value.split("");
+    arr[idx]   = cleaned.slice(-1);
     const next = arr.join("").slice(0, OTP_LEN);
     onChange(next);
-
-    if (cleaned && idx < OTP_LEN - 1) {
-      focusBox(idx + 1);
-    }
+    if (cleaned && idx < OTP_LEN - 1) focusBox(idx + 1);
   }
 
   function handleKeyPress(key: string, idx: number) {
@@ -255,15 +316,14 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
         arr[idx] = "";
         onChange(arr.join("").slice(0, OTP_LEN));
       } else if (idx > 0) {
-        const prev = arr;
-        prev[idx - 1] = "";
-        onChange(prev.join("").slice(0, OTP_LEN));
+        arr[idx - 1] = "";
+        onChange(arr.join("").slice(0, OTP_LEN));
         focusBox(idx - 1);
       }
     }
   }
 
-  const BOX_SIZE = Math.min(Math.floor((W - 88 - 8 * 5) / 6), 52);
+  const BOX = Math.min(Math.floor((W - 88 - 8 * 5) / 6), 52);
 
   return (
     <View style={oi.row}>
@@ -274,12 +334,7 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
           <TextInput
             key={i}
             ref={el => { inputRefs.current[i] = el; }}
-            style={[
-              oi.box,
-              { width: BOX_SIZE, height: BOX_SIZE + 6 },
-              digit   && oi.boxFilled,
-              isFocus && oi.boxActive,
-            ]}
+            style={[oi.box, { width:BOX, height:BOX + 6 }, digit && oi.boxFilled, isFocus && oi.boxActive]}
             value={digit}
             onChangeText={t => handleChange(t, i)}
             onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, i)}
@@ -290,9 +345,7 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
             caretHidden={false}
             textContentType={i === 0 ? "oneTimeCode" : "none"}
             autoComplete={i === 0 ? "sms-otp" : "off"}
-            onFocus={() => {
-              if (i > value.length) focusBox(value.length);
-            }}
+            onFocus={() => { if (i > value.length) focusBox(value.length); }}
           />
         );
       })}
@@ -306,9 +359,9 @@ const oi = StyleSheet.create({
   boxActive: { borderColor:GREEN, borderWidth:2 },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    PRIMARY BUTTON
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 function PrimaryBtn({ label, onPress, loading, disabled }: {
   label: string; onPress: () => void; loading?: boolean; disabled?: boolean;
 }) {
@@ -318,7 +371,7 @@ function PrimaryBtn({ label, onPress, loading, disabled }: {
   return (
     <Pressable
       onPressIn={() => { if (active) sc.value = withSpring(0.97, { damping: 20 }); }}
-      onPressOut={() => { sc.value = withSpring(1,    { damping: 20 }); }}
+      onPressOut={() => { sc.value = withSpring(1, { damping: 20 }); }}
       onPress={() => { if (active) onPress(); }}
     >
       <Animated.View style={anim}>
@@ -341,9 +394,9 @@ const pb = StyleSheet.create({
   txt: { color:"#fff", fontSize:16, fontWeight:"800", letterSpacing:0.1 },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    GOOGLE BUTTON
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolean }) {
   const sc   = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
@@ -367,15 +420,15 @@ function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolea
   );
 }
 const gb = StyleSheet.create({
-  btn:     { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:"#000", shadowOpacity:0.05, shadowRadius:8, shadowOffset:{width:0,height:2}, elevation:2 },
+  btn:     { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:"#000", shadowOpacity:0.04, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:2 },
   iconBox: { width:30, height:30, borderRadius:8, backgroundColor:"#F8F9FA", alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:"#E8EAED" },
   g:       { fontSize:17, fontWeight:"800", color:"#4285F4" },
   txt:     { fontSize:15, fontWeight:"700", color:"#3C4043" },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    OR DIVIDER
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 function OrDivider() {
   return (
     <View style={dv.row}>
@@ -387,13 +440,13 @@ function OrDivider() {
 }
 const dv = StyleSheet.create({
   row:  { flexDirection:"row", alignItems:"center", marginVertical:18, gap:12 },
-  line: { flex:1, height:1, backgroundColor:"#F3F4F6" },
+  line: { flex:1, height:1, backgroundColor:"#EAECEF" },
   txt:  { fontSize:13, fontWeight:"600", color:"#9CA3AF" },
 });
 
-/* ─────────────────────────────────────────────────
-   DEV OTP BANNER  (shown only when SMS delivery fails)
-───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════
+   DEV OTP BANNER  (only when SMS delivery fails)
+═══════════════════════════════════════════════════ */
 function DevOtpBanner({ code }: { code: string }) {
   return (
     <Animated.View entering={FadeIn.duration(200)} style={dob.box}>
@@ -412,25 +465,29 @@ const dob = StyleSheet.create({
   code:  { fontSize:28, fontWeight:"800", color:"#78350F", letterSpacing:10 },
 });
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    HELPERS
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 type Tab  = "login" | "signup";
 type Step = "form"  | "otp";
 
-function validate(tab: Tab, name: string, email: string, phone: string) {
+function validate(tab: Tab, name: string, phone: string) {
   const errs: Record<string,string> = {};
-  if (tab === "signup") {
-    if (!name.trim()) errs.name = "Full name is required";
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email";
-  }
+  if (tab === "signup" && !name.trim()) errs.name = "Full name is required";
   if (phone.replace(/\D/g,"").length !== 10) errs.phone = "Enter a valid 10-digit mobile number";
   return errs;
 }
 
-/* ─────────────────────────────────────────────────
+const EMPTY_MODAL: ModalCfg = {
+  visible: false,
+  emoji: "", title: "", body: "",
+  primaryLabel: "", primaryAction: () => {},
+  secondaryLabel: "", secondaryAction: () => {},
+};
+
+/* ═══════════════════════════════════════════════════
    MAIN SCREEN
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { sendOtp, verifyOtp, signInWithGoogle, isAuthenticated } = useAuth();
@@ -441,7 +498,6 @@ export default function LoginScreen() {
   /* fields */
   const [loginPhone,  setLoginPhone]  = useState("");
   const [signupName,  setSignupName]  = useState("");
-  const [signupEmail, setSignupEmail] = useState("");
   const [signupPhone, setSignupPhone] = useState("");
   const [fieldErrs,   setFieldErrs]   = useState<Record<string,string>>({});
 
@@ -458,8 +514,10 @@ export default function LoginScreen() {
   /* toast */
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
 
+  /* modal */
+  const [modalCfg, setModalCfg] = useState<ModalCfg>(EMPTY_MODAL);
+
   /* refs */
-  const emailRef = useRef<TextInput>(null);
   const phoneRef = useRef<TextInput>(null);
   const timerRef = useRef<ReturnType<typeof setInterval>|null>(null);
 
@@ -472,11 +530,12 @@ export default function LoginScreen() {
     setToastState({ visible:true, msg, kind });
   }, []);
 
-  const hideToast = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
+  const hideToast  = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
+  const closeModal = useCallback(() => setModalCfg(EMPTY_MODAL), []);
 
   useEffect(() => { if (isAuthenticated) router.replace("/(tabs)"); }, [isAuthenticated]);
 
-  /* countdown timer */
+  /* countdown */
   useEffect(() => {
     if (countdown <= 0) { if (timerRef.current) clearInterval(timerRef.current); return; }
     timerRef.current = setInterval(() => {
@@ -488,21 +547,53 @@ export default function LoginScreen() {
   function switchTab(t: Tab) {
     setTab(t); setStep("form"); setFieldErrs({});
     setOtpVal(""); setDevOtp(undefined); setCountdown(0); setOtpReady(false);
+    closeModal();
   }
 
   async function handleSendOtp() {
     const phone = tab === "login" ? loginPhone : signupPhone;
-    const errs  = validate(tab, signupName, signupEmail, phone);
+    const name  = tab === "signup" ? signupName : "";
+    const errs  = validate(tab, name, phone);
     if (Object.keys(errs).length) { setFieldErrs(errs); return; }
     setFieldErrs({});
     setLoading(true);
     try {
-      const res = await sendOtp(phone);
+      const res = await sendOtp(phone, tab);
       setDevOtp(res.devOtp);
       setStep("otp");
       setOtpReady(true);
       setCountdown(60);
     } catch (err: any) {
+      const code = (err as any).code as string | undefined;
+
+      if (code === "not_registered") {
+        setModalCfg({
+          visible:        true,
+          emoji:          "🔍",
+          title:          "No Account Found",
+          body:           "No account is linked to this mobile number.\nWould you like to create one?",
+          primaryLabel:   "Create Account",
+          primaryAction:  () => { closeModal(); switchTab("signup"); setSignupPhone(loginPhone); },
+          secondaryLabel: "Cancel",
+          secondaryAction: closeModal,
+        });
+        return;
+      }
+
+      if (code === "already_registered") {
+        setModalCfg({
+          visible:        true,
+          emoji:          "👤",
+          title:          "Account Already Exists",
+          body:           "An account is already linked to this mobile number.\nPlease login instead.",
+          primaryLabel:   "Login",
+          primaryAction:  () => { closeModal(); switchTab("login"); setLoginPhone(signupPhone); },
+          secondaryLabel: "Cancel",
+          secondaryAction: closeModal,
+        });
+        return;
+      }
+
       showToast(err.message ?? "Failed to send OTP. Please try again.");
     } finally {
       setLoading(false);
@@ -513,9 +604,7 @@ export default function LoginScreen() {
     if (otpVal.length !== 6) { showToast("Please enter the 6-digit OTP"); return; }
     setLoading(true);
     const phone = tab === "login" ? loginPhone : signupPhone;
-    const opts  = tab === "signup"
-      ? { name: signupName.trim(), email: signupEmail.trim() }
-      : undefined;
+    const opts  = tab === "signup" ? { name: signupName.trim() } : undefined;
     try {
       await verifyOtp(phone, otpVal, opts);
       showToast("Verified successfully!", "success");
@@ -549,9 +638,25 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
+      {/* Premium gradient background */}
+      <LinearGradient
+        colors={["#FFFFFF", "#F5F9FF", "#EEF6FF"]}
+        style={StyleSheet.absoluteFill}
+        start={{x:0, y:0}} end={{x:0.3, y:1}}
+      />
+
+      {/* Soft decorative circles */}
+      <View style={[s.deco, s.decoTopRight]} />
+      <View style={[s.deco, s.decoMidLeft]} />
+      <View style={[s.deco, s.decoBotRight]} />
+
+      {/* Toast (above everything) */}
       <ToastBar state={toastState} onDismiss={hideToast} />
+
+      {/* Alert modal */}
+      <AlertModal cfg={modalCfg} />
 
       <KeyboardAvoidingView
         style={{ flex:1 }}
@@ -559,24 +664,28 @@ export default function LoginScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
       >
         <ScrollView
-          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}
+          contentContainerStyle={[
+            s.scroll,
+            { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 40 },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Branding */}
+          {/* ── Branding ── */}
           <View style={s.brand}>
             <Image source={logo} style={s.wordmark} resizeMode="contain" />
             <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
           </View>
 
-          {/* Card */}
+          {/* ── Card ── */}
           <View style={s.card}>
 
-            {/* ── FORM STEP ── */}
+            {/* FORM STEP */}
             {step === "form" && (
               <Animated.View key={`form-${tab}`} entering={FadeIn.duration(200)}>
                 <SegmentedTabs tab={tab} onChange={switchTab} />
 
+                {/* Login */}
                 {tab === "login" && (
                   <View>
                     <PhoneInput
@@ -594,12 +703,13 @@ export default function LoginScreen() {
                     <GoogleBtn onPress={handleGoogle} loading={gLoading} />
                     <Text style={s.terms}>
                       By continuing you agree to our{" "}
-                      <Text style={s.termsLink}>Terms</Text>{" & "}
-                      <Text style={s.termsLink}>Privacy Policy</Text>
+                      <Text style={s.link}>Terms</Text>{" & "}
+                      <Text style={s.link}>Privacy Policy</Text>
                     </Text>
                   </View>
                 )}
 
+                {/* Sign Up */}
                 {tab === "signup" && (
                   <View>
                     <FloatInput
@@ -608,19 +718,8 @@ export default function LoginScreen() {
                       onChangeText={t => { setSignupName(t); setFieldErrs(e => ({...e, name:""})); }}
                       autoCapitalize="words"
                       returnKeyType="next"
-                      onSubmitEditing={() => emailRef.current?.focus()}
-                      error={fieldErrs.name}
-                      editable={!anyBusy}
-                    />
-                    <FloatInput
-                      label="Email Address (optional)"
-                      value={signupEmail}
-                      onChangeText={t => { setSignupEmail(t); setFieldErrs(e => ({...e, email:""})); }}
-                      keyboardType="email-address"
-                      returnKeyType="next"
-                      inputRef={emailRef}
                       onSubmitEditing={() => phoneRef.current?.focus()}
-                      error={fieldErrs.email}
+                      error={fieldErrs.name}
                       editable={!anyBusy}
                     />
                     <PhoneInput
@@ -637,18 +736,16 @@ export default function LoginScreen() {
                     <OrDivider />
                     <GoogleBtn onPress={handleGoogle} loading={gLoading} />
                     <TouchableOpacity onPress={() => switchTab("login")} style={{ marginTop:18, alignItems:"center" }}>
-                      <Text style={s.switchTxt}>Already have an account? <Text style={s.termsLink}>Login</Text></Text>
+                      <Text style={s.switchTxt}>Already have an account? <Text style={s.link}>Login</Text></Text>
                     </TouchableOpacity>
                   </View>
                 )}
               </Animated.View>
             )}
 
-            {/* ── OTP STEP ── */}
+            {/* OTP STEP */}
             {step === "otp" && (
               <Animated.View key="otp-step" entering={FadeIn.duration(200)}>
-
-                {/* Back */}
                 <TouchableOpacity style={s.back} onPress={() => { setStep("form"); setOtpVal(""); setOtpReady(false); }} disabled={loading}>
                   <Text style={s.backArr}>←</Text>
                   <Text style={s.backLbl}>Change number</Text>
@@ -662,14 +759,8 @@ export default function LoginScreen() {
 
                 {devOtp && <DevOtpBanner code={devOtp} />}
 
-                <OtpInput
-                  value={otpVal}
-                  onChange={setOtpVal}
-                  autoFocus={otpReady}
-                  disabled={loading}
-                />
+                <OtpInput value={otpVal} onChange={setOtpVal} autoFocus={otpReady} disabled={loading} />
 
-                {/* Resend row */}
                 <View style={s.resendRow}>
                   {countdown > 0
                     ? <Text style={s.countdown}>Resend in <Text style={{fontWeight:"700"}}>{countdown}s</Text></Text>
@@ -687,7 +778,7 @@ export default function LoginScreen() {
                 />
 
                 <Text style={[s.terms, { marginTop:16 }]}>
-                  OTP is valid for{" "}<Text style={{fontWeight:"700", color:TEXT}}>5 minutes</Text>
+                  OTP valid for{" "}<Text style={{fontWeight:"700", color:TEXT}}>5 minutes</Text>
                 </Text>
               </Animated.View>
             )}
@@ -700,32 +791,38 @@ export default function LoginScreen() {
   );
 }
 
-/* ─────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════
    STYLES
-───────────────────────────────────────────────── */
+═══════════════════════════════════════════════════ */
 const s = StyleSheet.create({
-  root:   { flex:1, backgroundColor:"#fff" },
-  scroll: { paddingHorizontal:20, flexGrow:1 },
+  root:  { flex:1 },
+  scroll:{ paddingHorizontal:20, flexGrow:1 },
 
-  brand:    { alignItems:"center", marginBottom:28 },
-  wordmark: { width: Math.min(W * 0.55, 210), height: 40 },
-  tagline:  { fontSize:13, color:MUTED, marginTop:6, letterSpacing:0.1 },
+  /* decorative blurred circles */
+  deco:         { position:"absolute", borderRadius:9999 },
+  decoTopRight: { width:220, height:220, top:-50, right:-60, backgroundColor:"#DBEAFE", opacity:0.45 },
+  decoMidLeft:  { width:150, height:150, top:260, left:-55,  backgroundColor:"#D1FAE5", opacity:0.5 },
+  decoBotRight: { width:280, height:280, bottom:-70, right:-80, backgroundColor:"#DBEAFE", opacity:0.35 },
+
+  brand:    { alignItems:"center", marginBottom:32 },
+  wordmark: { width: Math.min(W * 0.58, 220), height: 44 },
+  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.1 },
 
   card: {
-    backgroundColor:"#fff",
+    backgroundColor:"rgba(255,255,255,0.92)",
     borderRadius:24,
     padding:24,
     borderWidth:1,
-    borderColor:"#F3F4F6",
-    shadowColor:"#000",
-    shadowOpacity:0.06,
-    shadowRadius:20,
+    borderColor:"rgba(229,231,235,0.7)",
+    shadowColor:"#1E40AF",
+    shadowOpacity:0.07,
+    shadowRadius:24,
     shadowOffset:{width:0,height:8},
-    elevation:4,
+    elevation:5,
   },
 
   terms:    { textAlign:"center", color:MUTED, fontSize:12, marginTop:18, lineHeight:18 },
-  termsLink:{ color:GREEN, fontWeight:"700" },
+  link:     { color:GREEN, fontWeight:"700" },
   switchTxt:{ fontSize:14, color:MUTED },
 
   back:    { flexDirection:"row", alignItems:"center", gap:6, marginBottom:20 },
@@ -739,5 +836,5 @@ const s = StyleSheet.create({
   countdown: { color:MUTED, fontSize:13 },
   resendLnk: { color:GREEN, fontSize:14, fontWeight:"700" },
 
-  footer: { textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:24 },
+  footer: { textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:28 },
 });

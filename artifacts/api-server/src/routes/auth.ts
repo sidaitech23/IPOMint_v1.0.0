@@ -7,6 +7,23 @@ import { randomUUID } from "node:crypto";
 
 const router = Router();
 
+// ── In-memory OTP rate limiter (3 sends per 15 min per phone) ─────────────────
+const _otpRateMap = new Map<string, { count: number; windowStart: number }>();
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_OTP_SENDS  = 3;
+
+function checkOtpRateLimit(phone: string): boolean {
+  const now   = Date.now();
+  const entry = _otpRateMap.get(phone);
+  if (!entry || now - entry.windowStart > RATE_WINDOW_MS) {
+    _otpRateMap.set(phone, { count: 1, windowStart: now });
+    return true;
+  }
+  if (entry.count >= MAX_OTP_SENDS) return false;
+  entry.count++;
+  return true;
+}
+
 // ── POST /api/auth/send-otp ───────────────────────────────────────────────────
 router.post("/auth/send-otp", async (req, res) => {
   const { phone } = req.body as { phone?: string };
@@ -15,9 +32,16 @@ router.post("/auth/send-otp", async (req, res) => {
     res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
     return;
   }
-  const fullPhone  = `+91${cleaned}`;
-  const otp        = generateOtp();
-  const expiresAt  = new Date(Date.now() + 10 * 60 * 1000); // 10 min
+
+  const fullPhone = `+91${cleaned}`;
+
+  if (!checkOtpRateLimit(fullPhone)) {
+    res.status(429).json({ error: "Too many OTP requests. Please wait 15 minutes before trying again." });
+    return;
+  }
+
+  const otp       = generateOtp();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 min
 
   // Invalidate any previous unused OTPs for this number
   await db.update(otpTable)
@@ -38,11 +62,9 @@ router.post("/auth/send-otp", async (req, res) => {
     return;
   }
 
-  const isDev = result.message === "dev";
   res.json({
     success: true,
-    message: isDev ? "OTP ready (dev mode)" : "OTP sent to your mobile number",
-    ...(isDev ? { devOtp: otp } : {}),
+    message: "OTP sent to your mobile number",
   });
 });
 

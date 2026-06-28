@@ -6,8 +6,7 @@ import {
 } from "react-native";
 import Animated, {
   useSharedValue, useAnimatedStyle, withSpring, withTiming,
-  withSequence, FadeIn, FadeOut, SlideInRight, SlideOutLeft,
-  interpolate, Extrapolation, runOnJS,
+  FadeIn, interpolate, Extrapolation,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -15,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 
-const { width: W, height: H } = Dimensions.get("window");
+const { width: W } = Dimensions.get("window");
 const GREEN       = "#16A34A";
 const GREEN_DARK  = "#15803D";
 const GREEN_LIGHT = "#F0FDF4";
@@ -40,7 +39,7 @@ function ToastBar({ state, onDismiss }: { state: ToastState; onDismiss: () => vo
     if (state.visible) {
       ty.value = withSpring(0, { damping: 18, stiffness: 240 });
       op.value = withTiming(1, { duration: 180 });
-      const t = setTimeout(onDismiss, 3200);
+      const t = setTimeout(onDismiss, 3500);
       return () => clearTimeout(t);
     } else {
       ty.value = withTiming(-80, { duration: 220 });
@@ -53,22 +52,21 @@ function ToastBar({ state, onDismiss }: { state: ToastState; onDismiss: () => vo
     opacity: op.value,
   }));
 
-  const bg = state.kind === "success" ? "#166534" : state.kind === "info" ? "#1D4ED8" : "#991B1B";
+  const bg   = state.kind === "success" ? "#166534" : state.kind === "info" ? "#1D4ED8" : "#991B1B";
   const icon = state.kind === "success" ? "✓" : state.kind === "info" ? "ℹ" : "✕";
 
   return (
-    <Animated.View style={[toast.bar, { backgroundColor: bg }, anim]} pointerEvents="none">
-      <View style={toast.iconBox}><Text style={toast.icon}>{icon}</Text></View>
-      <Text style={toast.msg} numberOfLines={2}>{state.msg}</Text>
+    <Animated.View style={[ts.bar, { backgroundColor: bg }, anim]} pointerEvents="none">
+      <View style={ts.iconBox}><Text style={ts.icon}>{icon}</Text></View>
+      <Text style={ts.msg} numberOfLines={2}>{state.msg}</Text>
     </Animated.View>
   );
 }
-
-const toast = StyleSheet.create({
-  bar:    { position:"absolute", top:0, left:16, right:16, flexDirection:"row", alignItems:"center", borderRadius:14, padding:14, gap:10, zIndex:999, shadowColor:"#000", shadowOpacity:0.18, shadowRadius:12, shadowOffset:{width:0,height:4}, elevation:12 },
-  iconBox:{ width:26, height:26, borderRadius:13, backgroundColor:"rgba(255,255,255,0.2)", alignItems:"center", justifyContent:"center" },
-  icon:   { color:"#fff", fontSize:13, fontWeight:"700" },
-  msg:    { flex:1, color:"#fff", fontSize:14, fontWeight:"600", lineHeight:20 },
+const ts = StyleSheet.create({
+  bar:     { position:"absolute", top:0, left:16, right:16, flexDirection:"row", alignItems:"center", borderRadius:14, padding:14, gap:10, zIndex:999, shadowColor:"#000", shadowOpacity:0.18, shadowRadius:12, shadowOffset:{width:0,height:4}, elevation:12 },
+  iconBox: { width:26, height:26, borderRadius:13, backgroundColor:"rgba(255,255,255,0.2)", alignItems:"center", justifyContent:"center" },
+  icon:    { color:"#fff", fontSize:13, fontWeight:"700" },
+  msg:     { flex:1, color:"#fff", fontSize:14, fontWeight:"600", lineHeight:20 },
 });
 
 /* ─────────────────────────────────────────────────
@@ -120,15 +118,12 @@ interface FloatInputProps {
   autoCapitalize?: "none"|"words"|"sentences";
   error?: string;
   editable?: boolean;
-  rightEl?: React.ReactNode;
   maxLength?: number;
-  secureTextEntry?: boolean;
 }
 
 function FloatInput(p: FloatInputProps) {
   const [focused, setFocused] = useState(false);
   const borderColor = p.error ? ERROR : focused ? GREEN : BORDER;
-
   return (
     <View style={fi.wrap}>
       <Text style={fi.label}>{p.label}</Text>
@@ -144,26 +139,22 @@ function FloatInput(p: FloatInputProps) {
           autoCapitalize={p.autoCapitalize ?? "none"}
           editable={p.editable ?? true}
           maxLength={p.maxLength}
-          secureTextEntry={p.secureTextEntry}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder=""
           placeholderTextColor="#9CA3AF"
           autoCorrect={false}
         />
-        {p.rightEl && <View style={fi.right}>{p.rightEl}</View>}
       </View>
       {p.error ? <Text style={fi.err}>{p.error}</Text> : null}
     </View>
   );
 }
-
 const fi = StyleSheet.create({
   wrap:  { marginBottom:14 },
   label: { fontSize:13, fontWeight:"600", color:"#374151", marginBottom:6 },
   box:   { flexDirection:"row", alignItems:"center", borderWidth:1.5, borderRadius:14, backgroundColor:"#FAFAFA", overflow:"hidden" },
   input: { flex:1, paddingHorizontal:16, paddingVertical:15, fontSize:15, color:TEXT, fontWeight:"500" },
-  right: { paddingRight:14 },
   err:   { fontSize:12, color:ERROR, marginTop:4, marginLeft:2 },
 });
 
@@ -180,10 +171,8 @@ function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = tru
     <View style={{ marginBottom: 14 }}>
       <Text style={fi.label}>Mobile Number</Text>
       <View style={[fi.box, { borderColor }]}>
-        <View style={ph.prefix}>
-          <Text style={ph.prefixTxt}>🇮🇳  +91</Text>
-        </View>
-        <View style={ph.divider} />
+        <View style={ph.prefix}><Text style={ph.pfx}>🇮🇳  +91</Text></View>
+        <View style={ph.div} />
         <TextInput
           ref={inputRef as React.RefObject<TextInput>}
           style={[fi.input, { flex:1 }]}
@@ -205,60 +194,116 @@ function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = tru
   );
 }
 const ph = StyleSheet.create({
-  prefix:    { paddingHorizontal:14, paddingVertical:15 },
-  prefixTxt: { fontSize:14, fontWeight:"700", color:"#374151" },
-  divider:   { width:1, height:28, backgroundColor:BORDER },
+  prefix: { paddingHorizontal:14, paddingVertical:15 },
+  pfx:    { fontSize:14, fontWeight:"700", color:"#374151" },
+  div:    { width:1, height:28, backgroundColor:BORDER },
 });
 
 /* ─────────────────────────────────────────────────
-   OTP ROW
+   OTP INPUT  (6 individual TextInput boxes)
+   • immediate keyboard focus on first tap
+   • auto-advance after each digit
+   • backspace moves to previous box
+   • paste / SMS autofill handled via onChangeText length > 1
 ───────────────────────────────────────────────── */
-function OtpRow({ value, inputRef, onChange, disabled }: {
-  value: string; onChange: (t: string) => void;
-  inputRef: React.RefObject<TextInput | null>; disabled?: boolean;
+const OTP_LEN = 6;
+
+function OtpInput({ value, onChange, autoFocus, disabled }: {
+  value: string;
+  onChange: (v: string) => void;
+  autoFocus?: boolean;
+  disabled?: boolean;
 }) {
-  const digits = value.padEnd(6, " ").split("").slice(0, 6);
+  const inputRefs = useRef<(TextInput | null)[]>([]);
+
+  useEffect(() => {
+    if (autoFocus) {
+      const timer = setTimeout(() => inputRefs.current[0]?.focus(), 120);
+      return () => clearTimeout(timer);
+    }
+  }, [autoFocus]);
+
+  function focusBox(i: number) {
+    inputRefs.current[Math.min(Math.max(i, 0), OTP_LEN - 1)]?.focus();
+  }
+
+  function handleChange(text: string, idx: number) {
+    const cleaned = text.replace(/\D/g, "");
+
+    if (cleaned.length > 1) {
+      // Paste or SMS autofill — fill all boxes
+      const pasted = cleaned.slice(0, OTP_LEN);
+      onChange(pasted);
+      focusBox(Math.min(pasted.length, OTP_LEN - 1));
+      return;
+    }
+
+    const arr = value.split("");
+    arr[idx]  = cleaned.slice(-1); // keep last digit
+    const next = arr.join("").slice(0, OTP_LEN);
+    onChange(next);
+
+    if (cleaned && idx < OTP_LEN - 1) {
+      focusBox(idx + 1);
+    }
+  }
+
+  function handleKeyPress(key: string, idx: number) {
+    if (key === "Backspace") {
+      const arr = value.split("");
+      if (arr[idx]) {
+        arr[idx] = "";
+        onChange(arr.join("").slice(0, OTP_LEN));
+      } else if (idx > 0) {
+        const prev = arr;
+        prev[idx - 1] = "";
+        onChange(prev.join("").slice(0, OTP_LEN));
+        focusBox(idx - 1);
+      }
+    }
+  }
+
+  const BOX_SIZE = Math.min(Math.floor((W - 88 - 8 * 5) / 6), 52);
+
   return (
-    <View style={otp.wrap}>
-      <Pressable style={otp.boxes} onPress={() => inputRef.current?.focus()}>
-        {digits.map((d, i) => {
-          const filled = d.trim() !== "";
-          const cursor = value.length === i;
-          return (
-            <View key={i} style={[otp.box, filled && otp.boxFilled, cursor && otp.boxCursor]}>
-              {filled
-                ? <Text style={otp.digit}>{d}</Text>
-                : cursor
-                  ? <View style={otp.caret} />
-                  : <View style={otp.dot} />
-              }
-            </View>
-          );
-        })}
-      </Pressable>
-      <TextInput
-        ref={inputRef as React.RefObject<TextInput>}
-        style={otp.hidden}
-        value={value}
-        onChangeText={t => onChange(t.replace(/\D/g,"").slice(0,6))}
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!disabled}
-        caretHidden
-      />
+    <View style={oi.row}>
+      {Array.from({ length: OTP_LEN }, (_, i) => {
+        const digit   = value[i] ?? "";
+        const isFocus = value.length === i;
+        return (
+          <TextInput
+            key={i}
+            ref={el => { inputRefs.current[i] = el; }}
+            style={[
+              oi.box,
+              { width: BOX_SIZE, height: BOX_SIZE + 6 },
+              digit   && oi.boxFilled,
+              isFocus && oi.boxActive,
+            ]}
+            value={digit}
+            onChangeText={t => handleChange(t, i)}
+            onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, i)}
+            keyboardType="number-pad"
+            maxLength={OTP_LEN}
+            editable={!disabled}
+            selectTextOnFocus
+            caretHidden={false}
+            textContentType={i === 0 ? "oneTimeCode" : "none"}
+            autoComplete={i === 0 ? "sms-otp" : "off"}
+            onFocus={() => {
+              if (i > value.length) focusBox(value.length);
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
-const otp = StyleSheet.create({
-  wrap:      { alignItems:"center", marginVertical:8 },
-  boxes:     { flexDirection:"row", gap:10 },
-  box:       { width:46, height:58, borderRadius:14, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#FAFAFA", alignItems:"center", justifyContent:"center" },
-  boxFilled: { borderColor:GREEN, backgroundColor:GREEN_LIGHT },
-  boxCursor: { borderColor:GREEN, borderWidth:2 },
-  digit:     { fontSize:24, fontWeight:"800", color:TEXT },
-  caret:     { width:2, height:26, borderRadius:1, backgroundColor:GREEN },
-  dot:       { width:6, height:2, borderRadius:1, backgroundColor:"#D1D5DB" },
-  hidden:    { position:"absolute", opacity:0, width:1, height:1 },
+const oi = StyleSheet.create({
+  row:       { flexDirection:"row", justifyContent:"center", gap:8, marginVertical:10 },
+  box:       { borderWidth:1.5, borderColor:BORDER, borderRadius:14, backgroundColor:"#FAFAFA", alignItems:"center", justifyContent:"center", textAlign:"center", fontSize:22, fontWeight:"800", color:TEXT },
+  boxFilled: { borderColor:GREEN, backgroundColor:GREEN_LIGHT, color:GREEN_DARK },
+  boxActive: { borderColor:GREEN, borderWidth:2 },
 });
 
 /* ─────────────────────────────────────────────────
@@ -267,13 +312,13 @@ const otp = StyleSheet.create({
 function PrimaryBtn({ label, onPress, loading, disabled }: {
   label: string; onPress: () => void; loading?: boolean; disabled?: boolean;
 }) {
-  const sc = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
+  const sc     = useSharedValue(1);
+  const anim   = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   const active = !disabled && !loading;
   return (
     <Pressable
       onPressIn={() => { if (active) sc.value = withSpring(0.97, { damping: 20 }); }}
-      onPressOut={() => { sc.value = withSpring(1, { damping: 20 }); }}
+      onPressOut={() => { sc.value = withSpring(1,    { damping: 20 }); }}
       onPress={() => { if (active) onPress(); }}
     >
       <Animated.View style={anim}>
@@ -300,12 +345,12 @@ const pb = StyleSheet.create({
    GOOGLE BUTTON
 ───────────────────────────────────────────────── */
 function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolean }) {
-  const sc = useSharedValue(1);
+  const sc   = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   return (
     <Pressable
       onPressIn={() => { sc.value = withSpring(0.97, { damping: 20 }); }}
-      onPressOut={() => { sc.value = withSpring(1, { damping: 20 }); }}
+      onPressOut={() => { sc.value = withSpring(1,    { damping: 20 }); }}
       onPress={onPress}
       disabled={loading}
     >
@@ -313,9 +358,7 @@ function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolea
         {loading
           ? <><ActivityIndicator color={MUTED} size="small" /><Text style={[gb.txt,{marginLeft:10}]}>Opening Google…</Text></>
           : <>
-              <View style={gb.iconBox}>
-                <Text style={gb.g}>G</Text>
-              </View>
+              <View style={gb.iconBox}><Text style={gb.g}>G</Text></View>
               <Text style={gb.txt}>Continue with Google</Text>
             </>
         }
@@ -324,10 +367,10 @@ function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolea
   );
 }
 const gb = StyleSheet.create({
-  btn:    { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:"#000", shadowOpacity:0.05, shadowRadius:8, shadowOffset:{width:0,height:2}, elevation:2 },
-  iconBox:{ width:30, height:30, borderRadius:8, backgroundColor:"#F8F9FA", alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:"#E8EAED" },
-  g:      { fontSize:17, fontWeight:"800", color:"#4285F4" },
-  txt:    { fontSize:15, fontWeight:"700", color:"#3C4043" },
+  btn:     { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:"#000", shadowOpacity:0.05, shadowRadius:8, shadowOffset:{width:0,height:2}, elevation:2 },
+  iconBox: { width:30, height:30, borderRadius:8, backgroundColor:"#F8F9FA", alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:"#E8EAED" },
+  g:       { fontSize:17, fontWeight:"800", color:"#4285F4" },
+  txt:     { fontSize:15, fontWeight:"700", color:"#3C4043" },
 });
 
 /* ─────────────────────────────────────────────────
@@ -335,42 +378,21 @@ const gb = StyleSheet.create({
 ───────────────────────────────────────────────── */
 function OrDivider() {
   return (
-    <View style={div.row}>
-      <View style={div.line} />
-      <Text style={div.txt}>or</Text>
-      <View style={div.line} />
+    <View style={dv.row}>
+      <View style={dv.line} />
+      <Text style={dv.txt}>or</Text>
+      <View style={dv.line} />
     </View>
   );
 }
-const div = StyleSheet.create({
+const dv = StyleSheet.create({
   row:  { flexDirection:"row", alignItems:"center", marginVertical:18, gap:12 },
   line: { flex:1, height:1, backgroundColor:"#F3F4F6" },
   txt:  { fontSize:13, fontWeight:"600", color:"#9CA3AF" },
 });
 
 /* ─────────────────────────────────────────────────
-   DEV OTP HINT
-───────────────────────────────────────────────── */
-function DevOtpBanner({ code }: { code: string }) {
-  return (
-    <Animated.View entering={FadeIn.duration(200)} style={dev.box}>
-      <Text style={dev.icon}>🛠</Text>
-      <View>
-        <Text style={dev.label}>Dev Mode — OTP Code</Text>
-        <Text style={dev.code}>{code}</Text>
-      </View>
-    </Animated.View>
-  );
-}
-const dev = StyleSheet.create({
-  box:   { flexDirection:"row", alignItems:"center", backgroundColor:"#FEFCE8", borderRadius:14, padding:14, marginBottom:16, borderWidth:1.5, borderColor:"#FDE047", gap:12 },
-  icon:  { fontSize:22 },
-  label: { fontSize:12, fontWeight:"600", color:"#92400E", marginBottom:4 },
-  code:  { fontSize:26, fontWeight:"800", color:"#78350F", letterSpacing:8 },
-});
-
-/* ─────────────────────────────────────────────────
-   MAIN SCREEN
+   HELPERS
 ───────────────────────────────────────────────── */
 type Tab  = "login" | "signup";
 type Step = "form"  | "otp";
@@ -379,12 +401,15 @@ function validate(tab: Tab, name: string, email: string, phone: string) {
   const errs: Record<string,string> = {};
   if (tab === "signup") {
     if (!name.trim()) errs.name = "Full name is required";
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email";
   }
   if (phone.replace(/\D/g,"").length !== 10) errs.phone = "Enter a valid 10-digit mobile number";
   return errs;
 }
 
+/* ─────────────────────────────────────────────────
+   MAIN SCREEN
+───────────────────────────────────────────────── */
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { sendOtp, verifyOtp, signInWithGoogle, isAuthenticated } = useAuth();
@@ -392,17 +417,17 @@ export default function LoginScreen() {
   const [tab,  setTab]  = useState<Tab>("login");
   const [step, setStep] = useState<Step>("form");
 
-  /* form fields */
-  const [loginPhone,   setLoginPhone]   = useState("");
-  const [signupName,   setSignupName]   = useState("");
-  const [signupEmail,  setSignupEmail]  = useState("");
-  const [signupPhone,  setSignupPhone]  = useState("");
-  const [fieldErrs,    setFieldErrs]    = useState<Record<string,string>>({});
+  /* fields */
+  const [loginPhone,  setLoginPhone]  = useState("");
+  const [signupName,  setSignupName]  = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPhone, setSignupPhone] = useState("");
+  const [fieldErrs,   setFieldErrs]   = useState<Record<string,string>>({});
 
   /* OTP */
-  const [otpVal,     setOtpVal]     = useState("");
-  const [devOtp,     setDevOtp]     = useState<string|undefined>();
-  const [countdown,  setCountdown]  = useState(0);
+  const [otpVal,    setOtpVal]    = useState("");
+  const [countdown, setCountdown] = useState(0);
+  const [otpReady,  setOtpReady]  = useState(false);
 
   /* loading */
   const [loading,  setLoading]  = useState(false);
@@ -412,17 +437,16 @@ export default function LoginScreen() {
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
 
   /* refs */
-  const emailRef  = useRef<TextInput>(null);
-  const phoneRef  = useRef<TextInput>(null);
-  const otpRef    = useRef<TextInput>(null);
-  const timerRef  = useRef<ReturnType<typeof setInterval>|null>(null);
+  const emailRef = useRef<TextInput>(null);
+  const phoneRef = useRef<TextInput>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval>|null>(null);
 
   const showToast = useCallback((msg: string, kind: ToastKind = "error") => {
     Haptics.notificationAsync(
       kind === "success"
         ? Haptics.NotificationFeedbackType.Success
         : Haptics.NotificationFeedbackType.Error,
-    ).catch(()=>{});
+    ).catch(() => {});
     setToastState({ visible:true, msg, kind });
   }, []);
 
@@ -430,43 +454,40 @@ export default function LoginScreen() {
 
   useEffect(() => { if (isAuthenticated) router.replace("/(tabs)"); }, [isAuthenticated]);
 
+  /* countdown timer */
   useEffect(() => {
-    if (countdown <= 0) return;
+    if (countdown <= 0) { if (timerRef.current) clearInterval(timerRef.current); return; }
     timerRef.current = setInterval(() => {
       setCountdown(c => { if (c <= 1) { clearInterval(timerRef.current!); return 0; } return c - 1; });
     }, 1000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [countdown]);
 
-  /* ── Switch tab ── */
   function switchTab(t: Tab) {
     setTab(t); setStep("form"); setFieldErrs({});
-    setOtpVal(""); setDevOtp(undefined); setCountdown(0);
+    setOtpVal(""); setCountdown(0); setOtpReady(false);
   }
 
-  /* ── Send OTP ── */
   async function handleSendOtp() {
     const phone = tab === "login" ? loginPhone : signupPhone;
-    const name  = tab === "signup" ? signupName  : "";
-    const email = tab === "signup" ? signupEmail : "";
-    const errs  = validate(tab, name, email, phone);
+    const errs  = validate(tab, signupName, signupEmail, phone);
     if (Object.keys(errs).length) { setFieldErrs(errs); return; }
     setFieldErrs({});
     setLoading(true);
     try {
-      const res = await sendOtp(phone);
-      setDevOtp(res.devOtp);
+      await sendOtp(phone);
       setStep("otp");
+      setOtpReady(true);
       setCountdown(60);
-      setTimeout(() => otpRef.current?.focus(), 350);
     } catch (err: any) {
-      showToast(err.message ?? "Failed to send OTP");
-    } finally { setLoading(false); }
+      showToast(err.message ?? "Failed to send OTP. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  /* ── Verify OTP ── */
   async function handleVerifyOtp() {
-    if (otpVal.length !== 6) { showToast("Enter the 6-digit OTP"); return; }
+    if (otpVal.length !== 6) { showToast("Please enter the 6-digit OTP"); return; }
     setLoading(true);
     const phone = tab === "login" ? loginPhone : signupPhone;
     const opts  = tab === "signup"
@@ -474,43 +495,41 @@ export default function LoginScreen() {
       : undefined;
     try {
       await verifyOtp(phone, otpVal, opts);
+      showToast("Verified successfully!", "success");
     } catch (err: any) {
       showToast(err.message ?? "Incorrect OTP. Please try again.");
       setOtpVal("");
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   }
 
-  /* ── Resend ── */
   async function handleResend() {
     if (countdown > 0) return;
-    setOtpVal(""); setDevOtp(undefined);
+    setOtpVal("");
+    setOtpReady(false);
     await handleSendOtp();
   }
 
-  /* ── Google ── */
   function handleGoogle() {
     setGLoading(true);
     try {
       signInWithGoogle();
       setTimeout(() => setGLoading(false), 10_000);
-    } catch (err: any) {
+    } catch {
       showToast("Could not open Google Sign-In");
       setGLoading(false);
     }
   }
 
-  const phone = tab === "login" ? loginPhone : signupPhone;
-  const isAny = loading || gLoading;
+  const phone   = tab === "login" ? loginPhone : signupPhone;
+  const anyBusy = loading || gLoading;
 
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
-      {/* Toast */}
-      <ToastBar
-        state={toastState}
-        onDismiss={hideToast}
-      />
+      <ToastBar state={toastState} onDismiss={hideToast} />
 
       <KeyboardAvoidingView
         style={{ flex:1 }}
@@ -522,78 +541,76 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Branding ── */}
+          {/* Branding */}
           <View style={s.brand}>
             <Image source={logo} style={s.wordmark} resizeMode="contain" />
             <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
           </View>
 
-          {/* ── Card ── */}
+          {/* Card */}
           <View style={s.card}>
 
+            {/* ── FORM STEP ── */}
             {step === "form" && (
               <Animated.View key={`form-${tab}`} entering={FadeIn.duration(200)}>
                 <SegmentedTabs tab={tab} onChange={switchTab} />
 
-                {/* ── Login form ── */}
                 {tab === "login" && (
                   <View>
                     <PhoneInput
                       value={loginPhone}
-                      onChange={t => { setLoginPhone(t); setFieldErrs(e => ({...e, phone: ""})); }}
+                      onChange={t => { setLoginPhone(t); setFieldErrs(e => ({...e, phone:""})); }}
                       error={fieldErrs.phone}
                       inputRef={phoneRef}
                       onSubmit={handleSendOtp}
-                      editable={!isAny}
+                      editable={!anyBusy}
                     />
                     <View style={{ marginTop:6 }}>
-                      <PrimaryBtn label="Continue  →" onPress={handleSendOtp} loading={loading} disabled={isAny} />
+                      <PrimaryBtn label="Continue  →" onPress={handleSendOtp} loading={loading} disabled={anyBusy} />
                     </View>
                     <OrDivider />
                     <GoogleBtn onPress={handleGoogle} loading={gLoading} />
                     <Text style={s.terms}>
-                      <Text>By continuing you agree to our </Text>
-                      <Text style={s.termsLink}>Terms</Text>
-                      <Text> & </Text>
+                      By continuing you agree to our{" "}
+                      <Text style={s.termsLink}>Terms</Text>{" & "}
                       <Text style={s.termsLink}>Privacy Policy</Text>
                     </Text>
                   </View>
                 )}
 
-                {/* ── Signup form ── */}
                 {tab === "signup" && (
                   <View>
                     <FloatInput
                       label="Full Name"
                       value={signupName}
-                      onChangeText={t => { setSignupName(t); setFieldErrs(e => ({...e, name: ""})); }}
+                      onChangeText={t => { setSignupName(t); setFieldErrs(e => ({...e, name:""})); }}
                       autoCapitalize="words"
                       returnKeyType="next"
                       onSubmitEditing={() => emailRef.current?.focus()}
                       error={fieldErrs.name}
-                      editable={!isAny}
+                      editable={!anyBusy}
                     />
                     <FloatInput
                       label="Email Address (optional)"
                       value={signupEmail}
-                      onChangeText={t => { setSignupEmail(t); setFieldErrs(e => ({...e, email: ""})); }}
+                      onChangeText={t => { setSignupEmail(t); setFieldErrs(e => ({...e, email:""})); }}
                       keyboardType="email-address"
                       returnKeyType="next"
                       inputRef={emailRef}
                       onSubmitEditing={() => phoneRef.current?.focus()}
                       error={fieldErrs.email}
-                      editable={!isAny}
+                      editable={!anyBusy}
                     />
                     <PhoneInput
                       value={signupPhone}
-                      onChange={t => { setSignupPhone(t); setFieldErrs(e => ({...e, phone: ""})); }}
+                      onChange={t => { setSignupPhone(t); setFieldErrs(e => ({...e, phone:""})); }}
                       error={fieldErrs.phone}
                       inputRef={phoneRef}
                       onSubmit={handleSendOtp}
-                      editable={!isAny}
+                      editable={!anyBusy}
                     />
                     <View style={{ marginTop:6 }}>
-                      <PrimaryBtn label="Create Account  →" onPress={handleSendOtp} loading={loading} disabled={isAny} />
+                      <PrimaryBtn label="Create Account  →" onPress={handleSendOtp} loading={loading} disabled={anyBusy} />
                     </View>
                     <OrDivider />
                     <GoogleBtn onPress={handleGoogle} loading={gLoading} />
@@ -605,11 +622,12 @@ export default function LoginScreen() {
               </Animated.View>
             )}
 
-            {/* ── OTP step ── */}
+            {/* ── OTP STEP ── */}
             {step === "otp" && (
               <Animated.View key="otp-step" entering={FadeIn.duration(200)}>
+
                 {/* Back */}
-                <TouchableOpacity style={s.back} onPress={() => { setStep("form"); setOtpVal(""); setDevOtp(undefined); }} disabled={loading}>
+                <TouchableOpacity style={s.back} onPress={() => { setStep("form"); setOtpVal(""); setOtpReady(false); }} disabled={loading}>
                   <Text style={s.backArr}>←</Text>
                   <Text style={s.backLbl}>Change number</Text>
                 </TouchableOpacity>
@@ -620,11 +638,14 @@ export default function LoginScreen() {
                   <Text style={{ fontWeight:"700", color:GREEN }}>+91 {phone}</Text>
                 </Text>
 
-                {devOtp && <DevOtpBanner code={devOtp} />}
+                <OtpInput
+                  value={otpVal}
+                  onChange={setOtpVal}
+                  autoFocus={otpReady}
+                  disabled={loading}
+                />
 
-                <OtpRow value={otpVal} onChange={setOtpVal} inputRef={otpRef} disabled={loading} />
-
-                {/* Resend */}
+                {/* Resend row */}
                 <View style={s.resendRow}>
                   {countdown > 0
                     ? <Text style={s.countdown}>Resend in <Text style={{fontWeight:"700"}}>{countdown}s</Text></Text>
@@ -640,12 +661,15 @@ export default function LoginScreen() {
                   loading={loading}
                   disabled={otpVal.length !== 6 || loading}
                 />
+
+                <Text style={[s.terms, { marginTop:16 }]}>
+                  OTP is valid for{" "}<Text style={{fontWeight:"700", color:TEXT}}>5 minutes</Text>
+                </Text>
               </Animated.View>
             )}
           </View>
 
-          {/* Footer */}
-          <Text style={s.footer}>Secure sign-in powered by IPO Mint  🔒</Text>
+          <Text style={s.footer}>Secure sign-in  🔒  IPO Mint</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -685,11 +709,11 @@ const s = StyleSheet.create({
   backLbl: { fontSize:14, color:MUTED, fontWeight:"500" },
 
   otpTitle: { fontSize:22, fontWeight:"800", color:TEXT, marginBottom:6 },
-  otpSub:   { fontSize:14, color:MUTED, marginBottom:20, lineHeight:21 },
+  otpSub:   { fontSize:14, color:MUTED, marginBottom:10, lineHeight:21 },
 
-  resendRow:  { alignItems:"center", marginVertical:16 },
-  countdown:  { color:MUTED, fontSize:13 },
-  resendLnk:  { color:GREEN, fontSize:14, fontWeight:"700" },
+  resendRow: { alignItems:"center", marginVertical:14 },
+  countdown: { color:MUTED, fontSize:13 },
+  resendLnk: { color:GREEN, fontSize:14, fontWeight:"700" },
 
   footer: { textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:24 },
 });

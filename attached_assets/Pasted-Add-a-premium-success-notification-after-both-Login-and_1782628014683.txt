@@ -1,0 +1,113 @@
+Add a premium success notification after both **Login** and **Create Account** are completed successfully.
+
+### Login Success
+
+After OTP verification or successful authentication:
+
+Show a premium success dialog.
+
+**Icon**
+
+* Green circular background
+* White checkmark icon
+* Smooth success animation (scale + fade)
+
+**Title**
+Login Successful
+
+**Message**
+Welcome back! You have successfully logged in to IPO Mint.
+
+**Primary Button**
+Continue
+
+After tapping **Continue**, navigate to the Home Dashboard.
+
+---
+
+### Create Account Success
+
+After account creation is completed successfully:
+
+Show the same premium success dialog.
+
+**Icon**
+
+* Green circular background
+* White checkmark icon
+
+**Title**
+Account Created Successfully
+
+**Message**
+Your IPO Mint account has been created successfully. Welcome aboard!
+
+**Primary Button**
+Continue
+
+After tapping **Continue**, automatically log the user in and navigate to the Home Dashboard.
+
+---
+
+### Information Alert Dialog
+
+Use the same premium popup style for information messages.
+
+**Icon**
+
+* Blue circular background
+* White information (i) icon
+
+**Title**
+Information
+
+**Message**
+Display dynamic informational text based on the action.
+
+**Button**
+OK
+
+Examples:
+
+* OTP sent successfully.
+* OTP verified successfully.
+* Profile updated successfully.
+* Settings saved successfully.
+* Network restored.
+
+---
+
+### Error Alert Dialog
+
+Use the same popup design.
+
+**Icon**
+
+* Red circular background
+* White warning icon
+
+**Title**
+Something went wrong
+
+**Button**
+Try Again
+
+Examples:
+
+* Invalid OTP.
+* Login failed.
+* Internet connection unavailable.
+* Session expired.
+
+---
+
+### Design Requirements
+
+* Use one consistent popup component for Success, Information, Warning, and Error.
+* Rounded corners (24px).
+* Soft shadow.
+* Backdrop blur.
+* Fade + Scale animation (200–250ms).
+* Responsive for all Android, iPhone, tablet, and foldable devices.
+* Follow IPO Mint brand colors and premium fintech design language.
+* Dialog should dismiss only after the user taps the action button or when auto-dismiss is explicitly configured.

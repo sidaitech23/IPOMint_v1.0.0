@@ -301,13 +301,9 @@ const ph = StyleSheet.create({
    OTP INPUT  — 6 individual boxes
 ═══════════════════════════════════════════════════ */
 const OTP_LEN = 6;
-const OTP_GAP = 10;
-/* Box width: fill available card width. Height is always fixed at 64px so
-   digits (font 28px) are never clipped regardless of Android font metrics. */
-const OTP_W = Math.max(
-  Math.floor((W - 40 - 2 * CARD_PAD - OTP_GAP * (OTP_LEN - 1)) / OTP_LEN),
-  46,
-);
+/* No fixed OTP_W — boxes use flex:1 so they always fill the available card
+   width on every screen size (320px → 480px+). Height is fixed so digits
+   (28px font) can never be clipped by the container. */
 const OTP_H = 64;
 
 function OtpInput({ value, onChange, autoFocus, disabled }: {
@@ -367,7 +363,7 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
             ref={el => { inputRefs.current[i] = el; }}
             style={[
               oi.box,
-              { width: OTP_W, height: OTP_H },
+              { height: OTP_H },
               digit   && oi.boxFilled,
               isFocus && oi.boxActive,
             ]}
@@ -391,21 +387,28 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
 const oi = StyleSheet.create({
   row: {
     flexDirection: "row",
-    justifyContent: "center",
-    gap: OTP_GAP,
+    alignItems: "center",
+    gap: 8,
     marginVertical: 6,
+    /* row fills card width; boxes share the space equally */
+    alignSelf: "stretch",
   },
   box: {
-    borderWidth: 1.5,
-    borderColor: BORDER,
-    borderRadius: 14,
-    backgroundColor: BG,
+    /* flex:1 → each box takes equal share of the row width */
+    flex: 1,
+    minWidth: 44,
+    maxWidth: 56,
     /* text */
     textAlign: "center",
     textAlignVertical: "center",   // Android vertical centering
     fontSize: 28,
     fontWeight: "700",
     color: TEXT,
+    /* box appearance */
+    borderWidth: 1.5,
+    borderColor: BORDER,
+    borderRadius: 14,
+    backgroundColor: BG,
     /* prevent Android font-metrics clipping */
     includeFontPadding: false,
     padding: 0,

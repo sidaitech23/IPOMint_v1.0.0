@@ -16,16 +16,14 @@ import { useAuth } from "@/context/AuthContext";
 
 const { width: W } = Dimensions.get("window");
 
-/* ── IPO Mint brand tokens ── */
-const BRAND_BG      = "#0F8F46";   // solid premium green background
-const GREEN         = "#16A34A";   // app primary (used for accents inside card)
-const GREEN_DARK    = "#0A7A3A";   // darker green — button on card
-const GREEN_BTN2    = "#087030";   // even darker — button gradient end
+/* ── IPO Mint brand tokens (mirrors constants/colors.ts + splash) ── */
+const GREEN         = "#16A34A";   // app primary
+const GREEN_DARK    = "#15803D";   // slightly darker for pressed state
 const GREEN_LIGHT   = "#DCFCE7";   // app secondary (OTP filled bg)
 const NAVY          = "#0B1A2E";   // app text / foreground
-const BG            = "#FFFFFF";   // input / card interior backgrounds = white
-const BORDER        = "#E5E7EB";   // light grey border inside card
-const MUTED_BG      = "#F3F4F6";   // tab bar inside card
+const BG            = "#FFFFFF";   // input / card interior
+const BORDER        = "#E5E7EB";   // light grey border
+const MUTED_BG      = "#EFF6F2";   // tab bar (app muted)
 const MUTED         = "#6B7280";
 const TEXT          = "#0B1A2E";
 const ERROR         = "#EF4444";
@@ -381,7 +379,7 @@ function PrimaryBtn({ label, onPress, loading, disabled }: {
     >
       <Animated.View style={anim}>
         <LinearGradient
-          colors={active ? [GREEN_DARK, GREEN_BTN2] : ["#9CA3AF","#6B7280"]}
+          colors={active ? [GREEN, GREEN_DARK] : ["#9CA3AF","#6B7280"]}
           start={{x:0,y:0}} end={{x:1,y:0}}
           style={pb.btn}
         >
@@ -643,10 +641,16 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F8F46" translucent />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
-      {/* Solid IPO Mint green background */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_BG }]} />
+      {/* Splash-matching gradient background */}
+      <LinearGradient
+        colors={["#F0FAF4", "#DCEFD9", "#F8FFFC"]}
+        locations={[0, 0.5, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
 
       {/* Toast (above everything) */}
       <ToastBar state={toastState} onDismiss={hideToast} />
@@ -796,7 +800,7 @@ const s = StyleSheet.create({
 
   brand:    { alignItems:"center", marginBottom:32 },
   wordmark: { width: Math.min(W * 0.58, 220), height: 44 },
-  tagline:  { fontSize:13, color:"rgba(255,255,255,0.82)", marginTop:8, letterSpacing:0.2 },
+  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.2 },
 
   card: {
     backgroundColor:"#FFFFFF",

@@ -105,8 +105,8 @@ export function AppSplash({ onDone }: Props) {
       chip3.setValue(1);
       dotsOpacity.setValue(1);
       const t = setTimeout(() => {
-        Animated.timing(screenOpacity, { toValue: 0, duration: 400, useNativeDriver: false }).start(onDone);
-      }, 1400);
+        Animated.timing(screenOpacity, { toValue: 0, duration: 300, useNativeDriver: false }).start(onDone);
+      }, 600);
       return () => clearTimeout(t);
     }
 

@@ -36,29 +36,45 @@ export async function sendOtpViaSms(
     return { success: true, message: "dev" };
   }
 
+  // ── Try OTP route first (dedicated route, bypasses DND) ──────────────────
   try {
-    const params = new URLSearchParams({
-      route:   "q",
-      message: `Your IPO Mint OTP is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
-      numbers: phone,
-      flash:   "0",
-    });
-
-    const smsRes = await fetch(
-      `https://www.fast2sms.com/dev/bulkV2?${params.toString()}`,
+    const res = await fetch(
+      `https://www.fast2sms.com/dev/bulkV2?route=otp&variables_values=${otp}&numbers=${phone}&flash=0`,
       {
         method:  "GET",
         headers: { authorization: apiKey },
-        signal:  AbortSignal.timeout(10_000),
+        signal:  AbortSignal.timeout(12_000),
       },
     );
-    const data = (await smsRes.json()) as { return?: boolean; message?: string };
-
+    const data = await res.json() as { return?: boolean; message?: string[] | string };
     if (data.return === true) {
-      return { success: true, message: "OTP sent successfully" };
+      return { success: true, message: "sms" };
     }
-    return { success: true, message: "dev" };
   } catch {
-    return { success: true, message: "dev" };
+    // fall through to next route
   }
+
+  // ── Try Quick SMS route as fallback ───────────────────────────────────────
+  try {
+    const message = encodeURIComponent(
+      `${otp} is your IPO Mint OTP. Valid for 5 minutes. Do not share.`,
+    );
+    const res = await fetch(
+      `https://www.fast2sms.com/dev/bulkV2?route=q&message=${message}&numbers=${phone}&flash=0`,
+      {
+        method:  "GET",
+        headers: { authorization: apiKey },
+        signal:  AbortSignal.timeout(12_000),
+      },
+    );
+    const data = await res.json() as { return?: boolean; message?: string[] | string };
+    if (data.return === true) {
+      return { success: true, message: "sms" };
+    }
+  } catch {
+    // fall through to dev fallback
+  }
+
+  // ── Both routes failed — dev fallback ─────────────────────────────────────
+  return { success: true, message: "dev" };
 }

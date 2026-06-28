@@ -392,6 +392,27 @@ const dv = StyleSheet.create({
 });
 
 /* ─────────────────────────────────────────────────
+   DEV OTP BANNER  (shown only when SMS delivery fails)
+───────────────────────────────────────────────── */
+function DevOtpBanner({ code }: { code: string }) {
+  return (
+    <Animated.View entering={FadeIn.duration(200)} style={dob.box}>
+      <Text style={dob.icon}>🛠</Text>
+      <View style={{ flex:1 }}>
+        <Text style={dob.label}>SMS not delivered — use this code</Text>
+        <Text style={dob.code}>{code}</Text>
+      </View>
+    </Animated.View>
+  );
+}
+const dob = StyleSheet.create({
+  box:   { flexDirection:"row", alignItems:"center", backgroundColor:"#FEFCE8", borderRadius:14, padding:14, marginBottom:14, borderWidth:1.5, borderColor:"#FDE047", gap:12 },
+  icon:  { fontSize:22 },
+  label: { fontSize:12, fontWeight:"600", color:"#92400E", marginBottom:4 },
+  code:  { fontSize:28, fontWeight:"800", color:"#78350F", letterSpacing:10 },
+});
+
+/* ─────────────────────────────────────────────────
    HELPERS
 ───────────────────────────────────────────────── */
 type Tab  = "login" | "signup";
@@ -426,6 +447,7 @@ export default function LoginScreen() {
 
   /* OTP */
   const [otpVal,    setOtpVal]    = useState("");
+  const [devOtp,    setDevOtp]    = useState<string | undefined>();
   const [countdown, setCountdown] = useState(0);
   const [otpReady,  setOtpReady]  = useState(false);
 
@@ -465,7 +487,7 @@ export default function LoginScreen() {
 
   function switchTab(t: Tab) {
     setTab(t); setStep("form"); setFieldErrs({});
-    setOtpVal(""); setCountdown(0); setOtpReady(false);
+    setOtpVal(""); setDevOtp(undefined); setCountdown(0); setOtpReady(false);
   }
 
   async function handleSendOtp() {
@@ -475,7 +497,8 @@ export default function LoginScreen() {
     setFieldErrs({});
     setLoading(true);
     try {
-      await sendOtp(phone);
+      const res = await sendOtp(phone);
+      setDevOtp(res.devOtp);
       setStep("otp");
       setOtpReady(true);
       setCountdown(60);
@@ -506,8 +529,7 @@ export default function LoginScreen() {
 
   async function handleResend() {
     if (countdown > 0) return;
-    setOtpVal("");
-    setOtpReady(false);
+    setOtpVal(""); setDevOtp(undefined); setOtpReady(false);
     await handleSendOtp();
   }
 
@@ -637,6 +659,8 @@ export default function LoginScreen() {
                   6-digit code sent to{" "}
                   <Text style={{ fontWeight:"700", color:GREEN }}>+91 {phone}</Text>
                 </Text>
+
+                {devOtp && <DevOtpBanner code={devOtp} />}
 
                 <OtpInput
                   value={otpVal}

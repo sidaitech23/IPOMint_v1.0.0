@@ -2,10 +2,11 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
-  Dimensions, StatusBar, ScrollView, Image,
+  Dimensions, StatusBar, ScrollView, Image, Modal,
 } from "react-native";
 import Animated, {
-  useSharedValue, useAnimatedStyle, withSpring, withTiming, FadeIn,
+  useSharedValue, useAnimatedStyle, withSpring, withTiming,
+  FadeIn, interpolate, Extrapolation,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -15,7 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const { width: W } = Dimensions.get("window");
 
-/* ── Brand tokens (mirrors constants/colors.ts + splash) ── */
+/* ── Brand tokens ── */
 const GREEN       = "#16A34A";
 const GREEN_DARK  = "#15803D";
 const GREEN_LIGHT = "#DCFCE7";
@@ -29,16 +30,11 @@ const ERROR       = "#EF4444";
 
 const logo = require("@/assets/images/ipo-mint-logo.png");
 
-type Step =
-  | "welcome"
-  | "login-phone"
-  | "login-otp"
-  | "register-details"
-  | "register-otp"
-  | "success";
+type Tab  = "login" | "signup";
+type Step = "form"  | "otp";
 
 /* ═══════════════════════════════════════════════════
-   TOAST  (top-slide, auto-dismiss)
+   TOAST
 ═══════════════════════════════════════════════════ */
 type ToastKind = "error" | "success" | "info";
 interface ToastState { visible: boolean; msg: string; kind: ToastKind }
@@ -82,7 +78,201 @@ const ts = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
-   OTP INPUT  — 6 individual TextInput boxes
+   ALERT MODAL
+═══════════════════════════════════════════════════ */
+interface ModalCfg {
+  visible:         boolean;
+  emoji:           string;
+  title:           string;
+  body:            string;
+  primaryLabel:    string;
+  primaryAction:   () => void;
+  secondaryLabel:  string;
+  secondaryAction: () => void;
+  primaryColor?:   string;
+}
+
+function AlertModal({ cfg }: { cfg: ModalCfg }) {
+  const sc = useSharedValue(0.82);
+  const op = useSharedValue(0);
+
+  useEffect(() => {
+    if (cfg.visible) {
+      sc.value = withSpring(1, { damping: 18, stiffness: 260 });
+      op.value = withTiming(1, { duration: 180 });
+    } else {
+      sc.value = withTiming(0.88, { duration: 140 });
+      op.value = withTiming(0,    { duration: 160 });
+    }
+  }, [cfg.visible]);
+
+  const boxAnim = useAnimatedStyle(() => ({
+    transform: [{ scale: sc.value }],
+    opacity: op.value,
+  }));
+
+  const primary = cfg.primaryColor ?? GREEN;
+
+  return (
+    <Modal visible={cfg.visible} transparent animationType="none" statusBarTranslucent>
+      <View style={am.overlay}>
+        <Animated.View style={[am.box, boxAnim]}>
+          <View style={am.emojiWrap}><Text style={am.emoji}>{cfg.emoji}</Text></View>
+          <Text style={am.title}>{cfg.title}</Text>
+          <Text style={am.body}>{cfg.body}</Text>
+          <View style={am.btns}>
+            <TouchableOpacity style={am.secBtn} onPress={cfg.secondaryAction} activeOpacity={0.7}>
+              <Text style={am.secTxt}>{cfg.secondaryLabel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[am.priBtn, { backgroundColor: primary }]} onPress={cfg.primaryAction} activeOpacity={0.85}>
+              <Text style={am.priTxt}>{cfg.primaryLabel}</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+const am = StyleSheet.create({
+  overlay:   { flex:1, backgroundColor:"rgba(11,26,46,0.60)", alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
+  box:       { backgroundColor:"#fff", borderRadius:24, padding:28, width:"100%", alignItems:"center", shadowColor:NAVY, shadowOpacity:0.20, shadowRadius:32, shadowOffset:{width:0,height:10}, elevation:20 },
+  emojiWrap: { width:64, height:64, borderRadius:32, backgroundColor:MUTED_BG, alignItems:"center", justifyContent:"center", marginBottom:16 },
+  emoji:     { fontSize:30 },
+  title:     { fontSize:19, fontWeight:"800", color:TEXT, textAlign:"center", marginBottom:8 },
+  body:      { fontSize:14, color:MUTED, textAlign:"center", lineHeight:22, marginBottom:24 },
+  btns:      { flexDirection:"row", gap:10, width:"100%" },
+  secBtn:    { flex:1, paddingVertical:14, borderRadius:14, borderWidth:1.5, borderColor:BORDER, alignItems:"center" },
+  secTxt:    { fontSize:14, fontWeight:"700", color:NAVY },
+  priBtn:    { flex:1, paddingVertical:14, borderRadius:14, alignItems:"center" },
+  priTxt:    { fontSize:14, fontWeight:"800", color:"#fff" },
+});
+
+/* ═══════════════════════════════════════════════════
+   SEGMENTED TABS  (Login / Sign Up)
+═══════════════════════════════════════════════════ */
+function SegmentedTabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const pill      = useSharedValue(tab === "login" ? 0 : 1);
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(pill.value, [0, 1], [2, (W - 40 - 48) / 2 - 2], Extrapolation.CLAMP) }],
+  }));
+
+  function press(t: Tab) {
+    pill.value = withSpring(t === "login" ? 0 : 1, { damping: 20, stiffness: 260 });
+    onChange(t);
+  }
+
+  return (
+    <View style={seg.wrap}>
+      <Animated.View style={[seg.pill, pillStyle]} />
+      {(["login", "signup"] as const).map(t => (
+        <Pressable key={t} style={seg.btn} onPress={() => press(t)}>
+          <Text style={[seg.label, tab === t && seg.labelActive]}>
+            {t === "login" ? "Login" : "Sign Up"}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+const seg = StyleSheet.create({
+  wrap:        { flexDirection:"row", backgroundColor:MUTED_BG, borderRadius:14, padding:2, marginBottom:22, position:"relative" },
+  pill:        { position:"absolute", top:2, bottom:2, width:"50%", borderRadius:12, backgroundColor:"#fff", shadowColor:NAVY, shadowOpacity:0.08, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:3 },
+  btn:         { flex:1, paddingVertical:12, alignItems:"center" },
+  label:       { fontSize:15, fontWeight:"600", color:MUTED },
+  labelActive: { color:TEXT, fontWeight:"700" },
+});
+
+/* ═══════════════════════════════════════════════════
+   FLOAT LABEL INPUT
+═══════════════════════════════════════════════════ */
+function FloatInput({ label, value, onChangeText, keyboardType, returnKeyType,
+  onSubmitEditing, inputRef, autoCapitalize, error, editable, placeholder }: {
+  label: string; value: string; onChangeText: (t: string) => void;
+  keyboardType?: "default" | "email-address" | "number-pad";
+  returnKeyType?: "next" | "done";
+  onSubmitEditing?: () => void;
+  inputRef?: React.RefObject<TextInput | null>;
+  autoCapitalize?: "none" | "words" | "sentences";
+  error?: string; editable?: boolean; placeholder?: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? ERROR : focused ? GREEN : BORDER;
+  return (
+    <View style={fi.wrap}>
+      <Text style={fi.label}>{label}</Text>
+      <View style={[fi.box, { borderColor }]}>
+        <TextInput
+          ref={inputRef as React.RefObject<TextInput>}
+          style={fi.input}
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType={keyboardType ?? "default"}
+          returnKeyType={returnKeyType ?? "next"}
+          onSubmitEditing={onSubmitEditing}
+          autoCapitalize={autoCapitalize ?? "none"}
+          editable={editable ?? true}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={placeholder ?? ""}
+          placeholderTextColor="#9CA3AF"
+          autoCorrect={false}
+        />
+      </View>
+      {error ? <Text style={fi.err}>{error}</Text> : null}
+    </View>
+  );
+}
+const fi = StyleSheet.create({
+  wrap:  { marginBottom:14 },
+  label: { fontSize:13, fontWeight:"600", color:NAVY, marginBottom:6 },
+  box:   { flexDirection:"row", alignItems:"center", borderWidth:1.5, borderRadius:14, backgroundColor:BG, overflow:"hidden" },
+  input: { flex:1, paddingHorizontal:16, paddingVertical:15, fontSize:15, color:TEXT, fontWeight:"500" },
+  err:   { fontSize:12, color:ERROR, marginTop:4, marginLeft:2 },
+});
+
+/* ═══════════════════════════════════════════════════
+   PHONE INPUT
+═══════════════════════════════════════════════════ */
+function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = true }: {
+  value: string; onChange: (t: string) => void; error?: string;
+  inputRef?: React.RefObject<TextInput | null>; onSubmit?: () => void; editable?: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? ERROR : focused ? GREEN : BORDER;
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={fi.label}>Mobile Number</Text>
+      <View style={[fi.box, { borderColor }]}>
+        <View style={ph.prefix}><Text style={ph.pfx}>🇮🇳  +91</Text></View>
+        <View style={ph.div} />
+        <TextInput
+          ref={inputRef as React.RefObject<TextInput>}
+          style={[fi.input, { flex:1 }]}
+          value={value}
+          onChangeText={t => onChange(t.replace(/\D/g, ""))}
+          keyboardType="number-pad"
+          maxLength={10}
+          returnKeyType="done"
+          onSubmitEditing={onSubmit}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          editable={editable}
+          placeholder="10-digit number"
+          placeholderTextColor="#9CA3AF"
+        />
+      </View>
+      {error ? <Text style={fi.err}>{error}</Text> : null}
+    </View>
+  );
+}
+const ph = StyleSheet.create({
+  prefix: { paddingHorizontal:14, paddingVertical:15 },
+  pfx:    { fontSize:14, fontWeight:"700", color:NAVY },
+  div:    { width:1, height:28, backgroundColor:BORDER },
+});
+
+/* ═══════════════════════════════════════════════════
+   OTP INPUT  — 6 individual boxes
 ═══════════════════════════════════════════════════ */
 const OTP_LEN = 6;
 
@@ -169,96 +359,7 @@ const oi = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
-   LABELED INPUT
-═══════════════════════════════════════════════════ */
-function LabeledInput({ label, value, onChangeText, keyboardType, returnKeyType,
-  onSubmitEditing, inputRef, autoCapitalize, error, editable, placeholder }: {
-  label: string; value: string; onChangeText: (t: string) => void;
-  keyboardType?: "default" | "email-address" | "number-pad";
-  returnKeyType?: "next" | "done";
-  onSubmitEditing?: () => void;
-  inputRef?: React.RefObject<TextInput | null>;
-  autoCapitalize?: "none" | "words" | "sentences";
-  error?: string; editable?: boolean; placeholder?: string;
-}) {
-  const [focused, setFocused] = useState(false);
-  const borderColor = error ? ERROR : focused ? GREEN : BORDER;
-  return (
-    <View style={li.wrap}>
-      <Text style={li.label}>{label}</Text>
-      <View style={[li.box, { borderColor }]}>
-        <TextInput
-          ref={inputRef as React.RefObject<TextInput>}
-          style={li.input}
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType ?? "default"}
-          returnKeyType={returnKeyType ?? "next"}
-          onSubmitEditing={onSubmitEditing}
-          autoCapitalize={autoCapitalize ?? "none"}
-          editable={editable ?? true}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          placeholder={placeholder ?? ""}
-          placeholderTextColor="#9CA3AF"
-          autoCorrect={false}
-        />
-      </View>
-      {error ? <Text style={li.err}>{error}</Text> : null}
-    </View>
-  );
-}
-const li = StyleSheet.create({
-  wrap:  { marginBottom:14 },
-  label: { fontSize:13, fontWeight:"600", color:NAVY, marginBottom:6 },
-  box:   { flexDirection:"row", alignItems:"center", borderWidth:1.5, borderRadius:14, backgroundColor:BG, overflow:"hidden" },
-  input: { flex:1, paddingHorizontal:16, paddingVertical:15, fontSize:15, color:TEXT, fontWeight:"500" },
-  err:   { fontSize:12, color:ERROR, marginTop:4, marginLeft:2 },
-});
-
-/* ═══════════════════════════════════════════════════
-   PHONE INPUT
-═══════════════════════════════════════════════════ */
-function PhoneInput({ label = "Mobile Number", value, onChange, error, inputRef, onSubmit, editable = true }: {
-  label?: string; value: string; onChange: (t: string) => void; error?: string;
-  inputRef?: React.RefObject<TextInput | null>; onSubmit?: () => void; editable?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
-  const borderColor = error ? ERROR : focused ? GREEN : BORDER;
-  return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={li.label}>{label}</Text>
-      <View style={[li.box, { borderColor }]}>
-        <View style={ph.prefix}><Text style={ph.pfx}>🇮🇳  +91</Text></View>
-        <View style={ph.div} />
-        <TextInput
-          ref={inputRef as React.RefObject<TextInput>}
-          style={[li.input, { flex:1 }]}
-          value={value}
-          onChangeText={t => onChange(t.replace(/\D/g, ""))}
-          keyboardType="number-pad"
-          maxLength={10}
-          returnKeyType="done"
-          onSubmitEditing={onSubmit}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          editable={editable}
-          placeholder="10-digit number"
-          placeholderTextColor="#9CA3AF"
-        />
-      </View>
-      {error ? <Text style={li.err}>{error}</Text> : null}
-    </View>
-  );
-}
-const ph = StyleSheet.create({
-  prefix: { paddingHorizontal:14, paddingVertical:15 },
-  pfx:    { fontSize:14, fontWeight:"700", color:NAVY },
-  div:    { width:1, height:28, backgroundColor:BORDER },
-});
-
-/* ═══════════════════════════════════════════════════
-   PRIMARY BUTTON  (flat solid green — no gradient)
+   PRIMARY BUTTON  (flat solid green)
 ═══════════════════════════════════════════════════ */
 function PrimaryBtn({ label, onPress, loading, disabled }: {
   label: string; onPress: () => void; loading?: boolean; disabled?: boolean;
@@ -275,7 +376,7 @@ function PrimaryBtn({ label, onPress, loading, disabled }: {
       <Animated.View style={anim}>
         <View style={[pb.btn, { backgroundColor: active ? GREEN : "#9CA3AF" }]}>
           {loading
-            ? <><ActivityIndicator color="#fff" size="small" /><Text style={[pb.txt,{marginLeft:10}]}>Please wait…</Text></>
+            ? <><ActivityIndicator color="#fff" size="small" /><Text style={[pb.txt, { marginLeft:10 }]}>Please wait…</Text></>
             : <Text style={pb.txt}>{label}</Text>
           }
         </View>
@@ -285,38 +386,7 @@ function PrimaryBtn({ label, onPress, loading, disabled }: {
 }
 const pb = StyleSheet.create({
   btn: { height:56, borderRadius:18, flexDirection:"row", alignItems:"center", justifyContent:"center" },
-  txt: { color:"#fff", fontSize:16, fontWeight:"800", letterSpacing:0.1 },
-});
-
-/* ═══════════════════════════════════════════════════
-   OUTLINE BUTTON  (green border, green text)
-═══════════════════════════════════════════════════ */
-function OutlineBtn({ label, onPress, loading }: {
-  label: string; onPress: () => void; loading?: boolean;
-}) {
-  const sc   = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
-  return (
-    <Pressable
-      onPressIn={() => { sc.value = withSpring(0.97, { damping: 20 }); }}
-      onPressOut={() => { sc.value = withSpring(1,    { damping: 20 }); }}
-      onPress={onPress}
-      disabled={loading}
-    >
-      <Animated.View style={anim}>
-        <View style={ob.btn}>
-          {loading
-            ? <ActivityIndicator color={GREEN} size="small" />
-            : <Text style={ob.txt}>{label}</Text>
-          }
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-}
-const ob = StyleSheet.create({
-  btn: { height:56, borderRadius:18, borderWidth:1.5, borderColor:GREEN, backgroundColor:"transparent", alignItems:"center", justifyContent:"center" },
-  txt: { color:GREEN, fontSize:16, fontWeight:"800", letterSpacing:0.1 },
+  txt: { color:"#fff", fontSize:16, fontWeight:"800", letterSpacing:0.2 },
 });
 
 /* ═══════════════════════════════════════════════════
@@ -334,7 +404,7 @@ function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolea
     >
       <Animated.View style={[gb.btn, loading && { opacity:0.65 }]}>
         {loading
-          ? <><ActivityIndicator color={MUTED} size="small" /><Text style={[gb.txt,{marginLeft:10}]}>Opening Google…</Text></>
+          ? <><ActivityIndicator color={MUTED} size="small" /><Text style={[gb.txt, { marginLeft:10 }]}>Opening Google…</Text></>
           : <>
               <View style={gb.iconBox}><Text style={gb.g}>G</Text></View>
               <Text style={gb.txt}>Continue with Google</Text>
@@ -364,13 +434,13 @@ function OrDivider() {
   );
 }
 const dv = StyleSheet.create({
-  row:  { flexDirection:"row", alignItems:"center", marginVertical:16, gap:12 },
+  row:  { flexDirection:"row", alignItems:"center", marginVertical:18, gap:12 },
   line: { flex:1, height:1, backgroundColor:BORDER },
   txt:  { fontSize:13, fontWeight:"600", color:MUTED },
 });
 
 /* ═══════════════════════════════════════════════════
-   DEV OTP BANNER  (only when SMS delivery fails)
+   DEV OTP BANNER
 ═══════════════════════════════════════════════════ */
 function DevOtpBanner({ code }: { code: string }) {
   return (
@@ -391,36 +461,19 @@ const dob = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
-   BACK BUTTON
+   HELPERS
 ═══════════════════════════════════════════════════ */
-function BackBtn({ onPress }: { onPress: () => void }) {
-  return (
-    <TouchableOpacity style={bk.row} onPress={onPress} activeOpacity={0.7}>
-      <Text style={bk.arr}>←</Text>
-      <Text style={bk.txt}>Back</Text>
-    </TouchableOpacity>
-  );
-}
-const bk = StyleSheet.create({
-  row: { flexDirection:"row", alignItems:"center", gap:6, marginBottom:20 },
-  arr: { fontSize:20, color:NAVY, fontWeight:"700" },
-  txt: { fontSize:14, color:MUTED, fontWeight:"600" },
-});
+const EMPTY_MODAL: ModalCfg = {
+  visible: false, emoji: "", title: "", body: "",
+  primaryLabel: "", primaryAction: () => {},
+  secondaryLabel: "", secondaryAction: () => {},
+};
 
-/* ═══════════════════════════════════════════════════
-   RESEND ROW
-═══════════════════════════════════════════════════ */
-function ResendRow({ countdown, onResend }: { countdown: number; onResend: () => void }) {
-  return (
-    <View style={{ alignItems:"center", marginTop:16 }}>
-      {countdown > 0
-        ? <Text style={{ color:MUTED, fontSize:13 }}>Resend OTP in <Text style={{ fontWeight:"700" }}>{countdown}s</Text></Text>
-        : <TouchableOpacity onPress={onResend} activeOpacity={0.7}>
-            <Text style={{ color:GREEN, fontSize:14, fontWeight:"700" }}>Resend OTP</Text>
-          </TouchableOpacity>
-      }
-    </View>
-  );
+function validate(tab: Tab, name: string, phone: string) {
+  const errs: Record<string, string> = {};
+  if (tab === "signup" && name.trim().length < 2) errs.name = "Full name is required";
+  if (phone.replace(/\D/g, "").length !== 10)     errs.phone = "Enter a valid 10-digit mobile number";
+  return errs;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -430,34 +483,29 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { sendOtp, verifyLogin, registerNew, signInWithGoogle, isAuthenticated } = useAuth();
 
-  const [step, setStep] = useState<Step>("welcome");
+  const [tab,  setTab]  = useState<Tab>("login");
+  const [step, setStep] = useState<Step>("form");
 
-  /* Login fields */
-  const [loginPhone,    setLoginPhone]    = useState("");
-  const [loginPhoneErr, setLoginPhoneErr] = useState("");
-  const [loginNotFound, setLoginNotFound] = useState(false);
+  /* fields */
+  const [loginPhone,  setLoginPhone]  = useState("");
+  const [signupName,  setSignupName]  = useState("");
+  const [signupPhone, setSignupPhone] = useState("");
+  const [fieldErrs,   setFieldErrs]   = useState<Record<string, string>>({});
 
-  /* Register fields */
-  const [regName,      setRegName]      = useState("");
-  const [regPhone,     setRegPhone]     = useState("");
-  const [regNameErr,   setRegNameErr]   = useState("");
-  const [regPhoneErr,  setRegPhoneErr]  = useState("");
-  const [regAlreadyEx, setRegAlreadyEx] = useState(false);
+  /* OTP */
+  const [otpVal,    setOtpVal]    = useState("");
+  const [devOtp,    setDevOtp]    = useState<string | undefined>();
+  const [countdown, setCountdown] = useState(0);
 
-  /* Shared */
-  const [otpVal,       setOtpVal]       = useState("");
-  const [devOtp,       setDevOtp]       = useState<string | undefined>();
-  const [countdown,    setCountdown]    = useState(0);
-  const [loading,      setLoading]      = useState(false);
-  const [gLoading,     setGLoading]     = useState(false);
-  const [successName,  setSuccessName]  = useState("");
+  /* loading */
+  const [loading,  setLoading]  = useState(false);
+  const [gLoading, setGLoading] = useState(false);
 
-  /* Toast */
+  /* toast */
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
 
-  /* Success checkmark animation */
-  const checkScale = useSharedValue(0);
-  const checkAnim  = useAnimatedStyle(() => ({ transform: [{ scale: checkScale.value }] }));
+  /* modal */
+  const [modalCfg, setModalCfg] = useState<ModalCfg>(EMPTY_MODAL);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -470,11 +518,12 @@ export default function LoginScreen() {
     setToastState({ visible:true, msg, kind });
   }, []);
 
-  const hideToast = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
+  const hideToast  = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
+  const closeModal = useCallback(() => setModalCfg(EMPTY_MODAL), []);
 
   useEffect(() => { if (isAuthenticated) router.replace("/(tabs)"); }, [isAuthenticated]);
 
-  /* Countdown timer */
+  /* countdown */
   useEffect(() => {
     if (countdown <= 0) { if (timerRef.current) clearInterval(timerRef.current); return; }
     timerRef.current = setInterval(() => {
@@ -483,108 +532,72 @@ export default function LoginScreen() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [countdown]);
 
-  /* Auto-navigate from success screen after 3s */
-  useEffect(() => {
-    if (step === "success") {
-      checkScale.value = withSpring(1, { damping: 12, stiffness: 200 });
-      const t = setTimeout(() => router.replace("/(tabs)"), 3000);
-      return () => clearTimeout(t);
-    }
-  }, [step]);
-
-  function goToOtp(nextStep: "login-otp" | "register-otp", otp?: string) {
-    setOtpVal("");
-    setDevOtp(otp);
-    setCountdown(60);
-    setStep(nextStep);
+  function switchTab(t: Tab) {
+    setTab(t); setStep("form"); setFieldErrs({});
+    setOtpVal(""); setDevOtp(undefined); setCountdown(0);
+    closeModal();
   }
 
-  /* ── Login flow ── */
-  async function handleLoginSendOtp() {
-    const cleaned = loginPhone.replace(/\D/g, "");
-    if (cleaned.length !== 10) {
-      setLoginPhoneErr("Enter a valid 10-digit mobile number");
-      setLoginNotFound(false);
-      return;
-    }
-    setLoginPhoneErr("");
-    setLoginNotFound(false);
+  async function handleContinue() {
+    const phone = tab === "login" ? loginPhone : signupPhone;
+    const errs  = validate(tab, signupName, phone);
+    if (Object.keys(errs).length) { setFieldErrs(errs); return; }
+    setFieldErrs({});
     setLoading(true);
     try {
-      const res = await sendOtp(loginPhone, "login");
-      goToOtp("login-otp", res.devOtp);
+      const mode = tab === "login" ? "login" : "register";
+      const res  = await sendOtp(phone, mode);
+      setDevOtp(res.devOtp);
+      setStep("otp");
+      setCountdown(60);
     } catch (err: any) {
       const code = ((err as any).code as string ?? "").toLowerCase();
+
       if (code === "not_registered") {
-        setLoginNotFound(true);
-      } else {
-        showToast(err.message ?? "Failed to send OTP. Please try again.");
+        setModalCfg({
+          visible:         true,
+          emoji:           "🔍",
+          title:           "No Account Found",
+          body:            "No account is linked to this mobile number.\nWould you like to create one?",
+          primaryLabel:    "Create Account",
+          primaryAction:   () => { closeModal(); switchTab("signup"); setSignupPhone(loginPhone); },
+          secondaryLabel:  "Cancel",
+          secondaryAction: closeModal,
+        });
+        return;
       }
-    } finally {
-      setLoading(false);
-    }
-  }
 
-  async function handleLoginVerify() {
-    if (otpVal.length !== 6) { showToast("Please enter the 6-digit OTP"); return; }
-    setLoading(true);
-    try {
-      await verifyLogin(loginPhone, otpVal);
-      // isAuthenticated effect redirects automatically
-    } catch (err: any) {
-      showToast(err.message ?? "Incorrect OTP. Please try again.");
-      setOtpVal("");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  /* ── Register flow ── */
-  async function handleRegisterSendOtp() {
-    const nameClean = regName.trim();
-    const cleaned   = regPhone.replace(/\D/g, "");
-    let hasErr = false;
-
-    if (nameClean.length < 2) {
-      setRegNameErr("Please enter your full name (minimum 2 characters)");
-      hasErr = true;
-    } else {
-      setRegNameErr("");
-    }
-
-    if (cleaned.length !== 10) {
-      setRegPhoneErr("Enter a valid 10-digit mobile number");
-      setRegAlreadyEx(false);
-      hasErr = true;
-    } else {
-      setRegPhoneErr("");
-    }
-
-    if (hasErr) return;
-    setRegAlreadyEx(false);
-    setLoading(true);
-    try {
-      const res = await sendOtp(regPhone, "register");
-      goToOtp("register-otp", res.devOtp);
-    } catch (err: any) {
-      const code = ((err as any).code as string ?? "").toLowerCase();
       if (code === "already_registered") {
-        setRegAlreadyEx(true);
-      } else {
-        showToast(err.message ?? "Failed to send OTP. Please try again.");
+        setModalCfg({
+          visible:         true,
+          emoji:           "👤",
+          title:           "Account Already Exists",
+          body:            "An account is already linked to this mobile number.\nPlease login instead.",
+          primaryLabel:    "Login",
+          primaryAction:   () => { closeModal(); switchTab("login"); setLoginPhone(signupPhone); },
+          secondaryLabel:  "Cancel",
+          secondaryAction: closeModal,
+        });
+        return;
       }
+
+      showToast(err.message ?? "Failed to send OTP. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleRegisterVerify() {
+  async function handleVerifyOtp() {
     if (otpVal.length !== 6) { showToast("Please enter the 6-digit OTP"); return; }
     setLoading(true);
+    const phone = tab === "login" ? loginPhone : signupPhone;
     try {
-      await registerNew(regPhone, otpVal, regName.trim());
-      setSuccessName(regName.trim().split(" ")[0] ?? regName.trim());
-      setStep("success");
+      if (tab === "login") {
+        await verifyLogin(phone, otpVal);
+      } else {
+        await registerNew(phone, otpVal, signupName.trim());
+      }
+      showToast("Verified successfully! Welcome to IPO Mint 🎉", "success");
     } catch (err: any) {
       showToast(err.message ?? "Incorrect OTP. Please try again.");
       setOtpVal("");
@@ -595,8 +608,9 @@ export default function LoginScreen() {
 
   async function handleResend() {
     if (countdown > 0) return;
-    if (step === "login-otp")    { await handleLoginSendOtp(); }
-    else                          { await handleRegisterSendOtp(); }
+    setOtpVal(""); setDevOtp(undefined);
+    setStep("form");
+    await handleContinue();
   }
 
   function handleGoogle() {
@@ -605,13 +619,8 @@ export default function LoginScreen() {
     setTimeout(() => setGLoading(false), 10_000);
   }
 
-  /* ── Helpers ── */
-  function phoneDisplay(raw: string) {
-    const d = raw.replace(/\D/g, "");
-    return `+91 ${d.slice(0, 5)} ${d.slice(5)}`.trim();
-  }
-
   const anyBusy = loading || gLoading;
+  const phone   = tab === "login" ? loginPhone : signupPhone;
 
   return (
     <View style={s.root}>
@@ -626,8 +635,8 @@ export default function LoginScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Toast */}
       <ToastBar state={toastState} onDismiss={hideToast} />
+      <AlertModal cfg={modalCfg} />
 
       <KeyboardAvoidingView
         style={{ flex:1 }}
@@ -635,208 +644,122 @@ export default function LoginScreen() {
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
       >
         <ScrollView
-          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 40 }]}
+          contentContainerStyle={[s.scroll, { paddingTop: insets.top + 36, paddingBottom: insets.bottom + 40 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* ── Brand ── */}
-          {step !== "success" && (
-            <View style={s.brand}>
-              <Image source={logo} style={s.wordmark} resizeMode="contain" />
-              <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
-            </View>
-          )}
+          <View style={s.brand}>
+            <Image source={logo} style={s.wordmark} resizeMode="contain" />
+            <Text style={s.tagline}>India's IPO Intelligence Platform</Text>
+          </View>
 
           {/* ── Card ── */}
-          <View style={step === "success" ? s.successWrap : s.card}>
+          <View style={s.card}>
 
-            {/* ════ SCREEN 1 — Welcome ════ */}
-            {step === "welcome" && (
-              <Animated.View key="welcome" entering={FadeIn.duration(220)}>
-                <Text style={s.cardTitle}>Welcome to IPO Mint</Text>
-                <Text style={s.cardSub}>Track every IPO. Never miss an opportunity.</Text>
+            {step === "form" && (
+              <Animated.View key="form" entering={FadeIn.duration(200)}>
+                {/* Tabs */}
+                <SegmentedTabs tab={tab} onChange={switchTab} />
 
-                <View style={{ gap:12, marginTop:8 }}>
+                {/* Sign-up name field */}
+                {tab === "signup" && (
+                  <Animated.View entering={FadeIn.duration(180)}>
+                    <FloatInput
+                      label="Full Name"
+                      value={signupName}
+                      onChangeText={t => { setSignupName(t); setFieldErrs(e => ({ ...e, name: "" })); }}
+                      autoCapitalize="words"
+                      returnKeyType="next"
+                      placeholder="Enter your full name"
+                      error={fieldErrs.name}
+                      editable={!anyBusy}
+                    />
+                  </Animated.View>
+                )}
+
+                {/* Phone input */}
+                <PhoneInput
+                  value={phone}
+                  onChange={t => {
+                    if (tab === "login") setLoginPhone(t);
+                    else setSignupPhone(t);
+                    setFieldErrs(e => ({ ...e, phone: "" }));
+                  }}
+                  error={fieldErrs.phone}
+                  onSubmit={handleContinue}
+                  editable={!anyBusy}
+                />
+
+                {/* Continue button */}
+                <View style={{ marginTop:2, marginBottom:2 }}>
                   <PrimaryBtn
-                    label="Register — Create Account"
-                    onPress={() => setStep("register-details")}
-                  />
-                  <OutlineBtn
-                    label="Login — I already have an account"
-                    onPress={() => setStep("login-phone")}
+                    label="Continue  →"
+                    onPress={handleContinue}
+                    loading={loading}
+                    disabled={anyBusy}
                   />
                 </View>
 
                 <OrDivider />
-
                 <GoogleBtn onPress={handleGoogle} loading={gLoading} />
 
                 <Text style={s.terms}>
                   By continuing you agree to our{" "}
-                  <Text style={s.link}>Terms</Text>{" & "}
+                  <Text style={s.link}>Terms</Text>
+                  {" & "}
                   <Text style={s.link}>Privacy Policy</Text>
                 </Text>
               </Animated.View>
             )}
 
-            {/* ════ SCREEN 2a — Login: Phone ════ */}
-            {step === "login-phone" && (
-              <Animated.View key="login-phone" entering={FadeIn.duration(220)}>
-                <BackBtn onPress={() => { setLoginPhoneErr(""); setLoginNotFound(false); setStep("welcome"); }} />
-                <Text style={s.cardTitle}>Login to IPO Mint</Text>
-                <Text style={s.cardSub}>Enter your registered mobile number</Text>
+            {step === "otp" && (
+              <Animated.View key="otp" entering={FadeIn.duration(200)}>
+                {/* Back link */}
+                <TouchableOpacity
+                  style={s.backRow}
+                  onPress={() => { setStep("form"); setOtpVal(""); setDevOtp(undefined); setCountdown(0); }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={s.backArr}>←</Text>
+                  <Text style={s.backTxt}>Back</Text>
+                </TouchableOpacity>
 
-                <View style={{ marginTop:16 }}>
-                  <PhoneInput
-                    label="Registered Mobile Number"
-                    value={loginPhone}
-                    onChange={t => { setLoginPhone(t); setLoginPhoneErr(""); setLoginNotFound(false); }}
-                    error={loginPhoneErr}
-                    onSubmit={handleLoginSendOtp}
-                    editable={!anyBusy}
-                  />
-
-                  {loginNotFound && (
-                    <View style={s.inlineErr}>
-                      <Text style={s.inlineErrMsg}>
-                        No account found with this mobile number.{"\n"}Please register to create your account.
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setLoginNotFound(false);
-                          setRegPhone(loginPhone);
-                          setStep("register-details");
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={s.inlineLink}>Register Now →</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  <View style={{ marginTop:6 }}>
-                    <PrimaryBtn label="Send OTP" onPress={handleLoginSendOtp} loading={loading} disabled={anyBusy} />
-                  </View>
-                </View>
-              </Animated.View>
-            )}
-
-            {/* ════ SCREEN 2b — Login: OTP ════ */}
-            {step === "login-otp" && (
-              <Animated.View key="login-otp" entering={FadeIn.duration(220)}>
-                <BackBtn onPress={() => { setOtpVal(""); setDevOtp(undefined); setCountdown(0); setStep("login-phone"); }} />
-                <Text style={s.cardTitle}>Verify OTP</Text>
-                <Text style={s.cardSub}>OTP sent to {phoneDisplay(loginPhone)}</Text>
-
-                {devOtp && <DevOtpBanner code={devOtp} />}
-
-                <OtpInput value={otpVal} onChange={setOtpVal} autoFocus disabled={loading} />
-                <ResendRow countdown={countdown} onResend={handleResend} />
-
-                <View style={{ marginTop:16 }}>
-                  <PrimaryBtn label="Verify & Login" onPress={handleLoginVerify} loading={loading} disabled={anyBusy} />
-                </View>
-              </Animated.View>
-            )}
-
-            {/* ════ SCREEN 3a — Register: Details ════ */}
-            {step === "register-details" && (
-              <Animated.View key="reg-details" entering={FadeIn.duration(220)}>
-                <BackBtn onPress={() => { setRegNameErr(""); setRegPhoneErr(""); setRegAlreadyEx(false); setStep("welcome"); }} />
-                <Text style={s.cardTitle}>Create Account</Text>
-                <Text style={s.cardSub}>Join IPO Mint to track your investments</Text>
-
-                <View style={{ marginTop:16 }}>
-                  <LabeledInput
-                    label="Full Name"
-                    value={regName}
-                    onChangeText={t => { setRegName(t); setRegNameErr(""); }}
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                    placeholder="Enter your full name"
-                    error={regNameErr}
-                    editable={!anyBusy}
-                  />
-
-                  <PhoneInput
-                    label="Mobile Number"
-                    value={regPhone}
-                    onChange={t => { setRegPhone(t); setRegPhoneErr(""); setRegAlreadyEx(false); }}
-                    error={regPhoneErr}
-                    onSubmit={handleRegisterSendOtp}
-                    editable={!anyBusy}
-                  />
-
-                  {regAlreadyEx && (
-                    <View style={s.inlineErr}>
-                      <Text style={s.inlineErrMsg}>
-                        An account already exists with this mobile number.{"\n"}Please login to continue.
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setRegAlreadyEx(false);
-                          setLoginPhone(regPhone);
-                          setStep("login-phone");
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={s.inlineLink}>Login →</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  <View style={{ marginTop:6 }}>
-                    <PrimaryBtn label="Send OTP" onPress={handleRegisterSendOtp} loading={loading} disabled={anyBusy} />
-                  </View>
-                </View>
-              </Animated.View>
-            )}
-
-            {/* ════ SCREEN 3b — Register: OTP ════ */}
-            {step === "register-otp" && (
-              <Animated.View key="reg-otp" entering={FadeIn.duration(220)}>
-                <BackBtn onPress={() => { setOtpVal(""); setDevOtp(undefined); setCountdown(0); setStep("register-details"); }} />
-                <Text style={s.cardTitle}>Verify OTP</Text>
-                <Text style={s.cardSub}>OTP sent to {phoneDisplay(regPhone)}</Text>
-
-                {devOtp && <DevOtpBanner code={devOtp} />}
-
-                <OtpInput value={otpVal} onChange={setOtpVal} autoFocus disabled={loading} />
-                <ResendRow countdown={countdown} onResend={handleResend} />
-
-                <View style={{ marginTop:16 }}>
-                  <PrimaryBtn label="Verify & Create Account" onPress={handleRegisterVerify} loading={loading} disabled={anyBusy} />
-                </View>
-              </Animated.View>
-            )}
-
-            {/* ════ SCREEN 4 — Registration Success ════ */}
-            {step === "success" && (
-              <Animated.View key="success" entering={FadeIn.duration(300)} style={s.successCard}>
-                <Animated.View style={[s.checkCircle, checkAnim]}>
-                  <Text style={s.checkIcon}>✓</Text>
-                </Animated.View>
-
-                <Text style={s.successTitle}>Welcome to IPO Mint!</Text>
-                <Text style={s.successSub}>
-                  Hello, <Text style={{ fontWeight:"800", color:GREEN }}>{successName}</Text>!{"\n"}Your account is ready. Start exploring IPOs.
+                <Text style={s.otpTitle}>Verify OTP</Text>
+                <Text style={s.otpSub}>
+                  OTP sent to{" "}
+                  <Text style={{ fontWeight:"700", color:NAVY }}>
+                    +91 {phone.slice(0, 5)} {phone.slice(5)}
+                  </Text>
                 </Text>
 
-                <TouchableOpacity
-                  style={s.successBtn}
-                  onPress={() => router.replace("/(tabs)")}
-                  activeOpacity={0.85}
-                >
-                  <Text style={s.successBtnTxt}>Start Exploring IPOs →</Text>
-                </TouchableOpacity>
+                {devOtp && <DevOtpBanner code={devOtp} />}
+
+                <OtpInput value={otpVal} onChange={setOtpVal} autoFocus disabled={loading} />
+
+                {/* Resend */}
+                <View style={s.resendRow}>
+                  {countdown > 0
+                    ? <Text style={s.resendTimer}>Resend OTP in <Text style={{ fontWeight:"700" }}>{countdown}s</Text></Text>
+                    : <TouchableOpacity onPress={handleResend} activeOpacity={0.7}>
+                        <Text style={s.resendLink}>Resend OTP</Text>
+                      </TouchableOpacity>
+                  }
+                </View>
+
+                <View style={{ marginTop:16 }}>
+                  <PrimaryBtn
+                    label={tab === "login" ? "Verify & Login  →" : "Verify & Create Account  →"}
+                    onPress={handleVerifyOtp}
+                    loading={loading}
+                    disabled={anyBusy}
+                  />
+                </View>
               </Animated.View>
             )}
-
           </View>
 
-          {step !== "success" && (
-            <Text style={s.footer}>🔒 Secure sign-in · IPO Mint</Text>
-          )}
+          <Text style={s.footer}>Secure sign-in 🔒  IPO Mint</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -850,8 +773,8 @@ const s = StyleSheet.create({
   root:  { flex:1 },
   scroll:{ paddingHorizontal:20, flexGrow:1 },
 
-  brand:    { alignItems:"center", marginBottom:32 },
-  wordmark: { width: Math.min(W * 0.58, 220), height: 44 },
+  brand:    { alignItems:"center", marginBottom:28 },
+  wordmark: { width: Math.min(W * 0.62, 240), height: 50 },
   tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.2 },
 
   card: {
@@ -859,36 +782,23 @@ const s = StyleSheet.create({
     borderRadius:22,
     padding:24,
     shadowColor:"#000",
-    shadowOpacity:0.18,
-    shadowRadius:28,
-    shadowOffset:{width:0,height:10},
-    elevation:10,
+    shadowOpacity:0.14,
+    shadowRadius:24,
+    shadowOffset:{ width:0, height:8 },
+    elevation:8,
   },
 
-  cardTitle: { fontSize:22, fontWeight:"800", color:TEXT, marginBottom:6 },
-  cardSub:   { fontSize:14, color:MUTED, marginBottom:4, lineHeight:20 },
+  terms: { textAlign:"center", color:MUTED, fontSize:12, marginTop:18, lineHeight:18 },
+  link:  { color:GREEN, fontWeight:"700" },
+  footer:{ textAlign:"center", color:MUTED, fontSize:12, marginTop:28 },
 
-  /* Inline error blocks */
-  inlineErr:    { backgroundColor:"#FEF2F2", borderRadius:12, padding:14, marginBottom:14, borderWidth:1, borderColor:"#FECACA" },
-  inlineErrMsg: { fontSize:13, color:"#991B1B", lineHeight:19, marginBottom:8 },
-  inlineLink:   { fontSize:14, fontWeight:"800", color:GREEN },
-
-  terms:  { textAlign:"center", color:MUTED, fontSize:12, marginTop:18, lineHeight:18 },
-  link:   { color:GREEN, fontWeight:"700" },
-  footer: { textAlign:"center", color:MUTED, fontSize:12, marginTop:28 },
-
-  /* Success screen */
-  successWrap: { alignItems:"center" },
-  successCard: { alignItems:"center", paddingVertical:16 },
-  checkCircle: {
-    width:88, height:88, borderRadius:44,
-    backgroundColor:GREEN, alignItems:"center", justifyContent:"center",
-    marginBottom:28,
-    shadowColor:GREEN, shadowOpacity:0.35, shadowRadius:20, shadowOffset:{width:0,height:8}, elevation:12,
-  },
-  checkIcon:    { fontSize:42, color:"#fff", fontWeight:"800" },
-  successTitle: { fontSize:26, fontWeight:"800", color:TEXT, textAlign:"center", marginBottom:12 },
-  successSub:   { fontSize:15, color:MUTED, textAlign:"center", lineHeight:24, marginBottom:36 },
-  successBtn:   { backgroundColor:GREEN, borderRadius:18, paddingVertical:16, paddingHorizontal:32, shadowColor:GREEN, shadowOpacity:0.3, shadowRadius:12, shadowOffset:{width:0,height:6}, elevation:8 },
-  successBtnTxt:{ color:"#fff", fontSize:16, fontWeight:"800", letterSpacing:0.2 },
+  /* OTP step */
+  backRow:  { flexDirection:"row", alignItems:"center", gap:6, marginBottom:20 },
+  backArr:  { fontSize:20, color:NAVY, fontWeight:"700" },
+  backTxt:  { fontSize:14, color:MUTED, fontWeight:"600" },
+  otpTitle: { fontSize:22, fontWeight:"800", color:TEXT, marginBottom:6 },
+  otpSub:   { fontSize:14, color:MUTED, marginBottom:16, lineHeight:20 },
+  resendRow:   { alignItems:"center", marginTop:14 },
+  resendTimer: { color:MUTED, fontSize:13 },
+  resendLink:  { color:GREEN, fontSize:14, fontWeight:"700" },
 });

@@ -16,14 +16,17 @@ import { useAuth } from "@/context/AuthContext";
 
 const { width: W } = Dimensions.get("window");
 
-/* ── Brand colours ────────────────────────────────── */
-const GREEN       = "#16A34A";
-const GREEN_DARK  = "#15803D";
-const GREEN_LIGHT = "#F0FDF4";
-const BORDER      = "#E5E7EB";
-const MUTED       = "#6B7280";
-const TEXT        = "#111827";
-const ERROR       = "#DC2626";
+/* ── IPO Mint brand tokens (mirrors constants/colors.ts) ── */
+const GREEN         = "#16A34A";
+const GREEN_DARK    = "#15803D";
+const GREEN_LIGHT   = "#DCFCE7";   // app secondary
+const NAVY          = "#0B1A2E";   // app text / gradientStart
+const BG            = "#F4FAF6";   // app background
+const BORDER        = "#D1EAD9";   // app border
+const MUTED_BG      = "#EFF6F2";   // app muted
+const MUTED         = "#6B7280";   // app mutedForeground
+const TEXT          = "#0B1A2E";   // app foreground
+const ERROR         = "#EF4444";   // app destructive
 
 const logo = require("@/assets/images/ipo-mint-logo.png");
 
@@ -130,15 +133,15 @@ function AlertModal({ cfg }: { cfg: ModalCfg }) {
   );
 }
 const am = StyleSheet.create({
-  overlay:   { flex:1, backgroundColor:"rgba(17,24,39,0.55)", alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
-  box:       { backgroundColor:"#fff", borderRadius:24, padding:28, width:"100%", alignItems:"center", shadowColor:"#000", shadowOpacity:0.18, shadowRadius:30, shadowOffset:{width:0,height:10}, elevation:20 },
-  emojiWrap: { width:64, height:64, borderRadius:32, backgroundColor:"#F9FAFB", alignItems:"center", justifyContent:"center", marginBottom:16 },
+  overlay:   { flex:1, backgroundColor:"rgba(11,26,46,0.60)", alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
+  box:       { backgroundColor:"#fff", borderRadius:24, padding:28, width:"100%", alignItems:"center", shadowColor:NAVY, shadowOpacity:0.20, shadowRadius:32, shadowOffset:{width:0,height:10}, elevation:20 },
+  emojiWrap: { width:64, height:64, borderRadius:32, backgroundColor:MUTED_BG, alignItems:"center", justifyContent:"center", marginBottom:16 },
   emoji:     { fontSize:30 },
   title:     { fontSize:19, fontWeight:"800", color:TEXT, textAlign:"center", marginBottom:8 },
   body:      { fontSize:14, color:MUTED, textAlign:"center", lineHeight:22, marginBottom:24 },
   btns:      { flexDirection:"row", gap:10, width:"100%" },
   secBtn:    { flex:1, paddingVertical:14, borderRadius:14, borderWidth:1.5, borderColor:BORDER, alignItems:"center" },
-  secTxt:    { fontSize:14, fontWeight:"700", color:"#374151" },
+  secTxt:    { fontSize:14, fontWeight:"700", color:NAVY },
   priBtn:    { flex:1, paddingVertical:14, borderRadius:14, alignItems:"center" },
   priTxt:    { fontSize:14, fontWeight:"800", color:"#fff" },
 });
@@ -171,8 +174,8 @@ function SegmentedTabs({ tab, onChange }: { tab: "login"|"signup"; onChange: (t:
   );
 }
 const seg = StyleSheet.create({
-  wrap:        { flexDirection:"row", backgroundColor:"#F0F2F5", borderRadius:14, padding:2, marginBottom:24, position:"relative" },
-  pill:        { position:"absolute", top:2, bottom:2, width:"50%", borderRadius:12, backgroundColor:"#fff", shadowColor:"#000", shadowOpacity:0.08, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:3 },
+  wrap:        { flexDirection:"row", backgroundColor:MUTED_BG, borderRadius:14, padding:2, marginBottom:24, position:"relative" },
+  pill:        { position:"absolute", top:2, bottom:2, width:"50%", borderRadius:12, backgroundColor:"#fff", shadowColor:NAVY, shadowOpacity:0.08, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:3 },
   btn:         { flex:1, paddingVertical:11, alignItems:"center" },
   label:       { fontSize:14, fontWeight:"600", color:MUTED },
   labelActive: { color:TEXT },
@@ -224,8 +227,8 @@ function FloatInput(p: FloatInputProps) {
 }
 const fi = StyleSheet.create({
   wrap:  { marginBottom:14 },
-  label: { fontSize:13, fontWeight:"600", color:"#374151", marginBottom:6 },
-  box:   { flexDirection:"row", alignItems:"center", borderWidth:1.5, borderRadius:14, backgroundColor:"#FAFAFA", overflow:"hidden" },
+  label: { fontSize:13, fontWeight:"600", color:NAVY, marginBottom:6 },
+  box:   { flexDirection:"row", alignItems:"center", borderWidth:1.5, borderRadius:14, backgroundColor:BG, overflow:"hidden" },
   input: { flex:1, paddingHorizontal:16, paddingVertical:15, fontSize:15, color:TEXT, fontWeight:"500" },
   err:   { fontSize:12, color:ERROR, marginTop:4, marginLeft:2 },
 });
@@ -267,7 +270,7 @@ function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = tru
 }
 const ph = StyleSheet.create({
   prefix: { paddingHorizontal:14, paddingVertical:15 },
-  pfx:    { fontSize:14, fontWeight:"700", color:"#374151" },
+  pfx:    { fontSize:14, fontWeight:"700", color:NAVY },
   div:    { width:1, height:28, backgroundColor:BORDER },
 });
 
@@ -354,7 +357,7 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
 }
 const oi = StyleSheet.create({
   row:       { flexDirection:"row", justifyContent:"center", gap:8, marginVertical:10 },
-  box:       { borderWidth:1.5, borderColor:BORDER, borderRadius:14, backgroundColor:"#FAFAFA", alignItems:"center", justifyContent:"center", textAlign:"center", fontSize:22, fontWeight:"800", color:TEXT },
+  box:       { borderWidth:1.5, borderColor:BORDER, borderRadius:14, backgroundColor:BG, alignItems:"center", justifyContent:"center", textAlign:"center", fontSize:22, fontWeight:"800", color:TEXT },
   boxFilled: { borderColor:GREEN, backgroundColor:GREEN_LIGHT, color:GREEN_DARK },
   boxActive: { borderColor:GREEN, borderWidth:2 },
 });
@@ -420,10 +423,10 @@ function GoogleBtn({ onPress, loading }: { onPress: () => void; loading?: boolea
   );
 }
 const gb = StyleSheet.create({
-  btn:     { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:"#000", shadowOpacity:0.04, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:2 },
-  iconBox: { width:30, height:30, borderRadius:8, backgroundColor:"#F8F9FA", alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:"#E8EAED" },
+  btn:     { height:54, borderRadius:16, borderWidth:1.5, borderColor:BORDER, backgroundColor:"#fff", flexDirection:"row", alignItems:"center", justifyContent:"center", gap:10, shadowColor:NAVY, shadowOpacity:0.05, shadowRadius:6, shadowOffset:{width:0,height:2}, elevation:2 },
+  iconBox: { width:30, height:30, borderRadius:8, backgroundColor:BG, alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:BORDER },
   g:       { fontSize:17, fontWeight:"800", color:"#4285F4" },
-  txt:     { fontSize:15, fontWeight:"700", color:"#3C4043" },
+  txt:     { fontSize:15, fontWeight:"700", color:NAVY },
 });
 
 /* ═══════════════════════════════════════════════════
@@ -440,8 +443,8 @@ function OrDivider() {
 }
 const dv = StyleSheet.create({
   row:  { flexDirection:"row", alignItems:"center", marginVertical:18, gap:12 },
-  line: { flex:1, height:1, backgroundColor:"#EAECEF" },
-  txt:  { fontSize:13, fontWeight:"600", color:"#9CA3AF" },
+  line: { flex:1, height:1, backgroundColor:BORDER },
+  txt:  { fontSize:13, fontWeight:"600", color:MUTED },
 });
 
 /* ═══════════════════════════════════════════════════
@@ -640,17 +643,18 @@ export default function LoginScreen() {
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
-      {/* Premium gradient background */}
+      {/* IPO Mint brand background gradient */}
       <LinearGradient
-        colors={["#FFFFFF", "#F5F9FF", "#EEF6FF"]}
+        colors={[BG, "#ECFDF5", BG]}
         style={StyleSheet.absoluteFill}
-        start={{x:0, y:0}} end={{x:0.3, y:1}}
+        start={{x:0, y:0}} end={{x:0.4, y:1}}
       />
 
-      {/* Soft decorative circles */}
+      {/* Soft brand-colour decorative circles */}
       <View style={[s.deco, s.decoTopRight]} />
       <View style={[s.deco, s.decoMidLeft]} />
       <View style={[s.deco, s.decoBotRight]} />
+      <View style={[s.deco, s.decoTopLeft]} />
 
       {/* Toast (above everything) */}
       <ToastBar state={toastState} onDismiss={hideToast} />
@@ -798,27 +802,28 @@ const s = StyleSheet.create({
   root:  { flex:1 },
   scroll:{ paddingHorizontal:20, flexGrow:1 },
 
-  /* decorative blurred circles */
+  /* IPO Mint brand decorative circles — very low opacity */
   deco:         { position:"absolute", borderRadius:9999 },
-  decoTopRight: { width:220, height:220, top:-50, right:-60, backgroundColor:"#DBEAFE", opacity:0.45 },
-  decoMidLeft:  { width:150, height:150, top:260, left:-55,  backgroundColor:"#D1FAE5", opacity:0.5 },
-  decoBotRight: { width:280, height:280, bottom:-70, right:-80, backgroundColor:"#DBEAFE", opacity:0.35 },
+  decoTopRight: { width:240, height:240, top:-55,   right:-65,  backgroundColor:GREEN, opacity:0.06 },
+  decoTopLeft:  { width:160, height:160, top:-30,   left:-50,   backgroundColor:NAVY,  opacity:0.05 },
+  decoMidLeft:  { width:180, height:180, top:300,   left:-70,   backgroundColor:GREEN, opacity:0.07 },
+  decoBotRight: { width:300, height:300, bottom:-80, right:-80,  backgroundColor:NAVY,  opacity:0.05 },
 
   brand:    { alignItems:"center", marginBottom:32 },
   wordmark: { width: Math.min(W * 0.58, 220), height: 44 },
-  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.1 },
+  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.2 },
 
   card: {
-    backgroundColor:"rgba(255,255,255,0.92)",
-    borderRadius:24,
+    backgroundColor:"rgba(255,255,255,0.96)",
+    borderRadius:22,
     padding:24,
-    borderWidth:1,
-    borderColor:"rgba(229,231,235,0.7)",
-    shadowColor:"#1E40AF",
-    shadowOpacity:0.07,
+    borderWidth:1.5,
+    borderColor:BORDER,
+    shadowColor:NAVY,
+    shadowOpacity:0.10,
     shadowRadius:24,
     shadowOffset:{width:0,height:8},
-    elevation:5,
+    elevation:6,
   },
 
   terms:    { textAlign:"center", color:MUTED, fontSize:12, marginTop:18, lineHeight:18 },
@@ -826,7 +831,7 @@ const s = StyleSheet.create({
   switchTxt:{ fontSize:14, color:MUTED },
 
   back:    { flexDirection:"row", alignItems:"center", gap:6, marginBottom:20 },
-  backArr: { fontSize:20, color:"#374151", fontWeight:"700" },
+  backArr: { fontSize:20, color:NAVY, fontWeight:"700" },
   backLbl: { fontSize:14, color:MUTED, fontWeight:"500" },
 
   otpTitle: { fontSize:22, fontWeight:"800", color:TEXT, marginBottom:6 },
@@ -836,5 +841,5 @@ const s = StyleSheet.create({
   countdown: { color:MUTED, fontSize:13 },
   resendLnk: { color:GREEN, fontSize:14, fontWeight:"700" },
 
-  footer: { textAlign:"center", color:"#9CA3AF", fontSize:12, marginTop:28 },
+  footer: { textAlign:"center", color:MUTED, fontSize:12, marginTop:28 },
 });

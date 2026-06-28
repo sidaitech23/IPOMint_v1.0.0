@@ -7,7 +7,9 @@ import {
 import Animated, {
   useSharedValue, useAnimatedStyle, withSpring, withTiming,
   FadeIn, interpolate, Extrapolation,
+  withDelay, Easing, useAnimatedProps,
 } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +17,9 @@ import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 
 const { width: W, height: H } = Dimensions.get("window");
+
+/* Animated SVG path — created once at module level */
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /* ── Responsive breakpoints ─────────────────────────────────────────────────── */
 const SMALL    = H < 700;   // e.g. SE, short Android
@@ -482,6 +487,147 @@ const dob = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
+   SUCCESS OVERLAY
+═══════════════════════════════════════════════════ */
+/* Checkmark path: M22,52 L42,72 L78,32  ≈ 90 units total dash length */
+const CHECK_DASH = 92;
+
+interface SuccessOverlayProps {
+  visible:  boolean;
+  title:    string;
+  subtitle: string;
+  onDone:   () => void;
+}
+
+function SuccessOverlay({ visible, title, subtitle, onDone }: SuccessOverlayProps) {
+  const backdropOp = useSharedValue(0);
+  const circleSc   = useSharedValue(0.4);
+  const circleOp   = useSharedValue(0);
+  const dashOffset = useSharedValue(CHECK_DASH);
+  const textOp     = useSharedValue(0);
+  const r1Sc       = useSharedValue(1);
+  const r1Op       = useSharedValue(0.35);
+  const r2Sc       = useSharedValue(1);
+  const r2Op       = useSharedValue(0.2);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    /* 1 — backdrop fade-in (150ms) */
+    backdropOp.value = withTiming(1, { duration: 150 });
+
+    /* 2 — circle pops in */
+    circleOp.value = withTiming(1, { duration: 120 });
+    circleSc.value = withDelay(60, withSpring(1, { damping: 13, stiffness: 210 }));
+
+    /* 3 — two ripple rings expand outward */
+    r1Sc.value = withDelay(160, withTiming(2.2, { duration: 720, easing: Easing.out(Easing.quad) }));
+    r1Op.value = withDelay(160, withTiming(0,   { duration: 720 }));
+    r2Sc.value = withDelay(320, withTiming(2.2, { duration: 720, easing: Easing.out(Easing.quad) }));
+    r2Op.value = withDelay(320, withTiming(0,   { duration: 720 }));
+
+    /* 4 — checkmark draws (stroke-dash unwinds) */
+    dashOffset.value = withDelay(260, withTiming(0, { duration: 400, easing: Easing.out(Easing.ease) }));
+
+    /* 5 — title + subtitle fade in */
+    textOp.value = withDelay(540, withTiming(1, { duration: 300 }));
+
+    /* 6 — hold 800ms then fade out → navigate */
+    const nav = setTimeout(() => {
+      backdropOp.value = withTiming(0, { duration: 230 });
+      setTimeout(onDone, 250);
+    }, 1520);
+
+    return () => clearTimeout(nav);
+  }, [visible]);
+
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOp.value }));
+  const circleStyle   = useAnimatedStyle(() => ({
+    opacity: circleOp.value,
+    transform: [{ scale: circleSc.value }],
+  }));
+  const textStyle     = useAnimatedStyle(() => ({ opacity: textOp.value }));
+  const r1Style       = useAnimatedStyle(() => ({
+    opacity: r1Op.value, transform: [{ scale: r1Sc.value }],
+  }));
+  const r2Style       = useAnimatedStyle(() => ({
+    opacity: r2Op.value, transform: [{ scale: r2Sc.value }],
+  }));
+  const checkProps = useAnimatedProps(() => ({
+    strokeDashoffset: dashOffset.value,
+  }));
+
+  return (
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
+      <Animated.View style={[sv.backdrop, backdropStyle]}>
+        <View style={sv.center}>
+          {/* Ripple rings */}
+          <Animated.View style={[sv.ripple, r1Style]} />
+          <Animated.View style={[sv.ripple, r2Style]} />
+
+          {/* Green circle with SVG checkmark */}
+          <Animated.View style={[sv.circle, circleStyle]}>
+            <Svg width={88} height={88} viewBox="0 0 100 100">
+              <AnimatedPath
+                d="M 22 52 L 42 72 L 78 32"
+                stroke="#FFFFFF"
+                strokeWidth={7.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                strokeDasharray={`${CHECK_DASH} ${CHECK_DASH}`}
+                animatedProps={checkProps}
+              />
+            </Svg>
+          </Animated.View>
+
+          {/* Title + subtitle */}
+          <Animated.View style={[sv.textBox, textStyle]}>
+            <Text style={sv.title}>{title}</Text>
+            <Text style={sv.subtitle}>{subtitle}</Text>
+          </Animated.View>
+        </View>
+      </Animated.View>
+    </Modal>
+  );
+}
+
+const sv = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(11,26,46,0.68)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  center: { alignItems: "center" },
+  ripple: {
+    position: "absolute",
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    borderWidth: 2,
+    borderColor: GREEN,
+    backgroundColor: "transparent",
+  },
+  circle: {
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: GREEN,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: GREEN,
+    shadowOpacity: 0.55,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 16,
+  },
+  textBox: { marginTop: 28, alignItems: "center", gap: 6 },
+  title:   { fontSize: 20, fontWeight: "800", color: "#FFFFFF", letterSpacing: 0.2 },
+  subtitle:{ fontSize: 15, fontWeight: "500", color: "rgba(255,255,255,0.78)" },
+});
+
+/* ═══════════════════════════════════════════════════
    HELPERS
 ═══════════════════════════════════════════════════ */
 const EMPTY_MODAL: ModalCfg = {
@@ -521,6 +667,11 @@ export default function LoginScreen() {
   /* loading */
   const [loading,  setLoading]  = useState(false);
   const [gLoading, setGLoading] = useState(false);
+
+  /* success overlay */
+  const [successVisible,  setSuccessVisible]  = useState(false);
+  const [successTitle,    setSuccessTitle]    = useState("");
+  const [successSubtitle, setSuccessSubtitle] = useState("");
 
   /* toast */
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
@@ -642,16 +793,27 @@ export default function LoginScreen() {
     try {
       if (tab === "login") {
         await verifyLogin(phone, otpVal);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setSuccessTitle("Login Successful");
+        setSuccessSubtitle("Welcome back!");
       } else {
         await registerNew(phone, otpVal, signupName.trim());
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setSuccessTitle("Account Created Successfully");
+        setSuccessSubtitle("Welcome to IPO Mint!");
       }
-      showToast("Verified successfully! Welcome to IPO Mint 🎉", "success");
+      setSuccessVisible(true);
     } catch (err: any) {
       showToast(err.message ?? "Incorrect OTP. Please try again.");
       setOtpVal("");
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSuccessDone() {
+    setSuccessVisible(false);
+    router.replace("/(tabs)");
   }
 
   async function handleResend() {
@@ -692,6 +854,12 @@ export default function LoginScreen() {
 
       <ToastBar state={toastState} onDismiss={hideToast} />
       <AlertModal cfg={modalCfg} />
+      <SuccessOverlay
+        visible={successVisible}
+        title={successTitle}
+        subtitle={successSubtitle}
+        onDone={handleSuccessDone}
+      />
 
       <KeyboardAvoidingView
         style={{ flex:1 }}

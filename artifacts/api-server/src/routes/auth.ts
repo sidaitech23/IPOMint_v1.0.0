@@ -48,7 +48,7 @@ router.post("/auth/send-otp", async (req, res) => {
 
 // ── POST /api/auth/verify-otp ─────────────────────────────────────────────────
 router.post("/auth/verify-otp", async (req, res) => {
-  const { phone, otp } = req.body as { phone?: string; otp?: string };
+  const { phone, otp, name, email } = req.body as { phone?: string; otp?: string; name?: string; email?: string };
   const cleaned = (phone ?? "").replace(/\D/g, "");
   if (cleaned.length !== 10) {
     res.status(400).json({ error: "Invalid phone number" });
@@ -81,16 +81,23 @@ router.post("/auth/verify-otp", async (req, res) => {
   const existing = await db.select().from(usersTable)
     .where(eq(usersTable.id, userId)).limit(1);
 
+  const cleanName  = (name  ?? "").trim();
+  const cleanEmail = (email ?? "").trim().toLowerCase();
+
   if (existing.length) {
     await db.update(usersTable)
-      .set({ lastSeenAt: new Date() })
+      .set({
+        lastSeenAt: new Date(),
+        ...(cleanName  ? { name: cleanName }   : {}),
+        ...(cleanEmail ? { email: cleanEmail } : {}),
+      })
       .where(eq(usersTable.id, userId));
   } else {
     await db.insert(usersTable).values({
       id:           userId,
       phone:        fullPhone,
-      email:        null,
-      name:         "",
+      email:        cleanEmail || null,
+      name:         cleanName,
       photoUrl:     "",
       authProvider: "phone",
       role:         "user",
@@ -109,8 +116,10 @@ router.post("/auth/verify-otp", async (req, res) => {
     createdAt: new Date(),
   }).catch(() => {});
 
-  const dbUser = existing[0];
-  const token  = generateJwt({
+  const dbUser     = existing[0];
+  const resolvedName  = cleanName  || dbUser?.name  || "";
+  const resolvedEmail = cleanEmail || dbUser?.email || null;
+  const token = generateJwt({
     userId,
     phone: fullPhone,
     role:  dbUser?.role ?? "user",
@@ -121,7 +130,8 @@ router.post("/auth/verify-otp", async (req, res) => {
     user: {
       id:       userId,
       phone:    fullPhone,
-      name:     dbUser?.name     ?? "",
+      email:    resolvedEmail,
+      name:     resolvedName,
       photoUrl: dbUser?.photoUrl ?? "",
       role:     dbUser?.role     ?? "user",
     },

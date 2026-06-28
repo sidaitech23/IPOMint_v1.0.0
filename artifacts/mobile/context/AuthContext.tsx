@@ -19,7 +19,7 @@ interface AuthContextValue {
   isLoading:       boolean;
   isAuthenticated: boolean;
   sendOtp:         (phone: string) => Promise<{ devOtp?: string }>;
-  verifyOtp:       (phone: string, otp: string) => Promise<void>;
+  verifyOtp:       (phone: string, otp: string, opts?: { name?: string; email?: string }) => Promise<void>;
   signInWithGoogle: () => void;
   signOut:         () => Promise<void>;
   getToken:        () => string;
@@ -86,12 +86,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { devOtp: data.devOtp };
   }
 
-  async function verifyOtp(phone: string, otp: string): Promise<void> {
+  async function verifyOtp(phone: string, otp: string, opts?: { name?: string; email?: string }): Promise<void> {
     const cleaned = phone.replace(/\D/g, "");
     const res  = await fetch(`${API}/api/auth/verify-otp`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned, otp }),
+      body:    JSON.stringify({ phone: cleaned, otp, ...opts }),
     });
     const data = await res.json() as {
       error?: string;

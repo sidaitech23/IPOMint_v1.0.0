@@ -33,15 +33,13 @@ export async function sendOtpViaSms(
   const apiKey = process.env.FAST2SMS_API_KEY;
 
   if (!apiKey || apiKey === "mock") {
-    console.log(`[DEV OTP] ${phone} → ${otp}`);
     return { success: true, message: "dev" };
   }
 
   try {
-    // Quick SMS route (route=q) — no DLT registration required
     const params = new URLSearchParams({
       route:   "q",
-      message: `Your IPO Mint OTP is ${otp}. Valid for 10 minutes. Do not share with anyone.`,
+      message: `Your IPO Mint OTP is ${otp}. Valid for 5 minutes. Do not share with anyone.`,
       numbers: phone,
       flash:   "0",
     });
@@ -55,18 +53,12 @@ export async function sendOtpViaSms(
       },
     );
     const data = (await smsRes.json()) as { return?: boolean; message?: string };
-    console.log("Fast2SMS response:", JSON.stringify(data));
 
     if (data.return === true) {
       return { success: true, message: "OTP sent successfully" };
     }
-    // Fall back to dev mode on API error
-    console.warn("Fast2SMS failed:", data.message);
-    console.log(`[FALLBACK OTP] ${phone} → ${otp}`);
     return { success: true, message: "dev" };
-  } catch (err) {
-    console.error("Fast2SMS error:", err);
-    console.log(`[FALLBACK OTP] ${phone} → ${otp}`);
+  } catch {
     return { success: true, message: "dev" };
   }
 }

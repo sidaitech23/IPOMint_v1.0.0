@@ -301,16 +301,23 @@ const ph = StyleSheet.create({
    OTP INPUT  — 6 individual boxes
 ═══════════════════════════════════════════════════ */
 const OTP_LEN = 6;
-/* No fixed OTP_W — boxes use flex:1 so they always fill the available card
-   width on every screen size (320px → 480px+). Height is fixed so digits
-   (28px font) can never be clipped by the container. */
-const OTP_H = 64;
+const OTP_BOX_H = 64; // fixed — always enough room for 28px font
 
 function OtpInput({ value, onChange, autoFocus, disabled }: {
   value: string; onChange: (v: string) => void;
   autoFocus?: boolean; disabled?: boolean;
 }) {
+  /* Measure the actual rendered container width so box sizes are always
+     exact — no assumptions about card padding or screen size.            */
+  const [containerW, setContainerW] = useState(0);
   const inputRefs = useRef<(TextInput | null)[]>([]);
+
+  /* Adaptive gap: tighter on very narrow screens */
+  const gap  = containerW > 0 && containerW < 260 ? 6 : 8;
+  /* Box width: fill container exactly, clamped 34–58 px */
+  const boxW = containerW > 0
+    ? Math.min(58, Math.max(34, Math.floor((containerW - gap * (OTP_LEN - 1)) / OTP_LEN)))
+    : undefined; // undefined → fall back to flex:1 until first layout pass
 
   useEffect(() => {
     if (autoFocus) {
@@ -352,8 +359,14 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
     }
   }
 
+  /* Adapt font size for very narrow boxes (< 40px) */
+  const fontSize = boxW !== undefined && boxW < 40 ? 22 : 28;
+
   return (
-    <View style={oi.row}>
+    <View
+      style={[oi.row, { gap }]}
+      onLayout={e => setContainerW(e.nativeEvent.layout.width)}
+    >
       {Array.from({ length: OTP_LEN }, (_, i) => {
         const digit   = value[i] ?? "";
         const isFocus = value.length === i;
@@ -363,7 +376,9 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
             ref={el => { inputRefs.current[i] = el; }}
             style={[
               oi.box,
-              { height: OTP_H },
+              { height: OTP_BOX_H, fontSize },
+              /* exact width once measured; flex:1 on the first paint */
+              boxW !== undefined ? { width: boxW } : { flex: 1 },
               digit   && oi.boxFilled,
               isFocus && oi.boxActive,
             ]}
@@ -388,20 +403,14 @@ const oi = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
     marginVertical: 6,
-    /* row fills card width; boxes share the space equally */
+    /* stretch fills the card's content width — onLayout reads this exact value */
     alignSelf: "stretch",
   },
   box: {
-    /* flex:1 → each box takes equal share of the row width */
-    flex: 1,
-    minWidth: 44,
-    maxWidth: 56,
     /* text */
     textAlign: "center",
-    textAlignVertical: "center",   // Android vertical centering
-    fontSize: 28,
+    textAlignVertical: "center",
     fontWeight: "700",
     color: TEXT,
     /* box appearance */
@@ -409,7 +418,7 @@ const oi = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 14,
     backgroundColor: BG,
-    /* prevent Android font-metrics clipping */
+    /* Android: remove internal font padding that causes clipping */
     includeFontPadding: false,
     padding: 0,
   },

@@ -14,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 
 const { width: W, height: H } = Dimensions.get("window");
@@ -99,73 +100,152 @@ const ts = StyleSheet.create({
 });
 
 /* ═══════════════════════════════════════════════════
-   ALERT MODAL
+   PREMIUM DIALOG  (Success · Info · Warning · Error)
 ═══════════════════════════════════════════════════ */
-interface ModalCfg {
-  visible:         boolean;
-  emoji:           string;
-  title:           string;
-  body:            string;
-  primaryLabel:    string;
-  primaryAction:   () => void;
-  secondaryLabel:  string;
-  secondaryAction: () => void;
-  primaryColor?:   string;
+type DialogVariant = "success" | "info" | "warning" | "error";
+
+interface DialogCfg {
+  visible:        boolean;
+  variant:        DialogVariant;
+  title:          string;
+  message:        string;
+  primaryLabel:   string;
+  onPrimary:      () => void;
+  secondaryLabel?: string;
+  onSecondary?:   () => void;
 }
 
-function AlertModal({ cfg }: { cfg: ModalCfg }) {
-  const sc = useSharedValue(0.82);
-  const op = useSharedValue(0);
+const CARD_CHECK = 65; /* strokeDash length for small badge checkmark */
+
+const VARIANT_STYLE: Record<DialogVariant, { bg: string; icon: string; iconSize: number }> = {
+  success: { bg: "#16A34A", icon: "check",           iconSize: 28 },
+  info:    { bg: "#2563EB", icon: "info",             iconSize: 26 },
+  warning: { bg: "#F59E0B", icon: "alert-triangle",  iconSize: 24 },
+  error:   { bg: "#EF4444", icon: "alert-circle",    iconSize: 26 },
+};
+
+function PremiumDialog({ cfg }: { cfg: DialogCfg }) {
+  const backdropOp = useSharedValue(0);
+  const cardSc     = useSharedValue(0.85);
+  const cardOp     = useSharedValue(0);
+  const badgeSc    = useSharedValue(0.3);
+  const checkDash  = useSharedValue(CARD_CHECK);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     if (cfg.visible) {
-      sc.value = withSpring(1, { damping: 18, stiffness: 260 });
-      op.value = withTiming(1, { duration: 180 });
+      setMounted(true);
+      backdropOp.value = withTiming(1, { duration: 200 });
+      cardSc.value     = withDelay(40, withSpring(1, { damping: 20, stiffness: 270, mass: 0.85 }));
+      cardOp.value     = withTiming(1, { duration: 180 });
+      badgeSc.value    = withDelay(160, withSpring(1, { damping: 13, stiffness: 280 }));
+      if (cfg.variant === "success") {
+        checkDash.value = CARD_CHECK;
+        checkDash.value = withDelay(300, withTiming(0, { duration: 400, easing: Easing.out(Easing.ease) }));
+      }
     } else {
-      sc.value = withTiming(0.88, { duration: 140 });
-      op.value = withTiming(0,    { duration: 160 });
+      backdropOp.value = withTiming(0, { duration: 160 });
+      cardSc.value     = withTiming(0.92, { duration: 130, easing: Easing.in(Easing.ease) });
+      cardOp.value     = withTiming(0,    { duration: 150 });
+      const t = setTimeout(() => {
+        setMounted(false);
+        badgeSc.value   = 0.3;
+        checkDash.value = CARD_CHECK;
+      }, 165);
+      return () => clearTimeout(t);
     }
   }, [cfg.visible]);
 
-  const boxAnim = useAnimatedStyle(() => ({
-    transform: [{ scale: sc.value }],
-    opacity: op.value,
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOp.value }));
+  const cardStyle     = useAnimatedStyle(() => ({
+    opacity: cardOp.value,
+    transform: [{ scale: cardSc.value }],
+  }));
+  const badgeStyle    = useAnimatedStyle(() => ({
+    transform: [{ scale: badgeSc.value }],
+  }));
+  const checkProps    = useAnimatedProps(() => ({
+    strokeDashoffset: checkDash.value,
   }));
 
-  const primary = cfg.primaryColor ?? GREEN;
+  if (!mounted && !cfg.visible) return null;
+
+  const vs = VARIANT_STYLE[cfg.variant];
 
   return (
-    <Modal visible={cfg.visible} transparent animationType="none" statusBarTranslucent>
-      <View style={am.overlay}>
-        <Animated.View style={[am.box, boxAnim]}>
-          <View style={am.emojiWrap}><Text style={am.emoji}>{cfg.emoji}</Text></View>
-          <Text style={am.title}>{cfg.title}</Text>
-          <Text style={am.body}>{cfg.body}</Text>
-          <View style={am.btns}>
-            <TouchableOpacity style={am.secBtn} onPress={cfg.secondaryAction} activeOpacity={0.7}>
-              <Text style={am.secTxt}>{cfg.secondaryLabel}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[am.priBtn, { backgroundColor: primary }]} onPress={cfg.primaryAction} activeOpacity={0.85}>
-              <Text style={am.priTxt}>{cfg.primaryLabel}</Text>
-            </TouchableOpacity>
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
+      <Animated.View style={[pd.backdrop, backdropStyle]} pointerEvents="none" />
+      <View style={pd.center} pointerEvents="box-none">
+        <Animated.View style={[pd.card, cardStyle]}>
+
+          {/* Colored icon badge */}
+          <Animated.View style={[pd.badge, { backgroundColor: vs.bg }, badgeStyle]}>
+            {cfg.variant === "success" ? (
+              <Svg width={44} height={44} viewBox="0 0 50 50">
+                <AnimatedPath
+                  d="M 10 26 L 21 37 L 40 14"
+                  stroke="#fff"
+                  strokeWidth={4.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeDasharray={`${CARD_CHECK} ${CARD_CHECK}`}
+                  animatedProps={checkProps}
+                />
+              </Svg>
+            ) : (
+              <Feather name={vs.icon as never} size={vs.iconSize} color="#fff" />
+            )}
+          </Animated.View>
+
+          {/* Title */}
+          <Text style={pd.title}>{cfg.title}</Text>
+
+          {/* Message */}
+          <Text style={pd.message}>{cfg.message}</Text>
+
+          {/* Buttons */}
+          <View style={pd.btnRow}>
+            {cfg.secondaryLabel ? (
+              <Pressable
+                style={({ pressed }) => [pd.btn, pd.btnCancel, pressed && { opacity: 0.75 }]}
+                onPress={cfg.onSecondary}
+              >
+                <Text style={pd.btnCancelTxt}>{cfg.secondaryLabel}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={({ pressed }) => [
+                pd.btn,
+                pd.btnPrimary,
+                { backgroundColor: vs.bg },
+                !cfg.secondaryLabel && { flex: 1 },
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={cfg.onPrimary}
+            >
+              <Text style={pd.btnPrimaryTxt}>{cfg.primaryLabel}</Text>
+            </Pressable>
           </View>
         </Animated.View>
       </View>
     </Modal>
   );
 }
-const am = StyleSheet.create({
-  overlay:   { flex:1, backgroundColor:"rgba(11,26,46,0.60)", alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
-  box:       { backgroundColor:"#fff", borderRadius:24, padding:28, width:"100%", alignItems:"center", shadowColor:NAVY, shadowOpacity:0.20, shadowRadius:32, shadowOffset:{width:0,height:10}, elevation:20 },
-  emojiWrap: { width:60, height:60, borderRadius:30, backgroundColor:MUTED_BG, alignItems:"center", justifyContent:"center", marginBottom:14 },
-  emoji:     { fontSize:28 },
-  title:     { fontSize:18, fontWeight:"800", color:TEXT, textAlign:"center", marginBottom:8 },
-  body:      { fontSize:14, color:MUTED, textAlign:"center", lineHeight:21, marginBottom:22 },
-  btns:      { flexDirection:"row", gap:10, width:"100%" },
-  secBtn:    { flex:1, paddingVertical:13, borderRadius:14, borderWidth:1.5, borderColor:BORDER, alignItems:"center" },
-  secTxt:    { fontSize:14, fontWeight:"700", color:NAVY },
-  priBtn:    { flex:1, paddingVertical:13, borderRadius:14, alignItems:"center" },
-  priTxt:    { fontSize:14, fontWeight:"800", color:"#fff" },
+
+const pd = StyleSheet.create({
+  backdrop:     { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(11,26,46,0.70)" },
+  center:       { flex:1, alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
+  card:         { width:"100%", maxWidth:360, backgroundColor:"#fff", borderRadius:24, paddingHorizontal:24, paddingTop:28, paddingBottom:24, alignItems:"center", shadowColor:NAVY, shadowOffset:{width:0,height:12}, shadowOpacity:0.20, shadowRadius:36, elevation:24 },
+  badge:        { width:72, height:72, borderRadius:36, alignItems:"center", justifyContent:"center", marginBottom:18 },
+  title:        { fontSize:20, fontFamily:"Inter_700Bold", color:NAVY, textAlign:"center", marginBottom:10 },
+  message:      { fontSize:14, fontFamily:"Inter_400Regular", color:MUTED, textAlign:"center", lineHeight:22, marginBottom:26, paddingHorizontal:4 },
+  btnRow:       { flexDirection:"row", gap:12, width:"100%" },
+  btn:          { flex:1, height:50, borderRadius:14, alignItems:"center", justifyContent:"center" },
+  btnCancel:    { backgroundColor:"#F9FAFB", borderWidth:1.5, borderColor:"#E5E7EB" },
+  btnCancelTxt: { fontSize:15, fontFamily:"Inter_600SemiBold", color:"#374151" },
+  btnPrimary:   { shadowOffset:{width:0,height:4}, shadowOpacity:0.30, shadowRadius:10, elevation:6 },
+  btnPrimaryTxt:{ fontSize:15, fontFamily:"Inter_600SemiBold", color:"#fff" },
 });
 
 /* ═══════════════════════════════════════════════════
@@ -576,154 +656,13 @@ const sft = StyleSheet.create({
   brand:   { fontSize:14, fontWeight:"700", color:NAVY },
 });
 
-/* ═══════════════════════════════════════════════════
-   SUCCESS OVERLAY
-═══════════════════════════════════════════════════ */
-/* Checkmark path: M22,52 L42,72 L78,32  ≈ 90 units total dash length */
-const CHECK_DASH = 92;
-
-interface SuccessOverlayProps {
-  visible:  boolean;
-  title:    string;
-  subtitle: string;
-  onDone:   () => void;
-}
-
-function SuccessOverlay({ visible, title, subtitle, onDone }: SuccessOverlayProps) {
-  const backdropOp = useSharedValue(0);
-  const circleSc   = useSharedValue(0.4);
-  const circleOp   = useSharedValue(0);
-  const dashOffset = useSharedValue(CHECK_DASH);
-  const textOp     = useSharedValue(0);
-  const r1Sc       = useSharedValue(1);
-  const r1Op       = useSharedValue(0.35);
-  const r2Sc       = useSharedValue(1);
-  const r2Op       = useSharedValue(0.2);
-
-  useEffect(() => {
-    if (!visible) return;
-
-    /* 1 — backdrop fade-in (150ms) */
-    backdropOp.value = withTiming(1, { duration: 150 });
-
-    /* 2 — circle pops in */
-    circleOp.value = withTiming(1, { duration: 120 });
-    circleSc.value = withDelay(60, withSpring(1, { damping: 13, stiffness: 210 }));
-
-    /* 3 — two ripple rings expand outward */
-    r1Sc.value = withDelay(160, withTiming(2.2, { duration: 720, easing: Easing.out(Easing.quad) }));
-    r1Op.value = withDelay(160, withTiming(0,   { duration: 720 }));
-    r2Sc.value = withDelay(320, withTiming(2.2, { duration: 720, easing: Easing.out(Easing.quad) }));
-    r2Op.value = withDelay(320, withTiming(0,   { duration: 720 }));
-
-    /* 4 — checkmark draws (stroke-dash unwinds) */
-    dashOffset.value = withDelay(260, withTiming(0, { duration: 400, easing: Easing.out(Easing.ease) }));
-
-    /* 5 — title + subtitle fade in */
-    textOp.value = withDelay(540, withTiming(1, { duration: 300 }));
-
-    /* 6 — hold 800ms then fade out → navigate */
-    const nav = setTimeout(() => {
-      backdropOp.value = withTiming(0, { duration: 230 });
-      setTimeout(onDone, 250);
-    }, 1520);
-
-    return () => clearTimeout(nav);
-  }, [visible]);
-
-  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOp.value }));
-  const circleStyle   = useAnimatedStyle(() => ({
-    opacity: circleOp.value,
-    transform: [{ scale: circleSc.value }],
-  }));
-  const textStyle     = useAnimatedStyle(() => ({ opacity: textOp.value }));
-  const r1Style       = useAnimatedStyle(() => ({
-    opacity: r1Op.value, transform: [{ scale: r1Sc.value }],
-  }));
-  const r2Style       = useAnimatedStyle(() => ({
-    opacity: r2Op.value, transform: [{ scale: r2Sc.value }],
-  }));
-  const checkProps = useAnimatedProps(() => ({
-    strokeDashoffset: dashOffset.value,
-  }));
-
-  return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <Animated.View style={[sv.backdrop, backdropStyle]}>
-        <View style={sv.center}>
-          {/* Ripple rings */}
-          <Animated.View style={[sv.ripple, r1Style]} />
-          <Animated.View style={[sv.ripple, r2Style]} />
-
-          {/* Green circle with SVG checkmark */}
-          <Animated.View style={[sv.circle, circleStyle]}>
-            <Svg width={88} height={88} viewBox="0 0 100 100">
-              <AnimatedPath
-                d="M 22 52 L 42 72 L 78 32"
-                stroke="#FFFFFF"
-                strokeWidth={7.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeDasharray={`${CHECK_DASH} ${CHECK_DASH}`}
-                animatedProps={checkProps}
-              />
-            </Svg>
-          </Animated.View>
-
-          {/* Title + subtitle */}
-          <Animated.View style={[sv.textBox, textStyle]}>
-            <Text style={sv.title}>{title}</Text>
-            <Text style={sv.subtitle}>{subtitle}</Text>
-          </Animated.View>
-        </View>
-      </Animated.View>
-    </Modal>
-  );
-}
-
-const sv = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(11,26,46,0.68)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  center: { alignItems: "center" },
-  ripple: {
-    position: "absolute",
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 2,
-    borderColor: GREEN,
-    backgroundColor: "transparent",
-  },
-  circle: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: GREEN,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: GREEN,
-    shadowOpacity: 0.55,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 16,
-  },
-  textBox: { marginTop: 28, alignItems: "center", gap: 6 },
-  title:   { fontSize: 20, fontWeight: "800", color: "#FFFFFF", letterSpacing: 0.2 },
-  subtitle:{ fontSize: 15, fontWeight: "500", color: "rgba(255,255,255,0.78)" },
-});
 
 /* ═══════════════════════════════════════════════════
    HELPERS
 ═══════════════════════════════════════════════════ */
-const EMPTY_MODAL: ModalCfg = {
-  visible: false, emoji: "", title: "", body: "",
-  primaryLabel: "", primaryAction: () => {},
-  secondaryLabel: "", secondaryAction: () => {},
+const EMPTY_DIALOG: DialogCfg = {
+  visible: false, variant: "info", title: "", message: "",
+  primaryLabel: "", onPrimary: () => {},
 };
 
 function validate(tab: Tab, name: string, phone: string) {
@@ -758,23 +697,21 @@ export default function LoginScreen() {
   const [loading,  setLoading]  = useState(false);
   const [gLoading, setGLoading] = useState(false);
 
-  /* success overlay */
-  const [successVisible,  setSuccessVisible]  = useState(false);
-  const [successTitle,    setSuccessTitle]    = useState("");
-  const [successSubtitle, setSuccessSubtitle] = useState("");
+  /* premium dialog (success / info / warning / error) */
+  const [dialogCfg, setDialogCfg] = useState<DialogCfg>(EMPTY_DIALOG);
 
   /* toast */
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
-
-  /* modal */
-  const [modalCfg, setModalCfg] = useState<ModalCfg>(EMPTY_MODAL);
 
   /* input refs for focus management */
   const nameRef  = useRef<TextInput>(null);
   const phoneRef = useRef<TextInput>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const showToast = useCallback((msg: string, kind: ToastKind = "error") => {
+  /* suppress auto-nav while success dialog is showing so user can tap Continue */
+  const showingSuccessRef = useRef(false);
+
+  const showToast   = useCallback((msg: string, kind: ToastKind = "error") => {
     Haptics.notificationAsync(
       kind === "success"
         ? Haptics.NotificationFeedbackType.Success
@@ -783,10 +720,12 @@ export default function LoginScreen() {
     setToastState({ visible:true, msg, kind });
   }, []);
 
-  const hideToast  = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
-  const closeModal = useCallback(() => setModalCfg(EMPTY_MODAL), []);
+  const hideToast   = useCallback(() => setToastState(s => ({ ...s, visible:false })), []);
+  const closeDialog = useCallback(() => setDialogCfg(d => ({ ...d, visible: false })), []);
 
-  useEffect(() => { if (isAuthenticated) router.replace("/(tabs)"); }, [isAuthenticated]);
+  useEffect(() => {
+    if (isAuthenticated && !showingSuccessRef.current) router.replace("/(tabs)");
+  }, [isAuthenticated]);
 
   /* countdown */
   useEffect(() => {
@@ -805,7 +744,7 @@ export default function LoginScreen() {
     setOtpVal("");
     setDevOtp(undefined);
     setCountdown(0);
-    closeModal();
+    closeDialog();
     /* Intentionally NO auto-focus — keyboard must not open until user taps a field */
   }
 
@@ -826,37 +765,37 @@ export default function LoginScreen() {
       const code = ((err as any).code as string ?? "").toLowerCase();
 
       if (code === "not_registered") {
-        setModalCfg({
-          visible:         true,
-          emoji:           "🔍",
-          title:           "No Account Found",
-          body:            "No account is linked to this mobile number.\nWould you like to create one?",
-          primaryLabel:    "Create Account",
-          primaryAction:   () => {
-            closeModal();
-            setSignupPhone(loginPhone); // carry the number over
-            switchTab("signup", "name"); // focus the name field
+        setDialogCfg({
+          visible:        true,
+          variant:        "warning",
+          title:          "No Account Found",
+          message:        "No IPO Mint account is linked to this mobile number.\nWould you like to create one?",
+          primaryLabel:   "Create Account",
+          onPrimary:      () => {
+            closeDialog();
+            setSignupPhone(loginPhone);
+            switchTab("signup", "name");
           },
-          secondaryLabel:  "Cancel",
-          secondaryAction: closeModal,
+          secondaryLabel: "Cancel",
+          onSecondary:    closeDialog,
         });
         return;
       }
 
       if (code === "already_registered") {
-        setModalCfg({
-          visible:         true,
-          emoji:           "👤",
-          title:           "Account Already Exists",
-          body:            "An account is already linked to this mobile number.\nPlease login instead.",
-          primaryLabel:    "Login",
-          primaryAction:   () => {
-            closeModal();
-            setLoginPhone(signupPhone); // carry the number over
-            switchTab("login", "phone"); // focus the phone field
+        setDialogCfg({
+          visible:        true,
+          variant:        "info",
+          title:          "Account Already Exists",
+          message:        "An account is already linked to this mobile number.\nPlease login instead.",
+          primaryLabel:   "Login",
+          onPrimary:      () => {
+            closeDialog();
+            setLoginPhone(signupPhone);
+            switchTab("login", "phone");
           },
-          secondaryLabel:  "Cancel",
-          secondaryAction: closeModal,
+          secondaryLabel: "Cancel",
+          onSecondary:    closeDialog,
         });
         return;
       }
@@ -876,26 +815,40 @@ export default function LoginScreen() {
       if (tab === "login") {
         await verifyLogin(phone, otpVal);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        setSuccessTitle("Login Successful");
-        setSuccessSubtitle("Welcome back!");
+        showingSuccessRef.current = true;
+        setDialogCfg({
+          visible:      true,
+          variant:      "success",
+          title:        "Login Successful",
+          message:      "Welcome back! You have successfully logged in to IPO Mint.",
+          primaryLabel: "Continue",
+          onPrimary:    () => { showingSuccessRef.current = false; closeDialog(); router.replace("/(tabs)"); },
+        });
       } else {
         await registerNew(phone, otpVal, signupName.trim());
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        setSuccessTitle("Account Created Successfully");
-        setSuccessSubtitle("Welcome to IPO Mint!");
+        showingSuccessRef.current = true;
+        setDialogCfg({
+          visible:      true,
+          variant:      "success",
+          title:        "Account Created Successfully",
+          message:      "Your IPO Mint account has been created successfully. Welcome aboard!",
+          primaryLabel: "Continue",
+          onPrimary:    () => { showingSuccessRef.current = false; closeDialog(); router.replace("/(tabs)"); },
+        });
       }
-      setSuccessVisible(true);
     } catch (err: any) {
-      showToast(err.message ?? "Incorrect OTP. Please try again.");
-      setOtpVal("");
+      setDialogCfg({
+        visible:      true,
+        variant:      "error",
+        title:        "Verification Failed",
+        message:      err.message ?? "Incorrect OTP. Please try again.",
+        primaryLabel: "Try Again",
+        onPrimary:    () => { closeDialog(); setOtpVal(""); },
+      });
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleSuccessDone() {
-    setSuccessVisible(false);
-    router.replace("/(tabs)");
   }
 
   async function handleResend() {
@@ -935,13 +888,7 @@ export default function LoginScreen() {
       />
 
       <ToastBar state={toastState} onDismiss={hideToast} />
-      <AlertModal cfg={modalCfg} />
-      <SuccessOverlay
-        visible={successVisible}
-        title={successTitle}
-        subtitle={successSubtitle}
-        onDone={handleSuccessDone}
-      />
+      <PremiumDialog cfg={dialogCfg} />
 
       {/* ── KAV only wraps brand + card, NOT the footer ── */}
       <KeyboardAvoidingView

@@ -309,13 +309,67 @@ router.get("/auth/google", (_req, res) => {
   res.redirect(url);
 });
 
+// ── HTML redirect page (opens deep link, avoids Chrome custom-scheme block) ───
+function buildRedirectPage(
+  params: { token: string; uid: string; name: string; email: string; photo: string } | null,
+  error: string | null,
+): string {
+  const deepLink = params
+    ? `ipomint://auth?token=${encodeURIComponent(params.token)}&uid=${encodeURIComponent(params.uid)}&name=${encodeURIComponent(params.name)}&email=${encodeURIComponent(params.email)}&photo=${encodeURIComponent(params.photo)}`
+    : `ipomint://auth?error=${encodeURIComponent(error ?? "unknown")}`;
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPO Mint — Signing you in...</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0A0F1E; color:#fff; font-family:-apple-system,sans-serif;
+           display:flex; flex-direction:column; align-items:center; justify-content:center;
+           min-height:100vh; padding:32px; text-align:center; }
+    .logo { width:72px; height:72px; background:#16A34A; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:22px; font-weight:800; color:white; margin-bottom:20px; }
+    h1 { font-size:22px; margin-bottom:8px; }
+    p  { color:#9CA3AF; font-size:14px; margin-bottom:32px; }
+    .spinner { width:40px; height:40px; border:3px solid #1F2937;
+               border-top-color:#16A34A; border-radius:50%;
+               animation:spin 0.8s linear infinite; margin-bottom:24px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .btn { background:#16A34A; color:white; border:none; padding:14px 32px;
+           border-radius:12px; font-size:16px; font-weight:600; cursor:pointer;
+           text-decoration:none; display:inline-block; }
+    .error { color:#EF4444; }
+  </style>
+</head>
+<body>
+  <div class="logo">IPO</div>
+  ${params ? `
+    <h1>Sign-in Successful!</h1>
+    <p>Redirecting you back to IPO Mint...</p>
+    <div class="spinner"></div>
+    <a class="btn" href="${deepLink}">Open IPO Mint</a>
+  ` : `
+    <h1 class="error">Sign-in Failed</h1>
+    <p>${error ?? "An error occurred. Please try again."}</p>
+    <a class="btn" href="${deepLink}">Return to App</a>
+  `}
+  <script>
+    setTimeout(function() { window.location.href = "${deepLink}"; }, 500);
+  </script>
+</body>
+</html>`;
+}
+
 // ── GET /api/auth/google/callback ─────────────────────────────────────────────
 router.get("/auth/google/callback", async (req, res) => {
   const { code, error } = req.query as Record<string, string>;
 
   if (error || !code) {
     console.error("Google OAuth error:", error);
-    res.redirect("ipomint://auth?error=google_cancelled");
+    res.send(buildRedirectPage(null, error ?? "google_cancelled"));
     return;
   }
 
@@ -392,18 +446,16 @@ router.get("/auth/google/callback", async (req, res) => {
       role:  dbUser?.role ?? "user",
     });
 
-    const deepLink = [
-      "ipomint://auth",
-      `?token=${encodeURIComponent(jwtToken)}`,
-      `&uid=${encodeURIComponent(userId)}`,
-      `&name=${encodeURIComponent(googleUser.name ?? "")}`,
-      `&email=${encodeURIComponent(googleUser.email ?? "")}`,
-      `&photo=${encodeURIComponent(googleUser.picture ?? "")}`,
-    ].join("");
-    res.redirect(deepLink);
+    res.send(buildRedirectPage({
+      token: jwtToken,
+      uid:   userId,
+      name:  googleUser.name  ?? "",
+      email: googleUser.email ?? "",
+      photo: googleUser.picture ?? "",
+    }, null));
   } catch (err: any) {
     console.error("Google callback error:", err.message);
-    res.redirect(`ipomint://auth?error=${encodeURIComponent(err.message ?? "google_failed")}`);
+    res.send(buildRedirectPage(null, err.message ?? "google_failed"));
   }
 });
 

@@ -23,7 +23,29 @@
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#0B1A2E"
       },
-      "package": "com.spinnovations.ipomint"
+      "package": "com.spinnovations.ipomint",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "ipomint" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "7523aa98-1431-46ef-bd39-e109234293e9-00-bvf6vwfaxvfg.sisko.replit.dev",
+              "pathPrefix": "/auth"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/images/icon.png"

@@ -49,32 +49,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Handle deep-link return from Google OAuth backend callback
   useEffect(() => {
-    const handle = async ({ url }: { url: string }) => {
-      if (!url.includes("ipomint://auth")) return;
-      const { queryParams } = Linking.parse(url);
-      const p = (queryParams ?? {}) as Record<string, string>;
+    async function handleDeepLink(url: string) {
+      if (!url || !url.includes("ipomint://auth")) return;
+      try {
+        const { queryParams } = Linking.parse(url);
+        const p = (queryParams ?? {}) as Record<string, string>;
 
-      if (p["error"]) {
-        console.error("Google auth error:", decodeURIComponent(p["error"]));
-        return;
+        if (p.error) {
+          console.error("Google auth error:", decodeURIComponent(p.error));
+          return;
+        }
+        if (p.token) {
+          const authUser: AuthUser = {
+            id:       decodeURIComponent(p.uid   ?? "google_user"),
+            phone:    null,
+            email:    decodeURIComponent(p.email ?? ""),
+            name:     decodeURIComponent(p.name  ?? ""),
+            photoUrl: decodeURIComponent(p.photo ?? ""),
+            role:     "user",
+            token:    decodeURIComponent(p.token),
+          };
+          setUser(authUser);
+          await saveUser(authUser);
+        }
+      } catch (err) {
+        console.error("Deep link parse error:", err);
       }
-      if (p["token"]) {
-        const authUser: AuthUser = {
-          id:       decodeURIComponent(p["uid"]   ?? "google_user"),
-          phone:    null,
-          email:    decodeURIComponent(p["email"] ?? ""),
-          name:     decodeURIComponent(p["name"]  ?? ""),
-          photoUrl: decodeURIComponent(p["photo"] ?? ""),
-          role:     "user",
-          token:    decodeURIComponent(p["token"]),
-        };
-        setUser(authUser);
-        await saveUser(authUser);
-      }
-    };
+    }
 
-    const sub = Linking.addEventListener("url", handle);
-    Linking.getInitialURL().then((url) => { if (url) handle({ url }); });
+    const sub = Linking.addEventListener("url", ({ url }) => handleDeepLink(url));
+    Linking.getInitialURL().then(url => { if (url) handleDeepLink(url); });
     return () => sub.remove();
   }, []);
 

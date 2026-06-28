@@ -954,6 +954,7 @@ export default function LoginScreen() {
 
                 <OrDivider />
                 <GoogleBtn onPress={handleGoogle} loading={gLoading} />
+                <Text style={s.googleNote}>Google accounts are registered automatically</Text>
 
                 <Text style={[s.terms, { marginTop: TERMS_MT }]}>
                   By continuing you agree to our{" "}
@@ -1058,8 +1059,9 @@ const s = StyleSheet.create({
     elevation:10,
   },
 
-  terms: { textAlign:"center", color:MUTED, fontSize:12, lineHeight:18 },
-  link:  { color:GREEN, fontWeight:"700" },
+  terms:      { textAlign:"center", color:MUTED, fontSize:12, lineHeight:18 },
+  link:       { color:GREEN, fontWeight:"700" },
+  googleNote: { textAlign:"center", color:MUTED, fontSize:12, marginTop:6 },
 
   /* OTP step */
   backRow:  { flexDirection:"row", alignItems:"center", gap:6, marginBottom:16 },

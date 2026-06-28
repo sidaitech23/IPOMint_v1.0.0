@@ -96,7 +96,7 @@ const BASE_SECTIONS: Section[] = [
   {
     title: "Account",
     items: [
-      { icon: "log-out", label: "Sign Out", action: "signout", danger: true },
+      { icon: "log-out", label: "Logout", action: "signout", danger: true },
     ],
   },
 ];
@@ -176,11 +176,11 @@ function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalPro
           </View>
 
           {/* Title */}
-          <Text style={so.title}>Sign Out</Text>
+          <Text style={so.title}>Logout</Text>
 
           {/* Message */}
           <Text style={so.message}>
-            Are you sure you want to sign out of your IPO Mint account?
+            Are you sure you want to logout of your IPO Mint account?
           </Text>
 
           {/* Buttons */}
@@ -205,7 +205,7 @@ function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalPro
               ) : (
                 <>
                   <Feather name="log-out" size={15} color="#fff" style={{ marginRight: 6 }} />
-                  <Text style={so.btnPrimaryText}>Sign Out</Text>
+                  <Text style={so.btnPrimaryText}>Logout</Text>
                 </>
               )}
             </Pressable>

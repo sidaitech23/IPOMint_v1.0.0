@@ -15,17 +15,23 @@ export interface AuthUser {
 }
 
 interface AuthContextValue {
-  user:            AuthUser | null;
-  isLoading:       boolean;
-  isAuthenticated: boolean;
-  sendOtp:         (phone: string, mode?: "login" | "signup") => Promise<{ devOtp?: string }>;
-  verifyOtp:       (phone: string, otp: string, opts?: { name?: string; email?: string }) => Promise<void>;
+  user:             AuthUser | null;
+  isLoading:        boolean;
+  isAuthenticated:  boolean;
+  checkPhone:       (phone: string) => Promise<{ exists: boolean; name: string | null }>;
+  sendOtp:          (phone: string, mode: "login" | "register") => Promise<{ devOtp?: string }>;
+  verifyLogin:      (phone: string, otp: string) => Promise<void>;
+  registerNew:      (phone: string, otp: string, name: string) => Promise<void>;
   signInWithGoogle: () => void;
-  signOut:         () => Promise<void>;
-  getToken:        () => string;
+  signOut:          () => Promise<void>;
+  getToken:         () => string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function saveUser(u: AuthUser) {
+  await AsyncStorage.setItem("ipo_auth_user", JSON.stringify(u));
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user,      setUser]      = useState<AuthUser | null>(null);
@@ -63,7 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           token:    decodeURIComponent(p["token"]),
         };
         setUser(authUser);
-        await AsyncStorage.setItem("ipo_auth_user", JSON.stringify(authUser));
+        await saveUser(authUser);
       }
     };
 
@@ -72,14 +78,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, []);
 
-  async function sendOtp(phone: string, mode?: "login" | "signup"): Promise<{ devOtp?: string }> {
+  async function checkPhone(phone: string): Promise<{ exists: boolean; name: string | null }> {
+    const res  = await fetch(`${API}/api/auth/check-phone`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ phone }),
+    });
+    const data = await res.json() as { error?: string; exists?: boolean; name?: string | null };
+    if (!res.ok) throw new Error(data.error ?? "Failed to check phone");
+    return { exists: data.exists ?? false, name: data.name ?? null };
+  }
+
+  async function sendOtp(phone: string, mode: "login" | "register"): Promise<{ devOtp?: string }> {
     const cleaned = phone.replace(/\D/g, "");
     if (cleaned.length !== 10) throw new Error("Enter a valid 10-digit number");
 
     const res  = await fetch(`${API}/api/auth/send-otp`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned, ...(mode ? { mode } : {}) }),
+      body:    JSON.stringify({ phone: cleaned, mode }),
     });
     const data = await res.json() as { error?: string; code?: string; devOtp?: string };
     if (!res.ok) {
@@ -89,36 +106,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { devOtp: data.devOtp };
   }
 
-  async function verifyOtp(phone: string, otp: string, opts?: { name?: string; email?: string }): Promise<void> {
+  async function verifyLogin(phone: string, otp: string): Promise<void> {
     const cleaned = phone.replace(/\D/g, "");
     const res  = await fetch(`${API}/api/auth/verify-otp`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned, otp, ...opts }),
+      body:    JSON.stringify({ phone: cleaned, otp }),
     });
     const data = await res.json() as {
       error?: string;
       token?: string;
-      user?: { id: string; phone: string; name: string; photoUrl: string; role: string };
+      user?: { id: string; phone: string; email?: string | null; name: string; photoUrl: string; role: string };
     };
     if (!res.ok) throw new Error(data.error ?? "OTP verification failed");
 
     const authUser: AuthUser = {
       id:       data.user!.id,
       phone:    data.user!.phone,
-      email:    null,
+      email:    data.user!.email ?? null,
       name:     data.user!.name     ?? "",
       photoUrl: data.user!.photoUrl ?? "",
       role:     (data.user!.role as "user" | "admin") ?? "user",
       token:    data.token!,
     };
     setUser(authUser);
-    await AsyncStorage.setItem("ipo_auth_user", JSON.stringify(authUser));
+    await saveUser(authUser);
+  }
+
+  async function registerNew(phone: string, otp: string, name: string): Promise<void> {
+    const cleaned = phone.replace(/\D/g, "");
+    const res  = await fetch(`${API}/api/auth/register-new`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ phone: cleaned, otp, name }),
+    });
+    const data = await res.json() as {
+      error?: string;
+      token?: string;
+      user?: { id: string; phone: string; name: string; role: string };
+    };
+    if (!res.ok) throw new Error(data.error ?? "Registration failed");
+
+    const authUser: AuthUser = {
+      id:       data.user!.id,
+      phone:    data.user!.phone,
+      email:    null,
+      name:     data.user!.name ?? "",
+      photoUrl: "",
+      role:     (data.user!.role as "user" | "admin") ?? "user",
+      token:    data.token!,
+    };
+    setUser(authUser);
+    await saveUser(authUser);
   }
 
   function signInWithGoogle(): void {
-    // Opens backend Google OAuth — after auth it redirects to ipomint://auth?token=...
-    // The Linking listener above handles the deep-link return.
     Linking.openURL(`${API}/api/auth/google`);
   }
 
@@ -143,8 +185,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoading,
         isAuthenticated: !!user,
+        checkPhone,
         sendOtp,
-        verifyOtp,
+        verifyLogin,
+        registerNew,
         signInWithGoogle,
         signOut,
         getToken,

@@ -24,9 +24,26 @@ function checkOtpRateLimit(phone: string): boolean {
   return true;
 }
 
+// ── POST /api/auth/check-phone ───────────────────────────────────────────────
+router.post("/auth/check-phone", async (req, res) => {
+  const { phone } = req.body as { phone?: string };
+  const cleaned = (phone ?? "").replace(/\D/g, "");
+  if (cleaned.length !== 10) {
+    res.status(400).json({ error: "Invalid phone number" });
+    return;
+  }
+  const fullPhone = `+91${cleaned}`;
+  const existing = await db
+    .select({ id: usersTable.id, name: usersTable.name })
+    .from(usersTable)
+    .where(eq(usersTable.phone, fullPhone))
+    .limit(1);
+  res.json({ exists: existing.length > 0, name: existing[0]?.name ?? null });
+});
+
 // ── POST /api/auth/send-otp ───────────────────────────────────────────────────
 router.post("/auth/send-otp", async (req, res) => {
-  const { phone, mode } = req.body as { phone?: string; mode?: "login" | "signup" };
+  const { phone, mode } = req.body as { phone?: string; mode?: "login" | "register" };
   const cleaned = (phone ?? "").replace(/\D/g, "");
   if (cleaned.length !== 10) {
     res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
@@ -46,13 +63,13 @@ router.post("/auth/send-otp", async (req, res) => {
 
   if (mode === "login" && !isRegistered) {
     res.status(404).json({
-      error: "No account found with this mobile number. Please create an account first.",
+      error: "No account found with this mobile number. Please register first.",
       code:  "not_registered",
     });
     return;
   }
 
-  if (mode === "signup" && isRegistered) {
+  if (mode === "register" && isRegistered) {
     res.status(409).json({
       error: "An account already exists with this mobile number.",
       code:  "already_registered",
@@ -95,21 +112,47 @@ router.post("/auth/send-otp", async (req, res) => {
   });
 });
 
-// ── POST /api/auth/verify-otp ─────────────────────────────────────────────────
-router.post("/auth/verify-otp", async (req, res) => {
-  const { phone, otp, name, email } = req.body as { phone?: string; otp?: string; name?: string; email?: string };
+// ── POST /api/auth/register-new ──────────────────────────────────────────────
+router.post("/auth/register-new", async (req, res) => {
+  const { phone, otp, name } = req.body as { phone?: string; otp?: string; name?: string };
+
+  const trimmedName = (name ?? "").trim();
+  if (trimmedName.length < 2) {
+    res.status(400).json({ error: "Please enter your full name (minimum 2 characters)" });
+    return;
+  }
+  if (trimmedName.length > 50) {
+    res.status(400).json({ error: "Name must be under 50 characters" });
+    return;
+  }
+
   const cleaned = (phone ?? "").replace(/\D/g, "");
   if (cleaned.length !== 10) {
-    res.status(400).json({ error: "Invalid phone number" });
+    res.status(400).json({ error: "Enter a valid 10-digit mobile number" });
     return;
   }
   const fullPhone = `+91${cleaned}`;
+  const userId    = `phone_${cleaned}`;
 
+  // Must NOT already exist
+  const existing = await db.select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+  if (existing.length) {
+    res.status(409).json({
+      error: "An account already exists with this number. Please login instead.",
+      code:  "already_registered",
+    });
+    return;
+  }
+
+  // Verify OTP
   const records = await db.select().from(otpTable)
     .where(
       and(
-        eq(otpTable.phone,  fullPhone),
-        eq(otpTable.used,   false),
+        eq(otpTable.phone, fullPhone),
+        eq(otpTable.used,  false),
         gt(otpTable.expiresAt, new Date()),
       ),
     )
@@ -125,37 +168,92 @@ router.post("/auth/verify-otp", async (req, res) => {
     .set({ used: true })
     .where(eq(otpTable.id, records[0]!.id));
 
-  // Upsert user
-  const userId   = `phone_${cleaned}`;
+  // Create user
+  await db.insert(usersTable).values({
+    id:           userId,
+    phone:        fullPhone,
+    email:        null,
+    name:         trimmedName,
+    photoUrl:     "",
+    authProvider: "phone",
+    role:         "user",
+    isBlocked:    "false",
+    fcmToken:     "",
+    lastSeenAt:   new Date(),
+    createdAt:    new Date(),
+  });
+
+  await db.insert(userActivityTable).values({
+    id:        randomUUID(),
+    userId,
+    action:    "register",
+    meta:      JSON.stringify({ provider: "phone" }),
+    createdAt: new Date(),
+  }).catch(() => {});
+
+  const token = generateJwt({ userId, phone: fullPhone, role: "user" });
+
+  res.json({
+    token,
+    user: { id: userId, phone: fullPhone, name: trimmedName, role: "user" },
+  });
+});
+
+// ── POST /api/auth/verify-otp  (login only — existing accounts) ──────────────
+router.post("/auth/verify-otp", async (req, res) => {
+  const { phone, otp } = req.body as { phone?: string; otp?: string };
+  const cleaned = (phone ?? "").replace(/\D/g, "");
+  if (cleaned.length !== 10) {
+    res.status(400).json({ error: "Invalid phone number" });
+    return;
+  }
+  const fullPhone = `+91${cleaned}`;
+  const userId    = `phone_${cleaned}`;
+
+  // Must be an existing user
   const existing = await db.select().from(usersTable)
     .where(eq(usersTable.id, userId)).limit(1);
 
-  const cleanName  = (name  ?? "").trim();
-  const cleanEmail = (email ?? "").trim().toLowerCase();
-
-  if (existing.length) {
-    await db.update(usersTable)
-      .set({
-        lastSeenAt: new Date(),
-        ...(cleanName  ? { name: cleanName }   : {}),
-        ...(cleanEmail ? { email: cleanEmail } : {}),
-      })
-      .where(eq(usersTable.id, userId));
-  } else {
-    await db.insert(usersTable).values({
-      id:           userId,
-      phone:        fullPhone,
-      email:        cleanEmail || null,
-      name:         cleanName,
-      photoUrl:     "",
-      authProvider: "phone",
-      role:         "user",
-      isBlocked:    "false",
-      fcmToken:     "",
-      lastSeenAt:   new Date(),
-      createdAt:    new Date(),
+  if (!existing.length) {
+    res.status(404).json({
+      error: "No account found with this number. Please register first.",
+      code:  "not_registered",
     });
+    return;
   }
+
+  if (existing[0]!.isBlocked === "true") {
+    res.status(403).json({
+      error: "Your account has been suspended. Please contact support at support@ipomint.in",
+      code:  "account_blocked",
+    });
+    return;
+  }
+
+  // Verify OTP
+  const records = await db.select().from(otpTable)
+    .where(
+      and(
+        eq(otpTable.phone,     fullPhone),
+        eq(otpTable.used,      false),
+        gt(otpTable.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+
+  if (!records.length || records[0]!.code !== (otp ?? "").trim()) {
+    res.status(400).json({ error: "Incorrect OTP. Please try again." });
+    return;
+  }
+
+  // Mark OTP used + update lastSeenAt
+  await db.update(otpTable)
+    .set({ used: true })
+    .where(eq(otpTable.id, records[0]!.id));
+
+  await db.update(usersTable)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(usersTable.id, userId));
 
   await db.insert(userActivityTable).values({
     id:        randomUUID(),
@@ -165,24 +263,18 @@ router.post("/auth/verify-otp", async (req, res) => {
     createdAt: new Date(),
   }).catch(() => {});
 
-  const dbUser     = existing[0];
-  const resolvedName  = cleanName  || dbUser?.name  || "";
-  const resolvedEmail = cleanEmail || dbUser?.email || null;
-  const token = generateJwt({
-    userId,
-    phone: fullPhone,
-    role:  dbUser?.role ?? "user",
-  });
+  const dbUser = existing[0]!;
+  const token  = generateJwt({ userId, phone: fullPhone, role: dbUser.role ?? "user" });
 
   res.json({
     token,
     user: {
       id:       userId,
       phone:    fullPhone,
-      email:    resolvedEmail,
-      name:     resolvedName,
-      photoUrl: dbUser?.photoUrl ?? "",
-      role:     dbUser?.role     ?? "user",
+      email:    dbUser.email,
+      name:     dbUser.name ?? "",
+      photoUrl: dbUser.photoUrl ?? "",
+      role:     dbUser.role ?? "user",
     },
   });
 });
@@ -234,7 +326,6 @@ router.get("/auth/google/callback", async (req, res) => {
   const redirectUri  = `${baseUrl}/api/auth/google/callback`;
 
   try {
-    // Exchange code for tokens
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method:  "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -254,7 +345,6 @@ router.get("/auth/google/callback", async (req, res) => {
       throw new Error(tokens.error_description ?? "No ID token received");
     }
 
-    // Fetch user profile
     const userRes    = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
@@ -263,7 +353,6 @@ router.get("/auth/google/callback", async (req, res) => {
     };
     console.log("Google user:", googleUser.email);
 
-    // Upsert user
     const userId   = `google_${googleUser.id}`;
     const existing = await db.select().from(usersTable)
       .where(eq(usersTable.id, userId)).limit(1);
@@ -303,7 +392,6 @@ router.get("/auth/google/callback", async (req, res) => {
       role:  dbUser?.role ?? "user",
     });
 
-    // Deep-link back into the app with the JWT
     const deepLink = [
       "ipomint://auth",
       `?token=${encodeURIComponent(jwtToken)}`,

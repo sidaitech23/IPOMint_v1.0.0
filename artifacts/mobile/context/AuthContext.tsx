@@ -18,7 +18,7 @@ interface AuthContextValue {
   user:            AuthUser | null;
   isLoading:       boolean;
   isAuthenticated: boolean;
-  sendOtp:         (phone: string) => Promise<{ devOtp?: string }>;
+  sendOtp:         (phone: string, mode?: "login" | "signup") => Promise<{ devOtp?: string }>;
   verifyOtp:       (phone: string, otp: string, opts?: { name?: string; email?: string }) => Promise<void>;
   signInWithGoogle: () => void;
   signOut:         () => Promise<void>;
@@ -72,17 +72,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, []);
 
-  async function sendOtp(phone: string): Promise<{ devOtp?: string }> {
+  async function sendOtp(phone: string, mode?: "login" | "signup"): Promise<{ devOtp?: string }> {
     const cleaned = phone.replace(/\D/g, "");
     if (cleaned.length !== 10) throw new Error("Enter a valid 10-digit number");
 
     const res  = await fetch(`${API}/api/auth/send-otp`, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned }),
+      body:    JSON.stringify({ phone: cleaned, ...(mode ? { mode } : {}) }),
     });
-    const data = await res.json() as { error?: string; devOtp?: string };
-    if (!res.ok) throw new Error(data.error ?? "Failed to send OTP");
+    const data = await res.json() as { error?: string; code?: string; devOtp?: string };
+    if (!res.ok) {
+      const err = Object.assign(new Error(data.error ?? "Failed to send OTP"), { code: data.code });
+      throw err;
+    }
     return { devOtp: data.devOtp };
   }
 

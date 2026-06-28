@@ -26,7 +26,7 @@ function checkOtpRateLimit(phone: string): boolean {
 
 // ── POST /api/auth/send-otp ───────────────────────────────────────────────────
 router.post("/auth/send-otp", async (req, res) => {
-  const { phone } = req.body as { phone?: string };
+  const { phone, mode } = req.body as { phone?: string; mode?: "login" | "signup" };
   const cleaned = (phone ?? "").replace(/\D/g, "");
   if (cleaned.length !== 10) {
     res.status(400).json({ error: "Please enter a valid 10-digit mobile number" });
@@ -34,6 +34,31 @@ router.post("/auth/send-otp", async (req, res) => {
   }
 
   const fullPhone = `+91${cleaned}`;
+  const userId    = `phone_${cleaned}`;
+
+  // ── Check phone registration status ──────────────────────────────────────
+  const existing = await db.select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.id, userId))
+    .limit(1);
+
+  const isRegistered = existing.length > 0;
+
+  if (mode === "login" && !isRegistered) {
+    res.status(404).json({
+      error: "No account found with this mobile number. Please create an account first.",
+      code:  "not_registered",
+    });
+    return;
+  }
+
+  if (mode === "signup" && isRegistered) {
+    res.status(409).json({
+      error: "An account already exists with this mobile number.",
+      code:  "already_registered",
+    });
+    return;
+  }
 
   if (!checkOtpRateLimit(fullPhone)) {
     res.status(429).json({ error: "Too many OTP requests. Please wait 15 minutes before trying again." });

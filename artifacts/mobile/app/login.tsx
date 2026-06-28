@@ -301,6 +301,14 @@ const ph = StyleSheet.create({
    OTP INPUT  — 6 individual boxes
 ═══════════════════════════════════════════════════ */
 const OTP_LEN = 6;
+const OTP_GAP = 10;
+/* Box width: fill available card width. Height is always fixed at 64px so
+   digits (font 28px) are never clipped regardless of Android font metrics. */
+const OTP_W = Math.max(
+  Math.floor((W - 40 - 2 * CARD_PAD - OTP_GAP * (OTP_LEN - 1)) / OTP_LEN),
+  46,
+);
+const OTP_H = 64;
 
 function OtpInput({ value, onChange, autoFocus, disabled }: {
   value: string; onChange: (v: string) => void;
@@ -348,8 +356,6 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
     }
   }
 
-  const BOX = Math.min(Math.floor((W - 88 - 8 * 5) / 6), 50);
-
   return (
     <View style={oi.row}>
       {Array.from({ length: OTP_LEN }, (_, i) => {
@@ -359,7 +365,12 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
           <TextInput
             key={i}
             ref={el => { inputRefs.current[i] = el; }}
-            style={[oi.box, { width:BOX, height:BOX + 4 }, digit && oi.boxFilled, isFocus && oi.boxActive]}
+            style={[
+              oi.box,
+              { width: OTP_W, height: OTP_H },
+              digit   && oi.boxFilled,
+              isFocus && oi.boxActive,
+            ]}
             value={digit}
             onChangeText={t => handleChange(t, i)}
             onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, i)}
@@ -378,10 +389,29 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
   );
 }
 const oi = StyleSheet.create({
-  row:       { flexDirection:"row", justifyContent:"center", gap:8, marginVertical:8 },
-  box:       { borderWidth:1.5, borderColor:BORDER, borderRadius:14, backgroundColor:BG, alignItems:"center", justifyContent:"center", textAlign:"center", fontSize:22, fontWeight:"800", color:TEXT },
-  boxFilled: { borderColor:GREEN, backgroundColor:GREEN_LIGHT, color:GREEN_DARK },
-  boxActive: { borderColor:GREEN, borderWidth:2 },
+  row: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: OTP_GAP,
+    marginVertical: 6,
+  },
+  box: {
+    borderWidth: 1.5,
+    borderColor: BORDER,
+    borderRadius: 14,
+    backgroundColor: BG,
+    /* text */
+    textAlign: "center",
+    textAlignVertical: "center",   // Android vertical centering
+    fontSize: 28,
+    fontWeight: "700",
+    color: TEXT,
+    /* prevent Android font-metrics clipping */
+    includeFontPadding: false,
+    padding: 0,
+  },
+  boxFilled: { borderColor: GREEN, backgroundColor: GREEN_LIGHT, color: GREEN_DARK },
+  boxActive: { borderColor: GREEN, borderWidth: 2 },
 });
 
 /* ═══════════════════════════════════════════════════

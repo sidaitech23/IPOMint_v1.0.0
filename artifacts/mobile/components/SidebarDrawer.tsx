@@ -1,13 +1,15 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
+  ActivityIndicator,
   Animated,
   Dimensions,
+  Easing,
   Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -25,15 +27,16 @@ const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
 const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.88, 340);
 const APP_VERSION = "1.0.0 (1)";
-const GREEN = "#16A34A";
-const GREEN_DARK = "#14532D";
+const GREEN       = "#16A34A";
+const GREEN_DARK  = "#15803D";
+const NAVY        = "#0B1A2E";
 
 const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
-  { icon: "facebook", color: "#1877F2", url: "https://facebook.com" },
+  { icon: "facebook",  color: "#1877F2", url: "https://facebook.com" },
   { icon: "instagram", color: "#E1306C", url: "https://instagram.com" },
-  { icon: "twitter", color: "#000000", url: "https://x.com" },
-  { icon: "telegram", color: "#2AABEE", url: "https://telegram.org" },
-  { icon: "whatsapp", color: "#25D366", url: "https://whatsapp.com" },
+  { icon: "twitter",   color: "#000000", url: "https://x.com" },
+  { icon: "telegram",  color: "#2AABEE", url: "https://telegram.org" },
+  { icon: "whatsapp",  color: "#25D366", url: "https://whatsapp.com" },
 ];
 
 type MenuAction =
@@ -48,7 +51,7 @@ type MenuAction =
   | "rate"
   | "privacy"
   | "terms"
-  | "logout"
+  | "signout"
   | "admin"
   | "website";
 
@@ -68,35 +71,245 @@ const BASE_SECTIONS: Section[] = [
   {
     title: "General",
     items: [
-      { icon: "bell", label: "Notification Settings", action: "notifications" },
-      { icon: "file-text", label: "News", action: "news" },
-      { icon: "star", label: "Upgrade to Pro", action: "upgrade" },
+      { icon: "bell",       label: "Notification Settings", action: "notifications" },
+      { icon: "file-text",  label: "News",                  action: "news" },
+      { icon: "star",       label: "Upgrade to Pro",        action: "upgrade" },
     ],
   },
   {
     title: "Share",
     items: [
-      { icon: "share-2", label: "Share App", action: "share" },
-      { icon: "thumbs-up", label: "Rate App", action: "rate" },
+      { icon: "share-2",   label: "Share App", action: "share" },
+      { icon: "thumbs-up", label: "Rate App",  action: "rate" },
     ],
   },
   {
     title: "Help & Support",
     items: [
-      { icon: "message-square", label: "Contact Us", action: "contact" },
-      { icon: "info", label: "About Us", action: "about" },
-      { icon: "file-text", label: "Terms & Conditions", action: "terms" },
-      { icon: "shield", label: "Privacy Policy", action: "privacy" },
-      { icon: "help-circle", label: "FAQs", action: "faq" },
+      { icon: "message-square", label: "Contact Us",        action: "contact" },
+      { icon: "info",           label: "About Us",          action: "about" },
+      { icon: "file-text",      label: "Terms & Conditions", action: "terms" },
+      { icon: "shield",         label: "Privacy Policy",    action: "privacy" },
+      { icon: "help-circle",    label: "FAQs",              action: "faq" },
     ],
   },
   {
     title: "Account",
     items: [
-      { icon: "log-out", label: "Logout", action: "logout", danger: true },
+      { icon: "log-out", label: "Sign Out", action: "signout", danger: true },
     ],
   },
 ];
+
+/* ── Premium Sign Out Modal ─────────────────────────────────────────────── */
+
+interface SignOutModalProps {
+  visible:   boolean;
+  onCancel:  () => void;
+  onConfirm: () => void;
+  loading:   boolean;
+}
+
+function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalProps) {
+  const backdropAnim = useRef(new Animated.Value(0)).current;
+  const cardAnim     = useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      Animated.parallel([
+        Animated.timing(backdropAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+          easing: Easing.out(Easing.ease),
+        }),
+        Animated.spring(cardAnim, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 260,
+          mass: 0.8,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(backdropAnim, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardAnim, {
+          toValue: 0,
+          duration: 160,
+          useNativeDriver: true,
+          easing: Easing.in(Easing.ease),
+        }),
+      ]).start(() => setMounted(false));
+    }
+  }, [visible]);
+
+  if (!mounted && !visible) return null;
+
+  const cardStyle = {
+    opacity:   cardAnim,
+    transform: [
+      { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
+      { translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
+    ],
+  };
+
+  return (
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={onCancel}>
+      <TouchableWithoutFeedback onPress={loading ? undefined : onCancel}>
+        <Animated.View style={[so.backdrop, { opacity: backdropAnim }]} />
+      </TouchableWithoutFeedback>
+
+      <View style={so.center} pointerEvents="box-none">
+        <Animated.View style={[so.card, cardStyle]}>
+          {/* Icon badge */}
+          <View style={so.iconWrap}>
+            <View style={so.iconCircle}>
+              <Feather name="log-out" size={26} color="#EF4444" />
+            </View>
+          </View>
+
+          {/* Title */}
+          <Text style={so.title}>Sign Out</Text>
+
+          {/* Message */}
+          <Text style={so.message}>
+            Are you sure you want to sign out of your IPO Mint account?
+          </Text>
+
+          {/* Buttons */}
+          <View style={so.btnRow}>
+            {/* Cancel */}
+            <Pressable
+              style={({ pressed }) => [so.btn, so.btnCancel, pressed && { opacity: 0.75 }]}
+              onPress={onCancel}
+              disabled={loading}
+            >
+              <Text style={so.btnCancelText}>Cancel</Text>
+            </Pressable>
+
+            {/* Sign Out */}
+            <Pressable
+              style={({ pressed }) => [so.btn, so.btnPrimary, pressed && { opacity: 0.85 }]}
+              onPress={onConfirm}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <>
+                  <Feather name="log-out" size={15} color="#fff" style={{ marginRight: 6 }} />
+                  <Text style={so.btnPrimaryText}>Sign Out</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const so = StyleSheet.create({
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(11,26,46,0.72)",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 24,
+    alignItems: "center",
+    shadowColor: NAVY,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    elevation: 24,
+  },
+  iconWrap: {
+    marginBottom: 18,
+  },
+  iconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "#FEF2F2",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#FECACA",
+  },
+  title: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: NAVY,
+    marginBottom: 10,
+    textAlign: "center",
+  },
+  message: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "#6B7280",
+    textAlign: "center",
+    lineHeight: 21,
+    marginBottom: 26,
+    paddingHorizontal: 4,
+  },
+  btnRow: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+  },
+  btn: {
+    flex: 1,
+    height: 50,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+  },
+  btnCancel: {
+    backgroundColor: "#F9FAFB",
+    borderWidth: 1.5,
+    borderColor: "#E5E7EB",
+  },
+  btnCancelText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: "#374151",
+  },
+  btnPrimary: {
+    backgroundColor: GREEN,
+    shadowColor: GREEN,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  btnPrimaryText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: "#ffffff",
+  },
+});
+
+/* ── UserAvatar ─────────────────────────────────────────────────────────── */
 
 function UserAvatar({ name, photoUrl, size = 60 }: { name: string; photoUrl?: string; size?: number }) {
   const initials = (name || "?")
@@ -132,6 +345,8 @@ function UserAvatar({ name, photoUrl, size = 60 }: { name: string; photoUrl?: st
   );
 }
 
+/* ── SidebarDrawer ──────────────────────────────────────────────────────── */
+
 export function SidebarDrawer() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -139,19 +354,21 @@ export function SidebarDrawer() {
   const { isOpen, closeDrawer } = useDrawer();
   const { user, signOut } = useAuth();
 
-  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const translateX     = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
-  const visible = useRef(false);
-  const [mounted, setMounted] = React.useState(false);
+  const visible        = useRef(false);
+  const [mounted, setMounted]             = useState(false);
+  const [signOutVisible, setSignOutVisible] = useState(false);
+  const [signOutLoading, setSignOutLoading] = useState(false);
 
-  // Build sections — insert Admin Panel if user is admin
+  /* Build sections — insert Admin Panel if user is admin */
   const SECTIONS: Section[] = React.useMemo(() => {
     if (user?.role !== "admin") return BASE_SECTIONS;
     return [
       ...BASE_SECTIONS.slice(0, 1),
       {
         title: "Admin",
-        items: [{ icon: "settings", label: "Admin Panel", action: "admin" }],
+        items: [{ icon: "settings", label: "Admin Panel", action: "admin" as MenuAction }],
       },
       ...BASE_SECTIONS.slice(1),
     ];
@@ -195,18 +412,8 @@ export function SidebarDrawer() {
 
   const handleAction = (action: MenuAction) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (action === "logout") {
-      Alert.alert("Sign Out", "Are you sure?", [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Sign Out",
-          style: "destructive",
-          onPress: async () => {
-            closeDrawer();
-            await signOut();
-          },
-        },
-      ]);
+    if (action === "signout") {
+      setSignOutVisible(true);
       return;
     }
     closeDrawer();
@@ -218,7 +425,7 @@ export function SidebarDrawer() {
         setTimeout(() => router.push("/(tabs)/news"), 250);
         break;
       case "admin": {
-        const domain = process.env.EXPO_PUBLIC_DOMAIN;
+        const domain   = process.env.EXPO_PUBLIC_DOMAIN;
         const tokenStr = user?.token ?? "";
         const adminUrl = domain
           ? `https://${domain}/admin${tokenStr ? `?token=${tokenStr}` : ""}`
@@ -245,19 +452,33 @@ export function SidebarDrawer() {
         Linking.openURL("mailto:support@ipomint.app").catch(() => {});
         break;
       case "upgrade":
-        Alert.alert("IPO Mint Pro", "Premium features coming soon!", [{ text: "OK" }]);
+        setTimeout(() => {}, 0); // coming soon — no Alert
         break;
       default:
-        Alert.alert("Coming Soon", "This feature will be available in the next update.", [
-          { text: "OK" },
-        ]);
+        break;
     }
+  };
+
+  const handleSignOutConfirm = async () => {
+    setSignOutLoading(true);
+    /* Brief loading state for polished UX */
+    await new Promise<void>((r) => setTimeout(r, 380));
+    setSignOutVisible(false);
+    setSignOutLoading(false);
+    closeDrawer();
+    await signOut();
+  };
+
+  const handleSignOutCancel = () => {
+    if (signOutLoading) return;
+    setSignOutVisible(false);
   };
 
   if (!mounted) return null;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {/* Drawer backdrop */}
       <TouchableWithoutFeedback onPress={closeDrawer}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]} />
       </TouchableWithoutFeedback>
@@ -274,7 +495,10 @@ export function SidebarDrawer() {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+          ]}
         >
           {/* Profile card */}
           {user ? (
@@ -308,7 +532,7 @@ export function SidebarDrawer() {
             </View>
           )}
 
-          {/* Sectioned cards */}
+          {/* Sectioned menu cards */}
           {SECTIONS.map((section) => (
             <View key={section.title} style={styles.sectionBlock}>
               <View style={[styles.cardWithHeader, { backgroundColor: "#fff", borderColor: colors.border }]}>
@@ -381,6 +605,14 @@ export function SidebarDrawer() {
           </Text>
         </ScrollView>
       </Animated.View>
+
+      {/* Premium Sign Out confirmation modal */}
+      <SignOutModal
+        visible={signOutVisible}
+        onCancel={handleSignOutCancel}
+        onConfirm={handleSignOutConfirm}
+        loading={signOutLoading}
+      />
     </View>
   );
 }

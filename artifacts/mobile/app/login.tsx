@@ -172,6 +172,11 @@ function SegmentedTabs({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
     transform: [{ translateX: interpolate(pill.value, [0, 1], [2, (W - 40 - 48) / 2 - 2], Extrapolation.CLAMP) }],
   }));
 
+  /* Sync pill when parent switches tab programmatically (e.g. from modal) */
+  useEffect(() => {
+    pill.value = withSpring(tab === "login" ? 0 : 1, { damping: 20, stiffness: 260 });
+  }, [tab]);
+
   function press(t: Tab) {
     pill.value = withSpring(t === "login" ? 0 : 1, { damping: 20, stiffness: 260 });
     onChange(t);

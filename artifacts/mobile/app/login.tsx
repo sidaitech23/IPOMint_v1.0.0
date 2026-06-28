@@ -16,17 +16,19 @@ import { useAuth } from "@/context/AuthContext";
 
 const { width: W } = Dimensions.get("window");
 
-/* ── IPO Mint brand tokens (mirrors constants/colors.ts) ── */
-const GREEN         = "#16A34A";
-const GREEN_DARK    = "#15803D";
-const GREEN_LIGHT   = "#DCFCE7";   // app secondary
-const NAVY          = "#0B1A2E";   // app text / gradientStart
-const BG            = "#F4FAF6";   // app background
-const BORDER        = "#D1EAD9";   // app border
-const MUTED_BG      = "#EFF6F2";   // app muted
-const MUTED         = "#6B7280";   // app mutedForeground
-const TEXT          = "#0B1A2E";   // app foreground
-const ERROR         = "#EF4444";   // app destructive
+/* ── IPO Mint brand tokens ── */
+const BRAND_BG      = "#0F8F46";   // solid premium green background
+const GREEN         = "#16A34A";   // app primary (used for accents inside card)
+const GREEN_DARK    = "#0A7A3A";   // darker green — button on card
+const GREEN_BTN2    = "#087030";   // even darker — button gradient end
+const GREEN_LIGHT   = "#DCFCE7";   // app secondary (OTP filled bg)
+const NAVY          = "#0B1A2E";   // app text / foreground
+const BG            = "#FFFFFF";   // input / card interior backgrounds = white
+const BORDER        = "#E5E7EB";   // light grey border inside card
+const MUTED_BG      = "#F3F4F6";   // tab bar inside card
+const MUTED         = "#6B7280";
+const TEXT          = "#0B1A2E";
+const ERROR         = "#EF4444";
 
 const logo = require("@/assets/images/ipo-mint-logo.png");
 
@@ -379,7 +381,7 @@ function PrimaryBtn({ label, onPress, loading, disabled }: {
     >
       <Animated.View style={anim}>
         <LinearGradient
-          colors={active ? [GREEN, GREEN_DARK] : ["#9CA3AF","#6B7280"]}
+          colors={active ? [GREEN_DARK, GREEN_BTN2] : ["#9CA3AF","#6B7280"]}
           start={{x:0,y:0}} end={{x:1,y:0}}
           style={pb.btn}
         >
@@ -641,20 +643,10 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="#0F8F46" translucent />
 
-      {/* IPO Mint brand background gradient */}
-      <LinearGradient
-        colors={[BG, "#ECFDF5", BG]}
-        style={StyleSheet.absoluteFill}
-        start={{x:0, y:0}} end={{x:0.4, y:1}}
-      />
-
-      {/* Soft brand-colour decorative circles */}
-      <View style={[s.deco, s.decoTopRight]} />
-      <View style={[s.deco, s.decoMidLeft]} />
-      <View style={[s.deco, s.decoBotRight]} />
-      <View style={[s.deco, s.decoTopLeft]} />
+      {/* Solid IPO Mint green background */}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_BG }]} />
 
       {/* Toast (above everything) */}
       <ToastBar state={toastState} onDismiss={hideToast} />
@@ -802,28 +794,19 @@ const s = StyleSheet.create({
   root:  { flex:1 },
   scroll:{ paddingHorizontal:20, flexGrow:1 },
 
-  /* IPO Mint brand decorative circles — very low opacity */
-  deco:         { position:"absolute", borderRadius:9999 },
-  decoTopRight: { width:240, height:240, top:-55,   right:-65,  backgroundColor:GREEN, opacity:0.06 },
-  decoTopLeft:  { width:160, height:160, top:-30,   left:-50,   backgroundColor:NAVY,  opacity:0.05 },
-  decoMidLeft:  { width:180, height:180, top:300,   left:-70,   backgroundColor:GREEN, opacity:0.07 },
-  decoBotRight: { width:300, height:300, bottom:-80, right:-80,  backgroundColor:NAVY,  opacity:0.05 },
-
   brand:    { alignItems:"center", marginBottom:32 },
   wordmark: { width: Math.min(W * 0.58, 220), height: 44 },
-  tagline:  { fontSize:13, color:MUTED, marginTop:8, letterSpacing:0.2 },
+  tagline:  { fontSize:13, color:"rgba(255,255,255,0.82)", marginTop:8, letterSpacing:0.2 },
 
   card: {
-    backgroundColor:"rgba(255,255,255,0.96)",
+    backgroundColor:"#FFFFFF",
     borderRadius:22,
     padding:24,
-    borderWidth:1.5,
-    borderColor:BORDER,
-    shadowColor:NAVY,
-    shadowOpacity:0.10,
-    shadowRadius:24,
-    shadowOffset:{width:0,height:8},
-    elevation:6,
+    shadowColor:"#000",
+    shadowOpacity:0.18,
+    shadowRadius:28,
+    shadowOffset:{width:0,height:10},
+    elevation:10,
   },
 
   terms:    { textAlign:"center", color:MUTED, fontSize:12, marginTop:18, lineHeight:18 },

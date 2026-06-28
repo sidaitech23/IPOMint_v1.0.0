@@ -62,9 +62,11 @@ router.post("/auth/send-otp", async (req, res) => {
     return;
   }
 
+  const viaSms = result.message === "sms";
   res.json({
     success: true,
-    message: "OTP sent to your mobile number",
+    message: viaSms ? "OTP sent to your mobile number" : "OTP generated (check yellow box)",
+    ...(viaSms ? {} : { devOtp: otp }),
   });
 });
 
@@ -290,6 +292,46 @@ router.get("/auth/google/callback", async (req, res) => {
     console.error("Google callback error:", err.message);
     res.redirect(`ipomint://auth?error=${encodeURIComponent(err.message ?? "google_failed")}`);
   }
+});
+
+// ── GET /api/auth/test-sms ────────────────────────────────────────────────────
+router.get("/auth/test-sms", async (req, res) => {
+  const { phone } = req.query as { phone?: string };
+  const apiKey    = process.env["FAST2SMS_API_KEY"];
+
+  if (!apiKey) {
+    res.json({ error: "FAST2SMS_API_KEY not set in Replit Secrets" });
+    return;
+  }
+
+  const testOtp = "123456";
+  const target  = (phone ?? "9999999999").replace(/\D/g, "");
+
+  let otpRoute: unknown   = null;
+  let quickRoute: unknown = null;
+
+  try {
+    const r = await fetch(
+      `https://www.fast2sms.com/dev/bulkV2?route=otp&variables_values=${testOtp}&numbers=${target}&flash=0`,
+      { method:"GET", headers:{ authorization: apiKey }, signal: AbortSignal.timeout(12_000) },
+    );
+    otpRoute = await r.json();
+  } catch (err: any) {
+    otpRoute = { fetchError: err.message };
+  }
+
+  try {
+    const msg = encodeURIComponent(`${testOtp} is your IPO Mint OTP. Valid for 5 minutes. Do not share.`);
+    const r = await fetch(
+      `https://www.fast2sms.com/dev/bulkV2?route=q&message=${msg}&numbers=${target}&flash=0`,
+      { method:"GET", headers:{ authorization: apiKey }, signal: AbortSignal.timeout(12_000) },
+    );
+    quickRoute = await r.json();
+  } catch (err: any) {
+    quickRoute = { fetchError: err.message };
+  }
+
+  res.json({ phone: target, testOtp, apiKeySet: true, otpRoute, quickRoute });
 });
 
 // ── GET /api/auth/config-check ────────────────────────────────────────────────

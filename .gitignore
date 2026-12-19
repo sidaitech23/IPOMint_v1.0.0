@@ -51,3 +51,29 @@ Thumbs.db
 # Firebase credentials
 firebase-service-account.json
 google-services.json
+
+# Environment files
+.env
+.env.local
+.env.production
+*.env
+
+# Local configuration, credentials, and exports
+.env.*
+!.env.example
+firebase-service-account*.json
+google-services*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+/*.zip
+/decodeEnv.cjs
+/repair_output.txt
+/artifacts/public/query.html
+/artifacts/api-server/storage/backups/
+/artifacts/api-server/storage/snapshots/
+/.agents/
+/attached_assets/

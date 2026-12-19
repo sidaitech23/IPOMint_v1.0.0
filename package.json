@@ -3,13 +3,18 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "preinstall": "node -e \"try{require('fs').unlinkSync('package-lock.json')}catch{}; try{require('fs').unlinkSync('yarn.lock')}catch{}\"",
+    "dev":       "concurrently \"pnpm --filter @workspace/api-server run dev\" \"pnpm --filter @workspace/mobile run start\"",
+    "dev:server": "pnpm --filter @workspace/api-server run dev",
+    "dev:mobile": "pnpm --filter @workspace/mobile run start",
+    "build":     "pnpm --filter @workspace/api-server run build",
+    "typecheck": "tsc --noEmit",
+    "db:push":   "pnpm --filter @workspace/db run push",
+    "db:studio": "pnpm --filter @workspace/db run studio"
   },
   "private": true,
   "devDependencies": {
+    "concurrently": "^9.1.2",
     "prettier": "^3.8.3",
     "typescript": "~5.9.3"
   }

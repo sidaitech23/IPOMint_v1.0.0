@@ -23,6 +23,40 @@ export async function retryFetch(
     try {
       const res = await fetch(url, options);
 
+      // Audit and log raw response details for debugging bot/CDN blocks
+      if (!res.ok) {
+        let bodySnippet = "";
+        try {
+          const clone = res.clone();
+          bodySnippet = (await clone.text()).slice(0, 250);
+        } catch {
+          bodySnippet = "(Failed to read body)";
+        }
+        
+        let errorType = "UNKNOWN_ERROR";
+        if (res.status === 401 || res.status === 403) {
+          errorType = "AUTHENTICATION_OR_BOT_BLOCKED";
+        } else if (res.status === 429) {
+          errorType = "RATE_LIMIT_ERROR";
+        } else if (res.status >= 500) {
+          errorType = "EXTERNAL_SERVER_ERROR";
+        } else if (res.status === 404) {
+          errorType = "NOT_FOUND";
+        }
+
+        logger.warn(
+          {
+            url,
+            status: res.status,
+            statusText: res.statusText,
+            errorType,
+            attempt,
+            bodySnippet,
+          },
+          `retryFetch: raw response error [${errorType}]`
+        );
+      }
+
       // Bot-blocked — do not retry, caller will mark the provider accordingly
       if (res.status === 403 || res.status === 429) {
         if (attempt > 0) {
@@ -42,8 +76,14 @@ export async function retryFetch(
         continue;
       }
       return res;
-    } catch (err) {
+    } catch (err: any) {
       lastErr = err;
+      const isDnsError = err?.code === "ENOTFOUND" || String(err?.message || "").includes("ENOTFOUND");
+      if (isDnsError) {
+        logger.warn({ url, err: err?.message, attempt }, "retryFetch: DNS unresolvable (ENOTFOUND) — aborting retries");
+        throw err;
+      }
+      logger.warn({ url, err, attempt }, "retryFetch: network fetch execution failed");
       if (attempt < maxRetries) {
         const delay = baseDelayMs * (attempt + 1);
         logger.warn({ url, err, attempt, delayMs: delay }, "retryFetch: network error, retrying");

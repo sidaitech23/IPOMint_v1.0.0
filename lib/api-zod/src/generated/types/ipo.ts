@@ -7,6 +7,8 @@
  */
 import type { IpoCategory } from './ipoCategory';
 import type { IpoStatus } from './ipoStatus';
+import type { ListingRecord } from './listingRecord';
+import type { QuoteData } from './quoteData';
 import type { SubscriptionData } from './subscriptionData';
 
 export interface Ipo {
@@ -34,4 +36,9 @@ export interface Ipo {
   livePrice?: number | null;
   priceChange?: number | null;
   priceChangePercent?: number | null;
+  priceAsOf?: string | null;
+  priceIsStale?: boolean | null;
+  listingPrice?: number | null;
+  listing?: ListingRecord | null;
+  quote?: QuoteData | null;
 }

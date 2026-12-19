@@ -1,8 +1,17 @@
+import { readGmp } from "@/utils/gmpDisplay";
+import {
+  parsePriceNumber,
+  calculateOneLotValue,
+  calculateEstimatedListing,
+  getTimelineStepStatuses,
+  formatMintScoreDisplay,
+  formatPriceBand,
+} from "@/utils/ipoCalculations";
 import { useGetIpo } from "@workspace/api-client-react";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -12,158 +21,212 @@ import {
   StyleSheet,
   Text,
   View,
+  StatusBar,
+  Share,
+  Linking,
+  Animated,
+  useWindowDimensions,
+  LayoutChangeEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
-import { LivePulse } from "@/components/LivePulse";
 import { useWatchlist } from "@/context/WatchlistContext";
+import { CompanyLogo } from "@/components/CompanyLogo";
+import { IPODetailSkeleton } from "@/components/loading/IPODetailSkeleton";
+import { BlurView } from "expo-blur";
+import Svg, { Circle } from "react-native-svg";
+import { useQuery } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/apiFetch";
+import Reanimated, {
+  FadeInDown,
+  FadeInUp,
+} from "react-native-reanimated";
 
-function parseMaxPrice(priceRange: string): number {
-  const cleaned = priceRange.replace(/[₹,\s]/g, "");
-  const parts = cleaned.split(/[-–]/);
-  const last = parts[parts.length - 1];
-  return parseInt(last, 10) || 0;
-}
+type TabName = "Overview" | "Details" | "Subscription" | "Financials" | "GMP" | "Documents";
 
-function fmt(n: number): string {
+const TABS: TabName[] = ["Overview", "Details", "Subscription", "Financials", "GMP", "Documents"];
+
+function fmt(n: number | null | undefined): string {
+  if (n == null || isNaN(n)) return "—";
   return n.toLocaleString("en-IN");
 }
 
-function SectionTitle({ title }: { title: string }) {
-  const colors = useColors();
-  return <Text style={[styles.sectionTitle, { color: colors.primary }]}>{title}</Text>;
-}
-
-function InfoRow({
-  label,
-  value,
-  last,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
-  const colors = useColors();
-  return (
-    <View
-      style={[
-        styles.infoRow,
-        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-      ]}
-    >
-      <Text style={[styles.infoLabel, { color: colors.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.infoValue, { color: colors.foreground }]}>{value}</Text>
-    </View>
-  );
-}
-
-function SubscriptionBar({
-  label,
-  value,
-  max,
-}: {
-  label: string;
-  value: number;
-  max: number;
-}) {
-  const colors = useColors();
-  const ratio = max > 0 ? Math.min(value / max, 1) : 0;
-  const barColor =
-    value >= 5 ? colors.success : value >= 1 ? colors.primary : colors.warning;
-  return (
-    <View style={styles.subBar}>
-      <View style={styles.subBarHeader}>
-        <Text style={[styles.subBarLabel, { color: colors.mutedForeground }]}>{label}</Text>
-        <Text style={[styles.subBarValue, { color: colors.foreground }]}>
-          {value > 0 ? `${value.toFixed(2)}x` : "—"}
-        </Text>
-      </View>
-      <View style={[styles.subBarTrack, { backgroundColor: colors.muted }]}>
-        <View
-          style={[
-            styles.subBarFill,
-            { width: `${ratio * 100}%` as any, backgroundColor: barColor },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
 
 export default function IPODetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { isInWatchlist, toggleWatchlist } = useWatchlist();
-  const [kbiTab, setKbiTab] = useState<"strengths" | "risks">("strengths");
 
-  const { data: ipo, isLoading, isError, refetch, isRefetching } = useGetIpo(id ?? "");
+  const [activeTab, setActiveTab] = useState<TabName>("Overview");
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [objectsExpanded, setObjectsExpanded] = useState(false);
+  const [heroHeight, setHeroHeight] = useState(320);
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const mainScrollViewRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const tabScrollViewRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const tabLayouts = useRef<Record<string, { x: number; width: number }>>({}).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
+
+  // Query Primary IPO Detail Data
+  const { data: ipo, isLoading, isError, refetch, isRefetching } = useGetIpo(id as string, {
+    query: {
+      enabled: !!id,
+      staleTime: 60 * 1000,
+    } as any,
+  });
+
+  // Queries for Sub-tables
+  const { data: gmpHistory = [] } = useQuery<any[]>({
+    queryKey: ["gmp-history", id],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/ipos/${id}/gmp-history`);
+      return res.ok ? res.json() : [];
+    },
+    enabled: !!id,
+  });
+
+  const { data: subHistory = [] } = useQuery<any[]>({
+    queryKey: ["subscription-history", id],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/ipos/${id}/subscription-history`);
+      return res.ok ? res.json() : [];
+    },
+    enabled: !!id,
+  });
+
+  const { data: financials = [] } = useQuery<any[]>({
+    queryKey: ["financials", id],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/ipos/${id}/financials`);
+      return res.ok ? res.json() : [];
+    },
+    enabled: !!id,
+  });
+
+  const { data: documents = [] } = useQuery<any[]>({
+    queryKey: ["documents", id],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/ipos/${id}/documents`);
+      return res.ok ? res.json() : [];
+    },
+    enabled: !!id,
+  });
+
+  const { data: insights } = useQuery<any>({
+    queryKey: ["insights", id],
+    queryFn: async () => {
+      const res = await apiFetch(`/api/ipos/${id}/insights`);
+      return res.ok ? res.json() : null;
+    },
+    enabled: !!id,
+  });
+
   const inWatchlist = ipo ? isInWatchlist(ipo.id) : false;
+  const topPad = Platform.OS === "web" ? 12 : Math.max(insets.top, StatusBar.currentHeight || 24);
 
-  const statusColor =
-    ipo?.status === "live"
-      ? colors.success
-      : ipo?.status === "upcoming"
-      ? colors.warning
-      : colors.mutedForeground;
+  // Derived Calculations
+  const maxPrice = useMemo(() => parsePriceNumber(ipo?.priceRange), [ipo]);
+  const lotSizeVal = ipo?.lotSize || 0;
+  const minInvestment = useMemo(
+    () => calculateOneLotValue(maxPrice, lotSizeVal),
+    [maxPrice, lotSizeVal]
+  );
 
   const statusBg =
     ipo?.status === "live"
-      ? colors.successLight
+      ? colors.primarySoft || "#E6FDF5"
       : ipo?.status === "upcoming"
-      ? colors.warningLight
+      ? "#FEF3C7"
       : colors.muted;
+
+  const statusColor =
+    ipo?.status === "live"
+      ? colors.primary
+      : ipo?.status === "upcoming"
+      ? "#D97706"
+      : colors.textSecondary;
 
   const statusLabel =
     ipo?.status === "live"
-      ? "LIVE"
+      ? "● LIVE"
       : ipo?.status === "upcoming"
       ? "UPCOMING"
       : ipo?.status === "closed"
       ? "CLOSED"
       : "LISTED";
 
-  const gmpPositive = (ipo?.gmp ?? 0) >= 0;
-  const hasLivePrice =
-    ipo?.livePrice != null &&
-    (ipo?.status === "listed" || ipo?.status === "closed");
-  const priceUp = (ipo?.priceChangePercent ?? 0) >= 0;
-  const hasSubscription =
-    ipo?.status === "live" ||
-    ipo?.status === "closed" ||
-    ipo?.status === "listed";
+  const rhp = (ipo as any)?.rhpDetails || {};
+  const aboutCompanyText = rhp.aboutCompany || "Company description is not available in IPO-Mint yet.";
 
-  const maxSubscription = Math.max(
-    ipo?.subscriptionData?.retail ?? 0,
-    ipo?.subscriptionData?.qib ?? 0,
-    ipo?.subscriptionData?.nii ?? 0,
-    ipo?.subscriptionTimes ?? 0,
-    1
-  );
+  const objectsList = useMemo(() => {
+    if ((ipo as any)?.company?.objectsOfIssue && Array.isArray((ipo as any).company.objectsOfIssue)) {
+      return (ipo as any).company.objectsOfIssue;
+    }
+    return [];
+  }, [ipo]);
 
-  const maxPrice = ipo ? parseMaxPrice(ipo.priceRange) : 0;
-  const perLotAmt = maxPrice * (ipo?.lotSize ?? 0);
-  const sHniLots =
-    perLotAmt > 0 ? Math.max(1, Math.ceil(200000 / perLotAmt)) : 14;
-  const bHniLots =
-    perLotAmt > 0 ? Math.max(sHniLots + 1, Math.ceil(1000000 / perLotAmt)) : 68;
+  const handleWatchlist = () => {
+    if (!ipo) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleWatchlist(ipo.id, ipo.name);
+  };
+
+  const handleShare = async () => {
+    if (!ipo) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const { value: gmpNum } = readGmp(ipo);
+    try {
+      await Share.share({
+        message: `Check out ${ipo.name} IPO on IPO Mint! Price: ${ipo.priceRange}, Lot Size: ${ipo.lotSize || "—"}, GMP: ${gmpNum != null ? `₹${gmpNum}` : "TBA"}`,
+      });
+    } catch {}
+  };
+
+  // Tab Change Handler (Auto-scroll tab & Scroll content to start of tab content)
+  const handleSelectTab = (tab: TabName) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setActiveTab(tab);
+
+    // Auto-scroll Horizontal Tab Bar so selected tab is visible
+    const layout = tabLayouts[tab];
+    if (layout && tabScrollViewRef.current) {
+      const scrollX = Math.max(0, layout.x - (windowWidth / 2 - layout.width / 2));
+      tabScrollViewRef.current.scrollTo({ x: scrollX, animated: true });
+    }
+
+    // Scroll vertical offset to tab content start if scrolled far down
+    if (mainScrollViewRef.current && heroHeight > 0) {
+      mainScrollViewRef.current.scrollTo({ y: heroHeight, animated: true });
+    }
+  };
+
+  if (isLoading) {
+    return <IPODetailSkeleton />;
+  }
+
+  if (isError || !ipo) {
+    return (
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <Feather name="alert-circle" size={40} color={colors.liveRed} />
+        <Text style={[styles.errorTitle, { color: colors.foreground }]}>IPO Not Found</Text>
+        <Text style={[styles.errorSub, { color: colors.mutedForeground }]}>
+          This IPO may have been removed or is temporarily unavailable.
+        </Text>
+        <Pressable onPress={() => router.back()} style={[styles.backBtn, { backgroundColor: colors.primary }]}>
+          <Feather name="arrow-left" size={15} color="#FFF" />
+          <Text style={styles.backBtnText}>Go Back</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* ─── Sticky header ─── */}
-      <View
-        style={[
-          styles.header,
-          {
-            backgroundColor: colors.card,
-            paddingTop: topPad + 12,
-            borderBottomColor: colors.border,
-          },
-        ]}
-      >
+      {/* ─── FIXED Top App Header ─── */}
+      <View style={[styles.fixedHeader, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topPad }]}>
         <View style={styles.headerRow}>
           <Pressable
             onPress={() => {
@@ -172,1140 +235,897 @@ export default function IPODetailScreen() {
             }}
             style={[styles.iconBtn, { backgroundColor: colors.muted }]}
           >
-            <Feather name="arrow-left" size={20} color={colors.foreground} />
+            <Feather name="chevron-left" size={24} color={colors.foreground} />
           </Pressable>
-          <View style={styles.headerCenter}>
-            {ipo ? (
-              <>
-                <Text
-                  style={[styles.headerTitle, { color: colors.foreground }]}
-                  numberOfLines={1}
-                >
-                  {ipo.name}
-                </Text>
-                <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-                  {ipo.industry} · {ipo.category.toUpperCase()}
-                </Text>
-              </>
-            ) : (
-              <Text style={[styles.headerTitle, { color: colors.foreground }]}>
-                IPO Detail
-              </Text>
-            )}
+
+          <View style={{ flex: 1, paddingHorizontal: 8 }}>
+            <Text style={[styles.headerTitle, { color: colors.foreground }]} numberOfLines={1}>
+              {ipo.name}
+            </Text>
           </View>
-          <View style={styles.headerRight}>
-            {ipo && (
-              <>
-                <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
-                  {ipo.status === "live" ? (
-                    <LivePulse color={statusColor} size={6} />
-                  ) : (
-                    <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-                  )}
-                  <Text style={[styles.statusText, { color: statusColor }]}>
-                    {statusLabel}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    toggleWatchlist(ipo.id);
-                  }}
-                  style={[styles.iconBtn, { backgroundColor: colors.muted }]}
-                >
-                  <Feather
-                    name="bookmark"
-                    size={18}
-                    color={inWatchlist ? colors.primary : colors.mutedForeground}
-                  />
-                </Pressable>
-              </>
-            )}
+
+          <View style={styles.headerActions}>
+            <Pressable onPress={handleWatchlist} style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
+              <Ionicons
+                name={inWatchlist ? "bookmark" : "bookmark-outline"}
+                size={18}
+                color={inWatchlist ? colors.primary : colors.foreground}
+              />
+            </Pressable>
+            <Pressable onPress={handleShare} style={[styles.iconBtn, { backgroundColor: colors.muted }]}>
+              <Feather name="share-2" size={18} color={colors.foreground} />
+            </Pressable>
           </View>
         </View>
       </View>
 
-      {/* ─── Body ─── */}
-      {isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={[styles.loadingText, { color: colors.mutedForeground }]}>
-            Loading IPO details…
-          </Text>
-        </View>
-      ) : isError || !ipo ? (
-        <View style={styles.centered}>
-          <Feather name="alert-circle" size={40} color={colors.mutedForeground} />
-          <Text style={[styles.errorTitle, { color: colors.foreground }]}>IPO not found</Text>
-          <Text style={[styles.errorSub, { color: colors.mutedForeground }]}>
-            This IPO may have been removed or is unavailable.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={[styles.backBtn, { backgroundColor: colors.primary }]}
+      {/* ─── ScrollView with stickyHeaderIndices={[1]} ─── */}
+      <Animated.ScrollView
+        ref={mainScrollViewRef}
+        stickyHeaderIndices={[1]}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 60 }]}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={colors.primary} />}
+      >
+        {/* INDEX 0: Hero Summary Card (Scrolls away cleanly!) */}
+        <View onLayout={(e: LayoutChangeEvent) => setHeroHeight(e.nativeEvent.layout.height)}>
+          <Reanimated.View
+            entering={FadeInDown.duration(300).delay(20)}
+            style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <Feather name="arrow-left" size={15} color="#FFF" />
-            <Text style={styles.backBtnText}>Go Back</Text>
-          </Pressable>
+            {/* Top Identity Row */}
+            <View style={styles.heroTopRow}>
+              <CompanyLogo
+                logo={(ipo as any).logo}
+                logoUrl={(ipo as any).logoUrl || (ipo as any).company?.logoUrl}
+                symbol={(ipo as any).symbol || ipo.ticker}
+                name={ipo.name}
+                width={88}
+                height={48}
+              />
+              <View style={styles.heroTitleCol}>
+                <Text style={[styles.heroCompanyName, { color: colors.foreground }]} numberOfLines={1}>
+                  {ipo.name}
+                </Text>
+                <View style={styles.heroMetaBadges}>
+                  <Text style={[styles.typeBadgeText, { color: colors.textSecondary }]}>
+                    {(ipo as any).type || "Mainboard"} • {(ipo as any).exchange || "NSE"}
+                  </Text>
+                  <View style={[styles.compactStatusChip, { backgroundColor: statusBg }]}>
+                    <Text style={[styles.compactStatusText, { color: statusColor }]}>{statusLabel}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* Offer Date Row */}
+            <View style={[styles.offerDateRow, { backgroundColor: colors.muted }]}>
+              <Feather name="calendar" size={13} color={colors.primary} />
+              <Text style={[styles.offerDateLabel, { color: colors.mutedForeground }]}>Offer Dates:</Text>
+              <Text style={[styles.offerDateValue, { color: colors.foreground }]}>
+                {ipo.openDate} – {ipo.closeDate}
+              </Text>
+            </View>
+
+            {/* Live / Delayed Secondary Market Quote Banner (if listed) */}
+            {(ipo as any).quote && (() => {
+              const q = (ipo as any).quote;
+              const hasChange = q.change != null;
+              const isUp = hasChange ? q.change >= 0 : null;
+              const bgColor = hasChange ? (isUp ? "#ECFDF5" : "#FEF2F2") : "#F8FAFC";
+              const borderColor = hasChange ? (isUp ? "#A7F3D0" : "#FECACA") : "#E2E8F0";
+              const textColor = hasChange ? (isUp ? "#059669" : "#DC2626") : "#64748B";
+              const changeStr = hasChange ? ` (${isUp ? "+" : ""}${q.changePercent}%)` : " (—)";
+
+              return (
+                <View style={[styles.offerDateRow, { backgroundColor: bgColor, borderColor, borderWidth: 1, marginTop: 6 }]}>
+                  <Feather name={isUp === false ? "trending-down" : "trending-up"} size={14} color={textColor} />
+                  <Text style={{ fontSize: 13, fontFamily: "Inter_700Bold", color: textColor }}>
+                    CMP: ₹{q.price}{changeStr}
+                  </Text>
+                  <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: colors.mutedForeground, marginLeft: "auto" }}>
+                    {q.isStale
+                      ? (q.asOf
+                          ? `Delayed • Last updated ${new Date(q.asOf).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`
+                          : "Delayed")
+                      : (q.asOf
+                          ? `Live • ${new Date(q.asOf).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`
+                          : "Live")}
+                  </Text>
+                </View>
+              );
+            })()}
+            {(ipo as any).quote?.previousClose != null && (
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 2, marginRight: 4 }}>
+                <Text style={{ fontSize: 11, fontFamily: "Inter_500Medium", color: colors.mutedForeground }}>
+                  Previous Close: ₹{(ipo as any).quote.previousClose}
+                </Text>
+              </View>
+            )}
+
+            {/* 2x2 Compact Metric Grid */}
+            <View style={[styles.heroMetricGrid, { borderColor: colors.border }]}>
+              {/* Top-Left: Price Band */}
+              <View style={[styles.metricCell, styles.cellBorderRight, styles.cellBorderBottom, { borderColor: colors.border }]}>
+                <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>PRICE BAND</Text>
+                <Text style={[styles.metricValue, { color: colors.foreground }]}>{formatPriceBand(ipo.priceRange)}</Text>
+              </View>
+
+              {/* Top-Right: Lot Size */}
+              <View style={[styles.metricCell, styles.cellBorderBottom, { borderColor: colors.border }]}>
+                <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>LOT SIZE</Text>
+                <Text style={[styles.metricValue, { color: colors.foreground }]}>
+                  {ipo.lotSize ? `${ipo.lotSize} Shares` : "—"}
+                </Text>
+              </View>
+
+              {/* Bottom-Left: Issue Size */}
+              <View style={[styles.metricCell, styles.cellBorderRight, { borderColor: colors.border }]}>
+                <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>ISSUE SIZE</Text>
+                <Text style={[styles.metricValue, { color: colors.foreground }]}>{ipo.issueSize || "—"}</Text>
+              </View>
+
+              {/* Bottom-Right: Min Investment */}
+              <View style={styles.metricCell}>
+                <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>ONE LOT VALUE</Text>
+                <Text style={[styles.metricValue, { color: colors.primary }]}>{minInvestment > 0 ? `₹${fmt(minInvestment)}` : "—"}</Text>
+              </View>
+            </View>
+
+            {/* 3-Column Footer Row */}
+            <View style={styles.heroFooter3Col}>
+              <View style={styles.col3Item}>
+                <Text style={[styles.col3Label, { color: colors.textSecondary }]}>Face Value</Text>
+                <Text style={[styles.col3Val, { color: colors.foreground }]}>₹10</Text>
+              </View>
+              <View style={styles.col3Item}>
+                <Text style={[styles.col3Label, { color: colors.textSecondary }]}>Issue Type</Text>
+                <Text style={[styles.col3Val, { color: colors.foreground }]}>{(ipo as any).issue?.issueType || "—"}</Text>
+              </View>
+              <View style={styles.col3Item}>
+                <Text style={[styles.col3Label, { color: colors.textSecondary }]}>Listing At</Text>
+                <Text style={[styles.col3Val, { color: colors.foreground }]}>{(ipo as any).exchange || "NSE / BSE"}</Text>
+              </View>
+            </View>
+          </Reanimated.View>
         </View>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={refetch}
-              tintColor={colors.primary}
-            />
-          }
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: Platform.OS === "web" ? 100 : insets.bottom + 60 },
-          ]}
-        >
-          {/* ── 1. HERO: full name + dates + quick stats ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.heroRow}>
-              <View
-                style={[
-                  styles.logo,
-                  {
-                    backgroundColor: ipo.logoColor + "20",
-                    borderColor: ipo.logoColor + "40",
-                  },
-                ]}
-              >
-                <Text style={[styles.logoText, { color: ipo.logoColor }]}>
-                  {ipo.logoInitial}
-                </Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.heroName, { color: colors.primary }]}>
-                  {ipo.name} IPO
-                </Text>
-                <Text style={[styles.heroDate, { color: colors.mutedForeground }]}>
-                  Offer Date: {ipo.openDate} – {ipo.closeDate}
-                </Text>
-              </View>
-            </View>
-            <View style={[styles.quickStats, { borderColor: colors.border }]}>
-              <View style={styles.quickStat}>
-                <Text style={[styles.quickStatLabel, { color: colors.mutedForeground }]}>
-                  ₹ Offer Price
-                </Text>
-                <Text style={[styles.quickStatValue, { color: colors.foreground }]}>
-                  {ipo.priceRange}
-                </Text>
-              </View>
-              <View style={[styles.quickStatDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.quickStat}>
-                <Text style={[styles.quickStatLabel, { color: colors.mutedForeground }]}>
-                  ≡ Lot Size
-                </Text>
-                <Text style={[styles.quickStatValue, { color: colors.foreground }]}>
-                  {(ipo.lotSize ?? 0) > 0 ? `${ipo.lotSize} shares` : "TBA"}
-                </Text>
-              </View>
-            </View>
-          </View>
 
-          {/* ── 2. EXPECTED PREMIUM / GMP ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
-            <SectionTitle title="Expected Premium" />
-            <View style={styles.gmpRow}>
-              <Text style={[styles.gmpKey, { color: colors.mutedForeground }]}>
-                Exp. Premium*:
-              </Text>
-              <Text
-                style={[
-                  styles.gmpVal,
-                  {
-                    color:
-                      (ipo.gmp ?? 0) === 0
-                        ? colors.foreground
-                        : gmpPositive
-                        ? colors.success
-                        : colors.liveRed,
-                  },
-                ]}
-              >
-                {(ipo.gmp ?? 0) === 0
-                  ? "—"
-                  : `${gmpPositive ? "+" : ""}₹${ipo.gmp} (${gmpPositive ? "+" : ""}${ipo.gmpPercent}%) per Share`}
-              </Text>
-            </View>
-            <View style={styles.gmpRow}>
-              <Text style={[styles.gmpKey, { color: colors.mutedForeground }]}>
-                As Heard On:
-              </Text>
-              <Text style={[styles.gmpVal, { color: colors.foreground }]}>
-                {ipo.lastUpdated ?? "—"}
-              </Text>
-            </View>
-            <Text style={[styles.noteText, { color: colors.mutedForeground }]}>
-              *Expected Premium provided in this app is derived from market rumors. It is not a guaranteed indicator of the actual listing price and should be interpreted with caution.
-            </Text>
-          </View>
-
-          {/* ── 3. LIVE MARKET PRICE (listed IPOs only) ── */}
-          {hasLivePrice && (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 12 }]}>
-              <SectionTitle title="Live Market Price" />
-              <View style={styles.livePriceRow}>
-                <Text style={[styles.livePrice, { color: colors.foreground }]}>
-                  ₹
-                  {(ipo.livePrice ?? 0).toLocaleString("en-IN", {
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-                <View
-                  style={[
-                    styles.changeBadge,
-                    {
-                      backgroundColor: priceUp
-                        ? colors.successLight
-                        : colors.liveRedLight,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={priceUp ? "trending-up" : "trending-down"}
-                    size={13}
-                    color={priceUp ? colors.success : colors.liveRed}
-                  />
-                  <Text
-                    style={[
-                      styles.changeText,
-                      { color: priceUp ? colors.success : colors.liveRed },
-                    ]}
-                  >
-                    {priceUp ? "+" : ""}
-                    {(ipo.priceChange ?? 0).toFixed(2)} ({priceUp ? "+" : ""}
-                    {(ipo.priceChangePercent ?? 0).toFixed(2)}%)
-                  </Text>
-                </View>
-              </View>
-              {ipo.listingDate && (
-                <Text style={[styles.listedOnText, { color: colors.mutedForeground }]}>
-                  Listed on {ipo.listingDate}
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* ── 4. IPO DETAILS (timeline + fields) ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 16 }]}>
-            <SectionTitle title="IPO Details" />
-
-            {/* Timeline */}
-            <View style={styles.timelineWrap}>
-              <View style={styles.timelineTrack}>
-                <View style={[styles.tlFlag, { backgroundColor: colors.primary }]}>
-                  <Feather name="flag" size={9} color="#FFF" />
-                </View>
-                <View style={[styles.tlLine, { backgroundColor: colors.primary, flex: 1 }]} />
-                <View style={[styles.tlDot, { backgroundColor: colors.warning }]} />
-                <View style={[styles.tlLine, { backgroundColor: colors.muted, flex: 1 }]} />
-                <View style={[styles.tlPin, { borderColor: colors.mutedForeground }]}>
-                  <View style={[styles.tlPinDot, { backgroundColor: colors.mutedForeground }]} />
-                </View>
-              </View>
-              <View style={styles.timelineLabels}>
-                <View style={styles.tlItem}>
-                  <Text style={[styles.tlDate, { color: colors.foreground }]}>
-                    {ipo.openDate}
-                  </Text>
-                  <Text style={[styles.tlLabel, { color: colors.mutedForeground }]}>Open</Text>
-                </View>
-                <View style={[styles.tlItem, { alignItems: "center" }]}>
-                  <Text style={[styles.tlDate, { color: colors.foreground }]}>
-                    {ipo.closeDate}
-                  </Text>
-                  <Text style={[styles.tlLabel, { color: colors.mutedForeground }]}>Close</Text>
-                </View>
-                <View style={[styles.tlItem, { alignItems: "flex-end" }]}>
-                  <Text style={[styles.tlDate, { color: colors.foreground }]}>
-                    {ipo.listingDate ?? "—"}
-                  </Text>
-                  <Text style={[styles.tlLabel, { color: colors.mutedForeground }]}>
-                    Listing*
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Details grid */}
-            <View style={[styles.detailGrid, { borderColor: colors.border }]}>
-              <View style={[styles.detailRow, { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-                <View style={[styles.detailCell, { borderRightWidth: 1, borderRightColor: colors.border }]}>
-                  <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                    Issue Price
-                  </Text>
-                  <Text style={[styles.detailValue, { color: colors.foreground }]}>
-                    {ipo.priceRange} per equity share
-                  </Text>
-                </View>
-                <View style={styles.detailCell}>
-                  <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                    Face Value
-                  </Text>
-                  <Text style={[styles.detailValue, { color: colors.foreground }]}>—</Text>
-                </View>
-              </View>
-              <View style={styles.detailRow}>
-                <View style={[{ flex: 1, padding: 12 }]}>
-                  <Text style={[styles.detailLabel, { color: colors.mutedForeground }]}>
-                    Issue Size
-                  </Text>
-                  <Text style={[styles.detailValue, { color: colors.foreground }]}>
-                    {ipo.issueSize}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <Text style={[styles.noteText, { color: colors.mutedForeground }]}>
-              * Subject to change
-            </Text>
-          </View>
-
-          {/* ── 5. LOT SIZE DETAILS ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-            <SectionTitle title="Lot Size Details" />
-            <View style={[styles.table, { borderColor: colors.border }]}>
-              <View style={[styles.tableRow, { backgroundColor: colors.muted, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-                <Text style={[styles.thLeft, { color: colors.foreground }]}>Category</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Lots</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Shares</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Amount</Text>
-              </View>
-              {[
-                {
-                  cat: "Retail (Min)",
-                  lots: 1,
-                  shares: ipo.lotSize,
-                  amount: perLotAmt,
-                },
-                {
-                  cat: "sHNI (Min)",
-                  lots: sHniLots,
-                  shares: sHniLots * ipo.lotSize,
-                  amount: sHniLots * perLotAmt,
-                },
-                {
-                  cat: "bHNI (Min)",
-                  lots: bHniLots,
-                  shares: bHniLots * ipo.lotSize,
-                  amount: bHniLots * perLotAmt,
-                },
-              ].map((row, i, arr) => (
-                <View
-                  key={row.cat}
-                  style={[
-                    styles.tableRow,
-                    i < arr.length - 1 && {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.tdLeft, { color: colors.foreground }]}>{row.cat}</Text>
-                  <Text style={[styles.tdCell, { color: colors.foreground }]}>{row.lots}</Text>
-                  <Text style={[styles.tdCell, { color: colors.foreground }]}>
-                    {fmt(row.shares)}
-                  </Text>
-                  <Text style={[styles.tdCell, { color: colors.foreground }]}>
-                    ₹{fmt(row.amount)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Key Dates */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <SectionTitle title="Key Dates" />
-            <View style={styles.datesGrid}>
-              <View style={[styles.dateItem, { borderColor: colors.border }]}>
-                <Feather name="calendar" size={14} color={colors.primary} />
-                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Opens</Text>
-                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.openDate}</Text>
-              </View>
-              <View style={[styles.dateItem, { borderColor: colors.border }]}>
-                <Feather name="calendar" size={14} color={colors.warning} />
-                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Closes</Text>
-                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.closeDate}</Text>
-              </View>
-              <View style={[styles.dateItem, { borderColor: colors.border }]}>
-                <Feather name="gift" size={14} color={colors.primary} />
-                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Allotment</Text>
-                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.allotmentDate}</Text>
-              </View>
-              <View style={[styles.dateItem, { borderColor: colors.border }]}>
-                <Feather name="trending-up" size={14} color={colors.success} />
-                <Text style={[styles.dateLabel, { color: colors.mutedForeground }]}>Listing</Text>
-                <Text style={[styles.dateValue, { color: colors.foreground }]}>{ipo.listingDate}</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* ── 6. SUBSCRIPTION DETAILS ── */}
-          {!hasSubscription && ipo.status === "upcoming" && (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
-              <SectionTitle title="Subscription Details" />
-              <View style={{ alignItems: "center", paddingVertical: 16, gap: 6 }}>
-                <Feather name="clock" size={28} color={colors.mutedForeground} />
-                <Text style={[styles.noteText, { color: colors.mutedForeground, textAlign: "center" }]}>
-                  Awaited — subscription data will appear once this IPO opens.
-                </Text>
-              </View>
-            </View>
-          )}
-          {hasSubscription && (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-              <View style={styles.sectionRow}>
-                <SectionTitle title="Subscription Details" />
-                <View
-                  style={[
-                    styles.subTotalBadge,
-                    {
-                      backgroundColor:
-                        (ipo.subscriptionTimes ?? 0) >= 5
-                          ? colors.successLight
-                          : (ipo.subscriptionTimes ?? 0) >= 1
-                          ? colors.secondary
-                          : colors.warningLight,
-                    },
-                  ]}
+        {/* INDEX 1: STICKY DETAIL NAVIGATION TAB BAR (Sticks directly below fixed header!) */}
+        <View style={[styles.stickyTabContainer, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+          <ScrollView
+            ref={tabScrollViewRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.stickyTabScrollContent}
+          >
+            {TABS.map((tab) => {
+              const isSelected = activeTab === tab;
+              return (
+                <Pressable
+                  key={tab}
+                  onLayout={(e: LayoutChangeEvent) => {
+                    tabLayouts[tab] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width };
+                  }}
+                  onPress={() => handleSelectTab(tab)}
+                  style={styles.tabItemBtn}
                 >
                   <Text
                     style={[
-                      styles.subTotalText,
+                      styles.tabItemText,
                       {
-                        color:
-                          (ipo.subscriptionTimes ?? 0) >= 5
-                            ? colors.success
-                            : (ipo.subscriptionTimes ?? 0) >= 1
-                            ? colors.primary
-                            : colors.warning,
+                        color: isSelected ? "#10B981" : "#64748B",
+                        fontFamily: isSelected ? "Inter_600SemiBold" : "Inter_500Medium",
                       },
                     ]}
                   >
-                    {(ipo.subscriptionTimes ?? 0).toFixed(2)}x overall
+                    {tab}
                   </Text>
+                  {isSelected && <View style={styles.activeMintIndicator} />}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* INDEX 2: TAB CONTENT PANELS */}
+        <View style={styles.tabPanelWrapper}>
+          {activeTab === "Overview" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              {/* 1. IPO Mint Score */}
+              <View style={[styles.cardElevated, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>IPO MINT SCORE</Text>
+                <View style={styles.scoreRow}>
+                  {(() => {
+                    const { scoreText, verdictText, arcPercent } = formatMintScoreDisplay(
+                      insights?.mintScore?.score,
+                      insights?.mintScore?.verdict
+                    );
+                    return (
+                      <>
+                        <View style={styles.scoreDonutWrap}>
+                          <Svg width="72" height="72" viewBox="0 0 72 72">
+                            <Circle cx="36" cy="36" r="28" stroke={colors.muted || "#E2E8F0"} strokeWidth="6" fill="none" />
+                            <Circle
+                              cx="36"
+                              cy="36"
+                              r="28"
+                              stroke="#10B981"
+                              strokeWidth="6"
+                              strokeDasharray={`${(arcPercent / 100) * 175.9} 175.9`}
+                              strokeLinecap="round"
+                              fill="none"
+                              transform="rotate(-90 36 36)"
+                            />
+                          </Svg>
+                          <View style={styles.scoreTextOverlay}>
+                            <Text style={[styles.scoreVal, { color: colors.foreground }]}>{scoreText}</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.scoreDetailCol}>
+                          <Text style={[styles.scoreVerdict, { color: "#10B981" }]}>{verdictText}</Text>
+                          <Text style={[styles.scoreSubtitle, { color: colors.mutedForeground }]}>
+                            Based on available valuation, subscription, GMP & financial metrics.
+                          </Text>
+                        </View>
+                      </>
+                    );
+                  })()}
                 </View>
               </View>
-              <View style={styles.subBars}>
-                <SubscriptionBar
-                  label="Retail (RII)"
-                  value={ipo.subscriptionData.retail}
-                  max={maxSubscription}
-                />
-                <SubscriptionBar
-                  label="QIB"
-                  value={ipo.subscriptionData.qib}
-                  max={maxSubscription}
-                />
-                <SubscriptionBar
-                  label="NII (HNI)"
-                  value={ipo.subscriptionData.nii}
-                  max={maxSubscription}
-                />
+
+              {/* 2. Timeline */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>IPO TIMELINE</Text>
+                <View style={styles.timelineRow}>
+                  {(() => {
+                    const steps = getTimelineStepStatuses(ipo.status);
+                    return [
+                      { title: "Offer Start", date: ipo.openDate, status: steps.offerStart },
+                      { title: "Offer End", date: ipo.closeDate, status: steps.offerEnd },
+                      { title: "Allotment", date: ipo.allotmentDate || "TBA", status: steps.allotment },
+                      { title: "Listing", date: ipo.listingDate || "TBA", status: steps.listing },
+                    ];
+                  })().map((item, idx, arr) => (
+                    <View key={item.title} style={styles.timelineStep}>
+                      <View style={{ flexDirection: "row", alignItems: "center" }}>
+                        <View
+                          style={[
+                            styles.timelineDot,
+                            {
+                              backgroundColor:
+                                item.status === "completed"
+                                  ? "#10B981"
+                                  : item.status === "current"
+                                  ? "#10B981"
+                                  : colors.border,
+                            },
+                          ]}
+                        >
+                          {item.status === "completed" && <Feather name="check" size={10} color="#FFF" />}
+                        </View>
+                        {idx < arr.length - 1 && (
+                          <View style={[styles.timelineLine, { backgroundColor: item.status === "completed" ? "#10B981" : colors.border }]} />
+                        )}
+                      </View>
+                      <Text style={[styles.timelineStepTitle, { color: colors.foreground }]}>{item.title}</Text>
+                      <Text style={[styles.timelineStepDate, { color: colors.mutedForeground }]}>{item.date}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
-              <View style={[styles.subTable, { borderColor: colors.border }]}>
+
+              {/* 3. GMP Section */}
+              <View style={[styles.cardGmpAccent, { backgroundColor: colors.card, borderColor: "#D1FAE5" }]}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={[styles.cardTitleText, { color: colors.foreground }]}>EXPECTED PREMIUM (GMP)</Text>
+                  <View style={styles.unofficialChip}>
+                    <Text style={[styles.unofficialText, { color: colors.mutedForeground }]}>Unofficial Market Indicator</Text>
+                  </View>
+                </View>
+
+                {(() => {
+                  const { value: gmpVal, percent: gmpPct } = readGmp(ipo);
+
+                  if (gmpVal == null || Number(gmpVal) === 0) {
+                    return (
+                      <View style={styles.gmpEmptyBox}>
+                        <Feather name="clock" size={18} color={colors.mutedForeground} />
+                        <View>
+                          <Text style={[styles.gmpEmptyTitle, { color: colors.foreground }]}>GMP Not Available Yet</Text>
+                          <Text style={[styles.gmpEmptySub, { color: colors.mutedForeground }]}>
+                            Verified GMP data is not available in IPO-Mint yet.
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  }
+
+                  const numVal = Number(gmpVal) || 0;
+                  const numPct = gmpPct != null ? Number(gmpPct) : null;
+                  const estListing = calculateEstimatedListing(maxPrice, gmpVal);
+
+                  return (
+                    <View style={styles.gmpGrid}>
+                      <View style={styles.gmpItem}>
+                        <Text style={[styles.gmpLabel, { color: colors.textSecondary }]}>GMP Value</Text>
+                        <Text style={[styles.gmpVal, { color: numVal >= 0 ? "#10B981" : "#EF4444" }]}>₹{numVal}</Text>
+                      </View>
+                      <View style={styles.gmpItem}>
+                        <Text style={[styles.gmpLabel, { color: colors.textSecondary }]}>Expected Premium</Text>
+                        <Text style={[styles.gmpVal, { color: (numPct ?? 0) >= 0 ? "#10B981" : "#EF4444" }]}>
+                          {numPct != null ? `${numPct >= 0 ? "+" : ""}${numPct}%` : "—"}
+                        </Text>
+                      </View>
+                      <View style={styles.gmpItem}>
+                        <Text style={[styles.gmpLabel, { color: colors.textSecondary }]}>Estimated Listing</Text>
+                        <Text style={[styles.gmpVal, { color: colors.foreground }]}>{estListing != null ? `₹${fmt(estListing)}` : "—"}</Text>
+                      </View>
+                    </View>
+                  );
+                })()}
+              </View>
+
+              {/* 4. Quick Details Grid */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>QUICK IPO DETAILS</Text>
+                <View style={styles.quickGrid}>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Face Value</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>₹10 per share</Text>
+                  </View>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Price Band</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>{formatPriceBand(ipo.priceRange)}</Text>
+                  </View>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Lot Size</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>{ipo.lotSize ? `${ipo.lotSize} Shares` : "—"}</Text>
+                  </View>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Issue Size</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>{ipo.issueSize || "—"}</Text>
+                  </View>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Issue Type</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>{(ipo as any).issue?.issueType || "—"}</Text>
+                  </View>
+                  <View style={styles.quickCol}>
+                    <Text style={[styles.quickLabel, { color: colors.textSecondary }]}>Listing At</Text>
+                    <Text style={[styles.quickVal, { color: colors.foreground }]}>{(ipo as any).exchange || "NSE / BSE"}</Text>
+                  </View>
+                </View>
+              </View>
+
+              {/* 5. About Company */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>ABOUT COMPANY</Text>
+                <Text style={[styles.bodyText, { color: colors.textSecondary }]} numberOfLines={aboutExpanded ? undefined : 4}>
+                  {aboutCompanyText}
+                </Text>
+                <Pressable onPress={() => setAboutExpanded(!aboutExpanded)} style={styles.expandBtn}>
+                  <Text style={[styles.expandBtnText, { color: "#10B981" }]}>
+                    {aboutExpanded ? "Show Less ▲" : "Read More ▼"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* 6. Objects of Issue */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>OBJECTS OF THE ISSUE</Text>
+                {objectsList.length === 0 && <Text style={{ color: colors.mutedForeground }}>Verified issue objectives are not available in IPO-Mint yet.</Text>}
+                {objectsList.slice(0, objectsExpanded ? objectsList.length : 3).map((obj: string, i: number) => (
+                  <View key={i} style={styles.objectRow}>
+                    <Feather name="check-circle" size={15} color="#10B981" />
+                    <Text style={[styles.objectText, { color: colors.foreground }]}>{obj}</Text>
+                  </View>
+                ))}
+                {objectsList.length > 3 && (
+                  <Pressable onPress={() => setObjectsExpanded(!objectsExpanded)} style={styles.expandBtn}>
+                    <Text style={[styles.expandBtnText, { color: "#10B981" }]}>
+                      {objectsExpanded ? "View Less ▲" : "View All Objects ▼"}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+
+              {/* 7. Subscription Snapshot */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={[styles.cardTitleText, { color: colors.foreground }]}>SUBSCRIPTION SNAPSHOT</Text>
+                  <Text style={[styles.snapshotVal, { color: "#10B981" }]}>
+                    {(ipo as any).subscription?.total != null ? `${Number((ipo as any).subscription.total).toFixed(2)}x` : (ipo.subscriptionTimes != null ? `${Number(ipo.subscriptionTimes).toFixed(2)}x` : "NA")}
+                  </Text>
+                </View>
+                <View style={styles.snapshotGrid}>
+                  <View style={styles.snapshotItem}>
+                    <Text style={[styles.snapshotLabel, { color: colors.textSecondary }]}>Retail</Text>
+                    <Text style={[styles.snapshotNum, { color: colors.foreground }]}>
+                      {(ipo as any).subscription?.retail != null ? `${Number((ipo as any).subscription.retail).toFixed(2)}x` : ((ipo as any).subscriptionData?.retail != null ? `${Number((ipo as any).subscriptionData.retail).toFixed(2)}x` : "NA")}
+                    </Text>
+                  </View>
+                  <View style={styles.snapshotItem}>
+                    <Text style={[styles.snapshotLabel, { color: colors.textSecondary }]}>QIB</Text>
+                    <Text style={[styles.snapshotNum, { color: colors.foreground }]}>
+                      {(ipo as any).subscription?.qib != null ? `${Number((ipo as any).subscription.qib).toFixed(2)}x` : ((ipo as any).subscriptionData?.qib != null ? `${Number((ipo as any).subscriptionData.qib).toFixed(2)}x` : "NA")}
+                    </Text>
+                  </View>
+                  <View style={styles.snapshotItem}>
+                    <Text style={[styles.snapshotLabel, { color: colors.textSecondary }]}>NII</Text>
+                    <Text style={[styles.snapshotNum, { color: colors.foreground }]}>
+                      {(ipo as any).subscription?.nii != null ? `${Number((ipo as any).subscription.nii).toFixed(2)}x` : ((ipo as any).subscriptionData?.nii != null ? `${Number((ipo as any).subscriptionData.nii).toFixed(2)}x` : "NA")}
+                    </Text>
+                  </View>
+                </View>
+                <Pressable onPress={() => handleSelectTab("Subscription")} style={styles.linkCtaBtn}>
+                  <Text style={[styles.linkCtaText, { color: "#10B981" }]}>View Subscription →</Text>
+                </Pressable>
+              </View>
+
+              {/* 8. Financial Snapshot & Table */}
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>FINANCIAL PERFORMANCE (₹ CR.)</Text>
+
+                {Array.isArray(financials) && financials.length > 0 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tableScrollWrap}>
+                    <View style={styles.finTableContainer}>
+                      <View style={styles.finTableHeaderRow}>
+                        <Text style={[styles.finMetricColHeader, { color: colors.textSecondary }]}>Metric</Text>
+                        {financials.map((f: any, idx: number) => (
+                          <Text
+                            key={f.financialYear || idx}
+                            style={[
+                              styles.finYearColHeader,
+                              { color: idx === financials.length - 1 ? "#10B981" : colors.textSecondary },
+                            ]}
+                          >
+                            {f.financialYear || `Year ${idx + 1}`}
+                          </Text>
+                        ))}
+                      </View>
+                      {[
+                        { key: "revenue", label: "Revenue" },
+                        { key: "pat", label: "PAT" },
+                        { key: "netWorth", label: "Net Worth" },
+                        { key: "totalAssets", label: "Assets" },
+                        { key: "borrowings", label: "Borrowings" },
+                      ].map((m) => (
+                        <View key={m.key} style={[styles.finTableBodyRow, { borderTopColor: colors.border }]}>
+                          <Text style={[styles.finMetricCell, { color: colors.foreground }]}>{m.label}</Text>
+                          {financials.map((f: any, idx: number) => (
+                            <Text
+                              key={f.financialYear || idx}
+                              style={[
+                                styles.finYearCell,
+                                {
+                                  color: idx === financials.length - 1 ? "#10B981" : colors.foreground,
+                                  fontWeight: idx === financials.length - 1 ? "700" : "400",
+                                },
+                              ]}
+                            >
+                              {f[m.key] != null ? `₹${Number(f[m.key]).toLocaleString()}` : "—"}
+                            </Text>
+                          ))}
+                        </View>
+                      ))}
+                    </View>
+                  </ScrollView>
+                ) : (
+                  <View style={styles.gmpEmptyBox}>
+                    <Feather name="file-text" size={18} color={colors.mutedForeground} />
+                    <View>
+                      <Text style={[styles.gmpEmptyTitle, { color: colors.foreground }]}>Financials Not Available Yet</Text>
+                      <Text style={[styles.gmpEmptySub, { color: colors.mutedForeground }]}>
+                        Verified financial data is not available in IPO-Mint yet.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
+                <Pressable onPress={() => handleSelectTab("Financials")} style={styles.linkCtaBtn}>
+                  <Text style={[styles.linkCtaText, { color: "#10B981" }]}>View Detailed Financials →</Text>
+                </Pressable>
+              </View>
+            </Reanimated.View>
+          )}
+
+          {activeTab === "Details" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>LOT SIZE CALCULATOR</Text>
+                {lotSizeVal > 0 && minInvestment > 0 ? (
+                  [
+                    { category: "One lot value (upper price band)", lots: 1, shares: lotSizeVal, amount: minInvestment },
+                  ].map((row) => (
+                    <View key={row.category} style={[styles.calcRow, { borderBottomColor: colors.border }]}>
+                      <View>
+                        <Text style={[styles.calcCat, { color: colors.foreground }]}>{row.category}</Text>
+                        <Text style={[styles.calcSub, { color: colors.mutedForeground }]}>
+                          {row.lots} Lot ({row.shares} Shares)
+                        </Text>
+                      </View>
+                      <Text style={[styles.calcAmount, { color: "#10B981" }]}>₹{fmt(row.amount)}</Text>
+                    </View>
+                  ))
+                ) : (
+                  <View style={{ paddingVertical: 12 }}>
+                    <Text style={{ color: colors.mutedForeground, fontSize: 13, textAlign: "center" }}>
+                      Verified lot size and price data are not available in IPO-Mint yet.
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </Reanimated.View>
+          )}
+
+          {activeTab === "Subscription" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>SUBSCRIPTION STATUS</Text>
                 {[
-                  { label: "Retail (RII)", val: ipo.subscriptionData.retail },
-                  { label: "QIB", val: ipo.subscriptionData.qib },
-                  { label: "NII (HNI)", val: ipo.subscriptionData.nii },
-                  { label: "Overall", val: ipo.subscriptionTimes ?? 0 },
-                ].map((row, idx, arr) => (
-                  <View
-                    key={row.label}
-                    style={[
-                      styles.subTableRow,
-                      { borderBottomColor: colors.border },
-                      idx < arr.length - 1 && styles.subTableRowBorder,
-                      idx === arr.length - 1 && { backgroundColor: colors.muted },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.subTableLabel,
-                        {
-                          color:
-                            idx === arr.length - 1
-                              ? colors.foreground
-                              : colors.mutedForeground,
-                          fontFamily:
-                            idx === arr.length - 1
-                              ? "Inter_600SemiBold"
-                              : "Inter_400Regular",
-                        },
-                      ]}
-                    >
-                      {row.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.subTableVal,
-                        {
-                          color:
-                            idx === arr.length - 1
-                              ? colors.primary
-                              : row.val >= 5
-                              ? colors.success
-                              : row.val >= 1
-                              ? colors.foreground
-                              : colors.warning,
-                          fontFamily:
-                            idx === arr.length - 1
-                              ? "Inter_700Bold"
-                              : "Inter_600SemiBold",
-                        },
-                      ]}
-                    >
-                      {row.val > 0 ? `${row.val.toFixed(2)}x` : "—"}
-                    </Text>
+                  { label: "QIB Subscription", val: ipo.subscriptionData?.qib },
+                  { label: "NII Subscription", val: ipo.subscriptionData?.nii },
+                  { label: "Retail Subscription", val: ipo.subscriptionData?.retail },
+                  { label: "Total Bids", val: ipo.subscriptionTimes },
+                ].map((s) => (
+                  <View key={s.label} style={styles.subProgressRow}>
+                    <View style={styles.subLabelRow}>
+                      <Text style={[styles.subLabel, { color: colors.foreground }]}>{s.label}</Text>
+                      <Text style={[styles.subVal, { color: "#10B981" }]}>
+                        {s.val != null ? `${Number(s.val).toFixed(2)}x` : "NA"}
+                      </Text>
+                    </View>
+                    <View style={[styles.progressBarTrack, { backgroundColor: colors.muted }]}>
+                      <View
+                        style={[
+                          styles.progressBarFill,
+                          {
+                            backgroundColor: "#10B981",
+                            width: s.val != null ? `${Math.min(100, (Number(s.val) / 10) * 100)}%` : "0%",
+                          },
+                        ]}
+                      />
+                    </View>
                   </View>
                 ))}
               </View>
-            </View>
+            </Reanimated.View>
           )}
 
-          {/* ── 7. VALUATIONS ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-            <SectionTitle title="Valuations" />
-            <View style={[styles.valGrid, { borderColor: colors.border }]}>
-              {([
-                ["EPS Pre IPO", "—"],
-                ["EPS Post IPO", "—"],
-                ["P/E Pre IPO", "—"],
-                ["P/E Post IPO", "—"],
-                ["ROE", "—"],
-                ["ROCE", "—"],
-                ["Debt/Equity", "—"],
-                ["RoNW", "—"],
-                ["PAT Margin", "—"],
-                ["Price to Book Value", "—"],
-              ] as [string, string][]).map(([label, value], i) => (
-                <View
-                  key={label}
-                  style={[
-                    styles.valCell,
-                    {
-                      borderBottomColor: colors.border,
-                      borderRightColor: colors.border,
-                      borderRightWidth: i % 2 === 0 ? 1 : 0,
-                      borderBottomWidth: i < 8 ? StyleSheet.hairlineWidth : 0,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.valLabel, { color: colors.mutedForeground }]}>
-                    {label}
-                  </Text>
-                  <Text style={[styles.valValue, { color: colors.foreground }]}>{value}</Text>
-                </View>
-              ))}
-            </View>
-            <View style={[styles.mktCapRow, { borderColor: colors.border, borderTopColor: colors.border }]}>
-              <Text style={[styles.valLabel, { color: colors.mutedForeground }]}>Market Cap.</Text>
-              <Text style={[styles.valValue, { color: colors.foreground }]}>— Cr.</Text>
-            </View>
-          </View>
-
-          {/* ── 8. COMPANY FINANCIALS ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-            <SectionTitle title="Company Financials (in Crs)" />
-            <View style={[styles.table, { borderColor: colors.border }]}>
-              <View
-                style={[
-                  styles.tableRow,
-                  {
-                    backgroundColor: colors.muted,
-                    borderBottomColor: colors.border,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text style={[styles.thLeft, { color: colors.foreground, flex: 1.6 }]}>{""}</Text>
-                {["FY25", "FY24", "FY23"].map((y) => (
-                  <Text key={y} style={[styles.thCell, { color: colors.foreground }]}>
-                    {y}
-                  </Text>
-                ))}
+          {activeTab === "Financials" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>FINANCIAL PERFORMANCE (₹ CR.)</Text>
+                {Array.isArray(financials) && financials.length > 0 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.finTableContainer}>
+                      <View style={styles.finTableHeaderRow}>
+                        <Text style={[styles.finMetricColHeader, { color: colors.textSecondary }]}>Metric</Text>
+                        {financials.map((f: any, idx: number) => (
+                          <Text
+                            key={f.financialYear || idx}
+                            style={[
+                              styles.finYearColHeader,
+                              { color: idx === financials.length - 1 ? "#10B981" : colors.textSecondary },
+                            ]}
+                          >
+                            {f.financialYear || `Year ${idx + 1}`}
+                          </Text>
+                        ))}
+                      </View>
+                      {[
+                        { key: "revenue", label: "Revenue" },
+                        { key: "pat", label: "Profit After Tax (PAT)" },
+                        { key: "netWorth", label: "Net Worth" },
+                        { key: "totalAssets", label: "Total Assets" },
+                        { key: "borrowings", label: "Total Borrowings" },
+                      ].map((m) => (
+                        <View key={m.key} style={[styles.finTableBodyRow, { borderTopColor: colors.border }]}>
+                          <Text style={[styles.finMetricCell, { color: colors.foreground }]}>{m.label}</Text>
+                          {financials.map((f: any, idx: number) => (
+                            <Text
+                              key={f.financialYear || idx}
+                              style={[
+                                styles.finYearCell,
+                                {
+                                  color: idx === financials.length - 1 ? "#10B981" : colors.foreground,
+                                  fontWeight: idx === financials.length - 1 ? "700" : "400",
+                                },
+                              ]}
+                            >
+                              {f[m.key] != null ? `₹${Number(f[m.key]).toLocaleString()}` : "—"}
+                            </Text>
+                          ))}
+                        </View>
+                      ))}
+                    </View>
+                  </ScrollView>
+                ) : (
+                  <View style={styles.gmpEmptyBox}>
+                    <Feather name="file-text" size={18} color={colors.mutedForeground} />
+                    <View>
+                      <Text style={[styles.gmpEmptyTitle, { color: colors.foreground }]}>Financials Not Available Yet</Text>
+                      <Text style={[styles.gmpEmptySub, { color: colors.mutedForeground }]}>
+                        Verified financial data is not available in IPO-Mint yet.
+                      </Text>
+                    </View>
+                  </View>
+                )}
               </View>
-              {[
-                "Assets",
-                "Revenue",
-                "Profit After Tax",
-                "Net Worth",
-                "Reserves & Surplus",
-                "Total Borrowing",
-              ].map((row, i, arr) => (
-                <View
-                  key={row}
-                  style={[
-                    styles.tableRow,
-                    i < arr.length - 1 && {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.tdLeft, { color: colors.foreground, flex: 1.6 }]}>
-                    {row}
-                  </Text>
-                  {["—", "—", "—"].map((v, j) => (
-                    <Text key={j} style={[styles.tdCell, { color: colors.mutedForeground }]}>
-                      {v}
-                    </Text>
-                  ))}
-                </View>
-              ))}
-            </View>
-          </View>
+            </Reanimated.View>
+          )}
 
-          {/* ── 9. RESERVATION CATEGORY WISE ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-            <SectionTitle title="Reservation Category Wise" />
-            <View style={[styles.table, { borderColor: colors.border }]}>
-              <View
-                style={[
-                  styles.tableRow,
-                  {
-                    backgroundColor: colors.muted,
-                    borderBottomColor: colors.border,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text style={[styles.thLeft, { color: colors.foreground }]}>Category</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Shares</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>%</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Allottees</Text>
+          {activeTab === "GMP" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>GREY MARKET PREMIUM HISTORY</Text>
+                {(() => {
+                  const gmpList: any[] = Array.isArray(gmpHistory) ? gmpHistory : ((gmpHistory as any)?.data ?? []);
+                  if (gmpList.length === 0) {
+                    return (
+                      <View style={styles.gmpEmptyBox}>
+                        <Feather name="clock" size={18} color={colors.mutedForeground} />
+                        <View>
+                          <Text style={[styles.gmpEmptyTitle, { color: colors.foreground }]}>GMP History Not Available</Text>
+                          <Text style={[styles.gmpEmptySub, { color: colors.mutedForeground }]}>
+                            Historical grey market tracking has not recorded previous snapshots for this IPO.
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  }
+                  return (
+                    <View style={styles.gmpHistTable}>
+                      <View style={styles.gmpHistHeader}>
+                        <Text style={[styles.gmpHistHeaderCell, { color: colors.textSecondary }]}>Date</Text>
+                        <Text style={[styles.gmpHistHeaderCell, { color: colors.textSecondary }]}>GMP Value</Text>
+                        <Text style={[styles.gmpHistHeaderCell, { color: colors.textSecondary }]}>Estimated Price</Text>
+                      </View>
+                      {gmpList.map((row: any, idx: number) => {
+                        const dateStr = row.recordedAt ? new Date(row.recordedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : `Day ${idx + 1}`;
+                        const estVal = row.estimatedListingPrice != null ? `₹${row.estimatedListingPrice}` : (maxPrice > 0 && row.gmp != null ? `₹${maxPrice + row.gmp}` : "—");
+                        return (
+                          <View key={row.id || idx} style={[styles.gmpHistRow, { borderTopColor: colors.border }]}>
+                            <Text style={[styles.gmpHistCell, { color: colors.foreground }]}>{dateStr}</Text>
+                            <Text style={[styles.gmpHistCell, { color: "#10B981" }]}>₹{row.gmp ?? 0}</Text>
+                            <Text style={[styles.gmpHistCell, { color: colors.foreground }]}>{estVal}</Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  );
+                })()}
               </View>
-              {[
-                "Anchor Investor",
-                "QIB",
-                "NII",
-                "bHNI",
-                "sHNI",
-                "Retail",
-                "Total",
-              ].map((cat, i, arr) => (
-                <View
-                  key={cat}
-                  style={[
-                    styles.tableRow,
-                    i < arr.length - 1 && {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: colors.border,
-                    },
-                    cat === "Total" && { backgroundColor: colors.muted },
-                  ]}
-                >
-                  <Text style={[styles.tdLeft, { color: colors.foreground }]}>{cat}</Text>
-                  <Text style={[styles.tdCell, { color: colors.mutedForeground }]}>—</Text>
-                  <Text style={[styles.tdCell, { color: colors.mutedForeground }]}>—</Text>
-                  <Text style={[styles.tdCell, { color: colors.mutedForeground }]}>—</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+            </Reanimated.View>
+          )}
 
-          {/* ── 10. PEERS COMPARISON ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 14 }]}>
-            <SectionTitle title="Peers Comparison" />
-            <View style={[styles.table, { borderColor: colors.border }]}>
-              <View
-                style={[
-                  styles.tableRow,
-                  {
-                    backgroundColor: colors.muted,
-                    borderBottomColor: colors.border,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text style={[styles.thLeft, { color: colors.foreground, flex: 1.8 }]}>
-                  Company
-                </Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>P/B</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>P/E</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>RoNW</Text>
-                <Text style={[styles.thCell, { color: colors.foreground }]}>Rev (Cr)</Text>
+          {activeTab === "Documents" && (
+            <Reanimated.View entering={FadeInDown.duration(200)} style={styles.panelGap}>
+              <View style={[styles.cardStandard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.cardTitleText, { color: colors.foreground }]}>OFFICIAL IPO DOCUMENTS</Text>
+                {(() => {
+                  const docList: any[] = Array.isArray(documents) ? documents : ((documents as any)?.data ?? []);
+                  if (docList.length === 0) {
+                    return (
+                      <View style={styles.gmpEmptyBox}>
+                        <Feather name="file-text" size={18} color={colors.mutedForeground} />
+                        <View>
+                          <Text style={[styles.gmpEmptyTitle, { color: colors.foreground }]}>Documents Not Available</Text>
+                          <Text style={[styles.gmpEmptySub, { color: colors.mutedForeground }]}>
+                            Official documents have not been linked in IPO-Mint yet.
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  }
+                  return docList.map((doc: any, idx: number) => {
+                    const docName = doc.documentName || `${doc.documentType} Document`;
+                    const docTypeLabel = `PDF · ${doc.documentType || "Regulatory Filing"}`;
+                    return (
+                      <View key={doc.id || idx} style={[styles.docRow, { borderBottomColor: colors.border }]}>
+                        <Feather name="file-text" size={20} color="#10B981" />
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.docName, { color: colors.foreground }]}>{docName}</Text>
+                          <Text style={[styles.docType, { color: colors.mutedForeground }]}>{docTypeLabel}</Text>
+                        </View>
+                        {doc.documentUrl ? (
+                          <Pressable
+                            onPress={() => Linking.openURL(doc.documentUrl)}
+                            style={[styles.viewDocBtn, { backgroundColor: "#D1FAE5" }]}
+                          >
+                            <Text style={[styles.viewDocText, { color: "#10B981" }]}>View →</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    );
+                  });
+                })()}
               </View>
-              <View style={styles.tableRow}>
-                <Text style={[styles.tdLeft, { color: colors.foreground, flex: 1.8 }]}>
-                  {ipo.name}
-                </Text>
-                {["—", "—", "—", "—"].map((v, j) => (
-                  <Text key={j} style={[styles.tdCell, { color: colors.mutedForeground }]}>
-                    {v}
-                  </Text>
-                ))}
-              </View>
-            </View>
-          </View>
-
-          {/* ── 11. ABOUT COMPANY ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
-            <SectionTitle title="About Company" />
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              Company description not available.
-            </Text>
-          </View>
-
-          {/* ── 12. PROMOTERS ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 12 }]}>
-            <SectionTitle title="Promoter(s)" />
-            <InfoRow label="Pre Issue Share Holding" value="—" />
-            <InfoRow label="Post Issue Share Holding" value="—" last />
-            <Text style={[styles.subSectionTitle, { color: colors.foreground }]}>
-              Company Promoter(s)
-            </Text>
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              — Not available
-            </Text>
-          </View>
-
-          {/* ── 13. ISSUE OBJECTIVES ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
-            <SectionTitle title="Issue Objective(s)" />
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              Issue objectives not available.
-            </Text>
-          </View>
-
-          {/* ── 14. ANCHOR INVESTORS ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 10 }]}>
-            <View style={styles.sectionRow}>
-              <SectionTitle title="Anchor Investors" />
-              <Text style={styles.anchorEmoji}>⚓</Text>
-            </View>
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              Anchor investor details not available.
-            </Text>
-          </View>
-
-          {/* ── 15. KNOW BEFORE INVESTING ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 12 }]}>
-            <SectionTitle title="Know Before Investing" />
-            <View style={[styles.kbiTabRow, { borderBottomColor: colors.border }]}>
-              <Pressable
-                onPress={() => setKbiTab("strengths")}
-                style={[
-                  styles.kbiTab,
-                  kbiTab === "strengths" && {
-                    borderBottomWidth: 2,
-                    borderBottomColor: colors.primary,
-                  },
-                ]}
-              >
-                <Feather
-                  name="thumbs-up"
-                  size={14}
-                  color={kbiTab === "strengths" ? colors.primary : colors.mutedForeground}
-                />
-                <Text
-                  style={[
-                    styles.kbiTabText,
-                    { color: kbiTab === "strengths" ? colors.primary : colors.mutedForeground },
-                  ]}
-                >
-                  Strengths
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setKbiTab("risks")}
-                style={[
-                  styles.kbiTab,
-                  kbiTab === "risks" && {
-                    borderBottomWidth: 2,
-                    borderBottomColor: colors.liveRed,
-                  },
-                ]}
-              >
-                <Feather
-                  name="alert-triangle"
-                  size={14}
-                  color={kbiTab === "risks" ? colors.liveRed : colors.mutedForeground}
-                />
-                <Text
-                  style={[
-                    styles.kbiTabText,
-                    { color: kbiTab === "risks" ? colors.liveRed : colors.mutedForeground },
-                  ]}
-                >
-                  Risks
-                </Text>
-              </Pressable>
-            </View>
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              {kbiTab === "strengths"
-                ? "Strength details not available."
-                : "Risk details not available."}
-            </Text>
-          </View>
-
-          {/* ── 16. COMPANY CONTACT ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 12 }]}>
-            <SectionTitle title="Company Contact Details" />
-            <InfoRow label="Name" value={`${ipo.name} IPO`} />
-            <InfoRow label="Address" value="—" />
-            <InfoRow label="Phone" value="—" />
-            <InfoRow label="Email" value="—" />
-            <InfoRow label="Website" value="—" last />
-          </View>
-
-          {/* ── 17. REGISTRAR CONTACT ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 12 }]}>
-            <SectionTitle title="Registrar Contact Details" />
-            <InfoRow label="Name" value="—" />
-            <InfoRow label="Phone" value="—" />
-            <InfoRow label="Email" value="—" />
-            <InfoRow label="Website" value="—" last />
-          </View>
-
-          {/* ── 18. DISCLAIMER ── */}
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, gap: 8 }]}>
-            <SectionTitle title="Disclaimer" />
-            <Text style={[styles.bodyText, { color: colors.mutedForeground }]}>
-              No financial information whatsoever published anywhere, within this application, should be considered as an advice to buy or sell securities or as advice to invest or not invest in any company. This app is purely for educational and informational purposes.
-            </Text>
-          </View>
-
-          <Text style={[styles.lastUpdated, { color: colors.mutedForeground }]}>
-            Last updated: {ipo.lastUpdated}
-          </Text>
-        </ScrollView>
-      )}
+            </Reanimated.View>
+          )}
+        </View>
+      </Animated.ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
+  centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
+  errorTitle: { fontSize: 18, fontWeight: "700" },
+  errorSub: { fontSize: 13, textAlign: "center" },
+  backBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  backBtnText: { fontSize: 14, fontWeight: "600", color: "#FFF" },
+
+  // FIXED App Header at top
+  fixedHeader: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
     borderBottomWidth: 1,
+    zIndex: 20,
+  },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  headerActions: { flexDirection: "row", gap: 8 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+
+  scrollContent: { paddingBottom: 40 },
+
+  // Hero Card
+  heroCard: { margin: 16, borderRadius: 16, borderWidth: 1, padding: 14, gap: 12 },
+  heroTopRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  heroTitleCol: { flex: 1, gap: 4 },
+  heroCompanyName: { fontSize: 17, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
+  heroMetaBadges: { flexDirection: "row", alignItems: "center", gap: 8 },
+  typeBadgeText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  compactStatusChip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 },
+  compactStatusText: { fontSize: 10, fontFamily: "Inter_700Bold" },
+
+  offerDateRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  offerDateLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  offerDateValue: { fontSize: 11, fontFamily: "Inter_700Bold" },
+
+  heroMetricGrid: { borderRadius: 12, borderWidth: 1, overflow: "hidden", flexDirection: "row", flexWrap: "wrap" },
+  metricCell: { width: "50%", padding: 10 },
+  cellBorderRight: { borderRightWidth: 1 },
+  cellBorderBottom: { borderBottomWidth: 1 },
+  metricLabel: { fontSize: 9, fontFamily: "Inter_700Bold", letterSpacing: 0.5, marginBottom: 2 },
+  metricValue: { fontSize: 14, fontFamily: "Inter_700Bold" },
+
+  heroFooter3Col: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4 },
+  col3Item: { alignItems: "center" },
+  col3Label: { fontSize: 10, fontFamily: "Inter_400Regular" },
+  col3Val: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+
+  // STICKY DETAIL NAVIGATION BAR
+  stickyTabContainer: {
+    height: 46,
+    borderBottomWidth: 1,
+    zIndex: 15,
+    justifyContent: "center",
+  },
+  stickyTabScrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    zIndex: 10,
-    ...Platform.select({
-      ios: {
-        shadowColor: "#1A1A2E",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-      },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 4px 10px rgba(26,26,46,0.06)" },
-    }),
-  },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  headerCenter: { flex: 1 },
-  headerTitle: { fontSize: 17, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
-  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
     alignItems: "center",
+    gap: 20,
+  },
+  tabItemBtn: {
+    height: "100%",
     justifyContent: "center",
-  },
-  statusBadge: {
-    flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
+    paddingHorizontal: 2,
   },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingHorizontal: 32,
-  },
-  loadingText: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  errorTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
-  errorSub: {
+  tabItemText: {
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    lineHeight: 20,
   },
-  backBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 24,
-    marginTop: 8,
-  },
-  backBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFF" },
-  content: { padding: 16, gap: 14 },
-
-  card: {
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 14,
-    ...Platform.select({
-      ios: {
-        shadowColor: "#1A1A2E",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-      },
-      android: { elevation: 2 },
-      web: { boxShadow: "0 2px 8px rgba(26,26,46,0.05)" },
-    }),
+  activeMintIndicator: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 2.5,
+    backgroundColor: "#10B981",
+    borderRadius: 2,
   },
 
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  sectionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  // Tab Content Panels Wrapper
+  tabPanelWrapper: { padding: 16 },
+  panelGap: { gap: 14 },
 
-  heroRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logo: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  logoText: { fontSize: 22, fontFamily: "Inter_700Bold" },
-  heroName: { fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: -0.2, lineHeight: 22 },
-  heroDate: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 3 },
-  quickStats: {
-    flexDirection: "row",
-    borderRadius: 12,
-    borderWidth: 1,
-    overflow: "hidden",
-    marginTop: 4,
-  },
-  quickStat: { flex: 1, padding: 12, gap: 4 },
-  quickStatDivider: { width: 1 },
-  quickStatLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  quickStatValue: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  cardStandard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
+  cardElevated: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
+  cardGmpAccent: { borderRadius: 14, borderWidth: 1.5, padding: 14, gap: 10 },
+  cardTitleText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
+  cardHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 
-  gmpRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  gmpKey: { fontSize: 13, fontFamily: "Inter_500Medium", width: 110 },
-  gmpVal: { fontSize: 13, fontFamily: "Inter_600SemiBold", flex: 1 },
+  // Score
+  scoreRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  scoreDonutWrap: { width: 72, height: 72, alignItems: "center", justifyContent: "center" },
+  scoreTextOverlay: { position: "absolute", alignItems: "center" },
+  scoreVal: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  scoreDetailCol: { flex: 1, gap: 2 },
+  scoreVerdict: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  scoreSubtitle: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 16 },
 
-  noteText: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 17,
-    fontStyle: "italic",
-  },
+  // Timeline
+  timelineRow: { flexDirection: "row", justifyContent: "space-between", paddingTop: 8 },
+  timelineStep: { flex: 1, alignItems: "center", gap: 4 },
+  timelineDot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  timelineLine: { flex: 1, height: 2, alignSelf: "center", marginHorizontal: -10 },
+  timelineStepTitle: { fontSize: 10, fontFamily: "Inter_700Bold", textAlign: "center", marginTop: 4 },
+  timelineStepDate: { fontSize: 9, fontFamily: "Inter_400Regular", textAlign: "center" },
 
-  livePriceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  livePrice: { fontSize: 28, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.5 },
-  changeBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  changeText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  listedOnText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  datesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  dateItem: {
-    width: "47%",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  dateLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  dateValue: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
-  subHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 24,
-  },
+  // GMP
+  unofficialChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  unofficialText: { fontSize: 10, fontFamily: "Inter_400Regular" },
+  gmpGrid: { flexDirection: "row", justifyContent: "space-between" },
+  gmpItem: { alignItems: "center" },
+  gmpLabel: { fontSize: 10, fontFamily: "Inter_500Medium", marginBottom: 2 },
+  gmpVal: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  gmpEmptyBox: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  gmpEmptyTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  gmpEmptySub: { fontSize: 11, fontFamily: "Inter_400Regular" },
 
-  timelineWrap: { gap: 8 },
-  timelineTrack: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 24,
-  },
-  tlFlag: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tlLine: { height: 3, borderRadius: 2 },
-  tlDot: { width: 14, height: 14, borderRadius: 7 },
-  tlPin: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tlPinDot: { width: 6, height: 6, borderRadius: 3 },
-  timelineLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  tlItem: { flex: 1, gap: 2 },
-  tlDate: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  tlLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  // Quick Details
+  quickGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: 10 },
+  quickCol: { width: "50%" },
+  quickLabel: { fontSize: 10, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  quickVal: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
-  detailGrid: {
-    borderRadius: 12,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  detailRow: { flexDirection: "row" },
-  detailCell: { flex: 1, padding: 12, gap: 4 },
-  detailLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  detailValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", lineHeight: 20 },
+  // Expandable Body
+  bodyText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  expandBtn: { alignSelf: "flex-start", marginTop: 2 },
+  expandBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
-  table: {
-    borderRadius: 12,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  tableRow: { flexDirection: "row", alignItems: "center" },
-  thLeft: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-  },
-  thCell: {
-    flex: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 10,
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "right",
-  },
-  tdLeft: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
-  tdCell: {
-    flex: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 12,
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    textAlign: "right",
-  },
+  // Objects
+  objectRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginVertical: 1 },
+  objectText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
 
-  subTotalBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  subTotalText: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  subBars: { gap: 14 },
-  subBar: { gap: 6 },
-  subBarHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  subBarLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  subBarValue: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  subBarTrack: { height: 8, borderRadius: 4 },
-  subBarFill: { height: 8, borderRadius: 4 },
-  subTable: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
-  subTableRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  subTableRowBorder: { borderBottomWidth: StyleSheet.hairlineWidth },
-  subTableLabel: { fontSize: 13 },
-  subTableVal: { fontSize: 14 },
+  // Snapshots
+  snapshotVal: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  snapshotGrid: { flexDirection: "row", justifyContent: "space-around", paddingVertical: 4 },
+  snapshotItem: { alignItems: "center" },
+  snapshotLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  snapshotNum: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  linkCtaBtn: { alignSelf: "flex-end", marginTop: 4 },
+  linkCtaText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
-  valGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    borderRadius: 12,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  valCell: { width: "50%", padding: 12, gap: 4 },
-  valLabel: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  valValue: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  mktCapRow: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 4,
-  },
+  // Financial Table
+  tableScrollWrap: { marginVertical: 4 },
+  finTableContainer: { gap: 6 },
+  finTableHeaderRow: { flexDirection: "row", alignItems: "center", paddingBottom: 6 },
+  finMetricColHeader: { width: 130, fontSize: 11, fontFamily: "Inter_700Bold" },
+  finYearColHeader: { width: 80, fontSize: 11, fontFamily: "Inter_700Bold", textAlign: "right" },
+  finTableBodyRow: { flexDirection: "row", alignItems: "center", paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  finMetricCell: { width: 130, fontSize: 12, fontFamily: "Inter_500Medium" },
+  finYearCell: { width: 80, fontSize: 12, textAlign: "right" },
 
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingVertical: 8,
-    gap: 16,
-  },
-  infoLabel: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
-  infoValue: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    flex: 1.5,
-    textAlign: "right",
-  },
+  // Lot Calculator
+  calcRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  calcCat: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  calcSub: { fontSize: 10, fontFamily: "Inter_400Regular" },
+  calcAmount: { fontSize: 13, fontFamily: "Inter_700Bold" },
 
-  subSectionTitle: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    marginTop: 4,
-  },
-  bodyText: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  // Subscription Progress
+  subProgressRow: { gap: 4, marginVertical: 4 },
+  subLabelRow: { flexDirection: "row", justifyContent: "space-between" },
+  subLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  subVal: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  progressBarTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
+  progressBarFill: { height: "100%", borderRadius: 3 },
 
-  anchorEmoji: { fontSize: 18 },
+  // GMP History Table
+  gmpHistTable: { gap: 6 },
+  gmpHistHeader: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 6 },
+  gmpHistHeaderCell: { flex: 1, fontSize: 11, fontFamily: "Inter_700Bold", textAlign: "center" },
+  gmpHistRow: { flexDirection: "row", justifyContent: "space-between", paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  gmpHistCell: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
 
-  kbiTabRow: {
-    flexDirection: "row",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    marginBottom: 4,
-  },
-  kbiTab: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  kbiTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-
-  lastUpdated: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-    paddingTop: 4,
-  },
+  // Documents
+  docRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  docName: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  docType: { fontSize: 10, fontFamily: "Inter_400Regular" },
+  viewDocBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
+  viewDocText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
 });

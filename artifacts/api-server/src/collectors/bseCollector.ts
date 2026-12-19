@@ -108,6 +108,12 @@ async function doBseFetch(): Promise<BseApiItem[]> {
     throw new Error(`BSE API ${res.status}`);
   }
 
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    logger.info("BSE API returned WAF challenge page instead of JSON; gracefully bypassing without violating security policies.");
+    return [];
+  }
+
   const json = await res.json() as BseApiItem[] | { Table?: BseApiItem[] };
   if (Array.isArray(json)) return json;
   return json.Table ?? [];

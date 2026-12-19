@@ -78,7 +78,7 @@ export default function WatchlistPageScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            onRefresh={refetch}
+            onRefresh={() => { refetch(); }}
             tintColor={colors.primary}
           />
         }
@@ -113,7 +113,7 @@ export default function WatchlistPageScreen() {
           </View>
         ) : (
           watchlisted.map((ipo, i) => (
-            <IPOCard key={ipo.id} ipo={ipo as any} index={i} />
+            <IPOCard key={`${ipo.id}-${i}`} ipo={ipo as any} index={i} />
           ))
         )}
       </ScrollView>

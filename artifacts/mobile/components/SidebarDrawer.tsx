@@ -22,25 +22,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useDrawer } from "@/context/DrawerContext";
 import { useAuth } from "@/context/AuthContext";
+import { useWatchlist } from "@/context/WatchlistContext";
 
 const ipoMintLogo = require("@/assets/images/ipo-mint-logo.png");
 
 const DRAWER_WIDTH = Math.min(Dimensions.get("window").width * 0.88, 340);
 const APP_VERSION = "1.0.0 (1)";
-const GREEN       = "#16A34A";
-const GREEN_DARK  = "#15803D";
-const NAVY        = "#0B1A2E";
+const GREEN = "#069341";
+const GREEN_DARK = "#057A36";
+const NAVY = "#0B1A2E";
 
-const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [
-  { icon: "facebook",  color: "#1877F2", url: "https://facebook.com" },
-  { icon: "instagram", color: "#E1306C", url: "https://instagram.com" },
-  { icon: "twitter",   color: "#000000", url: "https://x.com" },
-  { icon: "telegram",  color: "#2AABEE", url: "https://telegram.org" },
-  { icon: "whatsapp",  color: "#25D366", url: "https://whatsapp.com" },
-];
+const SOCIAL_LINKS: { icon: string; color: string; url: string }[] = [];
 
 type MenuAction =
   | "home"
+  | "watchlist"
   | "news"
   | "notifications"
   | "upgrade"
@@ -71,26 +67,27 @@ const BASE_SECTIONS: Section[] = [
   {
     title: "General",
     items: [
-      { icon: "bell",       label: "Notification Settings", action: "notifications" },
-      { icon: "file-text",  label: "News",                  action: "news" },
-      { icon: "star",       label: "Upgrade to Pro",        action: "upgrade" },
+      { icon: "bookmark", label: "Watchlist", action: "watchlist" },
+      { icon: "bell", label: "Notification Settings", action: "notifications" },
+      { icon: "file-text", label: "News", action: "news" },
+      { icon: "star", label: "Upgrade to Pro", action: "upgrade" },
     ],
   },
   {
     title: "Share",
     items: [
-      { icon: "share-2",   label: "Share App", action: "share" },
-      { icon: "thumbs-up", label: "Rate App",  action: "rate" },
+      { icon: "share-2", label: "Share App", action: "share" },
+      { icon: "thumbs-up", label: "Rate App", action: "rate" },
     ],
   },
   {
     title: "Help & Support",
     items: [
-      { icon: "message-square", label: "Contact Us",        action: "contact" },
-      { icon: "info",           label: "About Us",          action: "about" },
-      { icon: "file-text",      label: "Terms & Conditions", action: "terms" },
-      { icon: "shield",         label: "Privacy Policy",    action: "privacy" },
-      { icon: "help-circle",    label: "FAQs",              action: "faq" },
+      { icon: "message-square", label: "Contact Us", action: "contact" },
+      { icon: "info", label: "About Us", action: "about" },
+      { icon: "file-text", label: "Terms & Conditions", action: "terms" },
+      { icon: "shield", label: "Privacy Policy", action: "privacy" },
+      { icon: "help-circle", label: "FAQs", action: "faq" },
     ],
   },
   {
@@ -104,15 +101,15 @@ const BASE_SECTIONS: Section[] = [
 /* ── Premium Sign Out Modal ─────────────────────────────────────────────── */
 
 interface SignOutModalProps {
-  visible:   boolean;
-  onCancel:  () => void;
+  visible: boolean;
+  onCancel: () => void;
   onConfirm: () => void;
-  loading:   boolean;
+  loading: boolean;
 }
 
 function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalProps) {
   const backdropAnim = useRef(new Animated.Value(0)).current;
-  const cardAnim     = useRef(new Animated.Value(0)).current;
+  const cardAnim = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -153,7 +150,7 @@ function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalPro
   if (!mounted && !visible) return null;
 
   const cardStyle = {
-    opacity:   cardAnim,
+    opacity: cardAnim,
     transform: [
       { scale: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
       { translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
@@ -218,7 +215,7 @@ function SignOutModal({ visible, onCancel, onConfirm, loading }: SignOutModalPro
 
 const so = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(11,26,46,0.72)",
   },
   center: {
@@ -353,11 +350,12 @@ export function SidebarDrawer() {
   const router = useRouter();
   const { isOpen, closeDrawer } = useDrawer();
   const { user, signOut } = useAuth();
+  const { watchlist } = useWatchlist();
 
-  const translateX     = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
-  const visible        = useRef(false);
-  const [mounted, setMounted]             = useState(false);
+  const visible = useRef(false);
+  const [mounted, setMounted] = useState(false);
   const [signOutVisible, setSignOutVisible] = useState(false);
   const [signOutLoading, setSignOutLoading] = useState(false);
 
@@ -421,38 +419,32 @@ export function SidebarDrawer() {
       case "home":
         setTimeout(() => router.push("/(tabs)"), 250);
         break;
+      case "watchlist":
+        setTimeout(() => router.push("/watchlist-page"), 250);
+        break;
       case "news":
         setTimeout(() => router.push("/(tabs)/news"), 250);
         break;
       case "admin": {
-        const domain   = process.env.EXPO_PUBLIC_DOMAIN;
+        const domain = process.env.EXPO_PUBLIC_DOMAIN;
         const tokenStr = user?.token ?? "";
         const adminUrl = domain
           ? `https://${domain}/admin${tokenStr ? `?token=${tokenStr}` : ""}`
           : "/admin";
-        Linking.openURL(adminUrl).catch(() => {});
+        Linking.openURL(adminUrl).catch(() => { });
         break;
       }
       case "share":
-        Share.share({
-          message: "Track Indian IPOs with IPO Mint: https://ipomint.app",
-          url: "https://ipomint.app",
-        }).catch(() => {});
-        break;
+      case "rate":
       case "website":
-        Linking.openURL("https://ipomint.app").catch(() => {});
-        break;
       case "privacy":
-        Linking.openURL("https://ipomint.app/privacy").catch(() => {});
-        break;
       case "terms":
-        Linking.openURL("https://ipomint.app/terms").catch(() => {});
-        break;
       case "contact":
-        Linking.openURL("mailto:support@ipomint.app").catch(() => {});
-        break;
       case "upgrade":
-        setTimeout(() => {}, 0); // coming soon — no Alert
+      case "about":
+      case "faq":
+      case "notifications":
+        setTimeout(() => router.push({ pathname: "/support/[page]", params: { page: action } } as any), 250);
         break;
       default:
         break;
@@ -572,6 +564,11 @@ export function SidebarDrawer() {
                       >
                         {item.label}
                       </Text>
+                      {item.action === "watchlist" && watchlist.length > 0 && (
+                        <View style={[styles.drawerBadge, { backgroundColor: colors.primary }]}>
+                          <Text style={styles.drawerBadgeText}>{watchlist.length}</Text>
+                        </View>
+                      )}
                       <Feather
                         name="chevron-right"
                         size={17}
@@ -592,7 +589,7 @@ export function SidebarDrawer() {
             {SOCIAL_LINKS.map((s) => (
               <Pressable
                 key={s.icon}
-                onPress={() => Linking.openURL(s.url).catch(() => {})}
+                onPress={() => Linking.openURL(s.url).catch(() => { })}
                 style={[styles.socialBtn, { backgroundColor: s.color }]}
               >
                 <FontAwesome5 name={s.icon} size={15} color="#fff" />
@@ -619,7 +616,7 @@ export function SidebarDrawer() {
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.45)",
   },
   drawer: {
@@ -736,6 +733,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontFamily: "Inter_400Regular",
+  },
+  drawerBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+    marginRight: 6,
+  },
+  drawerBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
   },
   divider: {
     height: 0,

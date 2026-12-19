@@ -1,29 +1,25 @@
 {
   "expo": {
     "name": "IPO Mint",
-    "slug": "IPO-Mint-v10",
+    "slug": "ipo-mint",
     "owner": "siddharthpandy6",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ipomint",
+    "platforms": ["android", "ios"],
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.spinnovations.ipomint"
     },
     "android": {
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#0B1A2E"
+        "backgroundColor": "#0A0F1E"
       },
-      "package": "com.spinnovations.ipomint",
+      "package": "com.ipomint.app",
       "intentFilters": [
         {
           "action": "VIEW",
@@ -39,7 +35,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "7523aa98-1431-46ef-bd39-e109234293e9-00-bvf6vwfaxvfg.sisko.replit.dev",
+              "host": "penny-shanty-faceted.ngrok-free.dev",
               "pathPrefix": "/auth"
             }
           ],
@@ -57,11 +53,22 @@
           "origin": "https://replit.com/"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "apiUrl": "http://10.155.250.43:5000"
     }
   }
 }

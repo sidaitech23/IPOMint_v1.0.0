@@ -52,15 +52,20 @@ function isoToDisplay(s: string): string {
 interface NseApiItem {
   companyName?: string;
   symbol?: string;
+  series?: string;
   issueType?: string;
   openDate?: string;
   closeDate?: string;
+  issueStartDate?: string;
+  issueEndDate?: string;
   listingDate?: string;
   issuePrice?: string | number;
   minBidQuantity?: number | string;
   issueSize?: number | string;
   subscriptionStatus?: string;
   subscription?: number | string;
+  noOfTime?: number | string;
+  category?: string;
 }
 
 async function sleep(ms: number): Promise<void> {
@@ -98,11 +103,13 @@ async function doNseFetch(): Promise<NseApiItem[]> {
     },
     signal: AbortSignal.timeout(8000),
   });
+
   const rawCookies = homeRes.headers.get("set-cookie") ?? "";
   const cookies = rawCookies.split(",").map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
   logger.info({ cookieCount: cookies.split(";").length }, "NSE collector: homepage fetched");
 
-  const apiRes = await fetch("https://www.nseindia.com/api/allIpo", {
+  // Primary active endpoint: /api/ipo-current-issue
+  let apiRes = await fetch("https://www.nseindia.com/api/ipo-current-issue", {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
       Accept: "application/json, text/plain, */*",
@@ -114,7 +121,21 @@ async function doNseFetch(): Promise<NseApiItem[]> {
   });
 
   if (!apiRes.ok) {
-    logger.warn({ status: apiRes.status }, "NSE allIpo API returned non-200");
+    // Fallback to legacy endpoint if current-issue returned error
+    apiRes = await fetch("https://www.nseindia.com/api/allIpo", {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        Accept: "application/json, text/plain, */*",
+        Referer: "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+        "X-Requested-With": "XMLHttpRequest",
+        Cookie: cookies,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
+  if (!apiRes.ok) {
+    logger.warn({ status: apiRes.status }, "NSE official API returned non-200");
     throw new Error(`NSE API ${apiRes.status}`);
   }
 
@@ -130,27 +151,45 @@ async function doNseFetch(): Promise<NseApiItem[]> {
 function mapNseItem(item: NseApiItem, idx: number): NseIpo {
   const name = item.companyName ?? `NSE IPO ${idx + 1}`;
   const symbol = item.symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8);
-  const rawType = (item.issueType ?? "").toLowerCase();
-  const type: "Mainboard" | "SME" = rawType.includes("sme") ? "SME" : "Mainboard";
+  const rawType = (item.issueType ?? item.series ?? "").toLowerCase();
+  const type: "Mainboard" | "SME" = (rawType === "sm" || rawType.includes("sme")) ? "SME" : "Mainboard";
 
-  const openDate = isoToDisplay(item.openDate ?? "TBA");
-  const closeDate = isoToDisplay(item.closeDate ?? "TBA");
+  const rawOpen = item.issueStartDate ?? item.openDate ?? "TBA";
+  const rawClose = item.issueEndDate ?? item.closeDate ?? "TBA";
+  const openDate = isoToDisplay(rawOpen);
+  const closeDate = isoToDisplay(rawClose);
   const listingDate = isoToDisplay(item.listingDate ?? "TBA");
 
-  const rawPrice = String(item.issuePrice ?? "").replace(/[^\d-]/g, "");
-  const priceBand = rawPrice ? `₹${rawPrice}` : "TBA";
+  let priceBand = "TBA";
+  if (item.issuePrice) {
+    const rawPrice = String(item.issuePrice);
+    const rangeMatch = rawPrice.match(/(\d+)\s*(?:to|-)\s*(?:Rs\.?)?\s*(\d+)/i);
+    if (rangeMatch) {
+      priceBand = `₹${rangeMatch[1]} – ₹${rangeMatch[2]}`;
+    } else {
+      const singleMatch = rawPrice.replace(/[^\d]/g, "");
+      if (singleMatch) priceBand = `₹${singleMatch}`;
+    }
+  }
 
   const lotSize = typeof item.minBidQuantity === "number"
     ? item.minBidQuantity
     : parseInt(String(item.minBidQuantity ?? "0")) || 0;
 
-  const issueSize = item.issueSize ? `₹${item.issueSize} Cr` : "TBA";
+  let issueSize = "TBA";
+  if (item.issueSize) {
+    issueSize = typeof item.issueSize === "number" ? `₹${item.issueSize} Cr` : String(item.issueSize);
+    if (!issueSize.includes("Cr") && !issueSize.includes("₹")) {
+      issueSize = `${issueSize} Shares`;
+    }
+  }
 
-  const status = computeStatus(item.openDate ?? "", item.closeDate ?? "", item.listingDate ?? "");
+  const status = computeStatus(rawOpen, rawClose, item.listingDate ?? "");
 
-  const sub = typeof item.subscription === "number"
-    ? item.subscription
-    : parseFloat(String(item.subscription ?? "0")) || 0;
+  const subVal = item.noOfTime ?? item.subscription;
+  const sub = typeof subVal === "number"
+    ? subVal
+    : parseFloat(String(subVal ?? "0")) || 0;
 
   return {
     id: `nse-${symbol.toLowerCase()}`,

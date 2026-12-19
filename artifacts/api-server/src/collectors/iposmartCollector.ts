@@ -1,3 +1,4 @@
+import { parseIpoDate as strictIssueDate } from "../lib/ipoDateUtils";
 /**
  * iposmartCollector.ts
  *
@@ -75,21 +76,7 @@ function toDisplayDate(raw: string | undefined | null): string {
   return s;
 }
 
-function parseDateStr(s: string): Date | null {
-  if (!s || s === "TBA" || s === "—") return null;
-  const m1 = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const mon = MONTH_MAP[m1[1].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
-  }
-  const m2 = s.match(/^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/);
-  if (m2) {
-    const mon = MONTH_MAP[m2[2].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
-}
+function parseDateStr(s: string): Date | null { return strictIssueDate(s); }
 
 function computeStatus(openDate: string, closeDate: string, listingDate: string): "upcoming" | "live" | "closed" | "listed" {
   const open    = parseDateStr(openDate);
@@ -124,7 +111,7 @@ function parseGmp(raw: string | undefined | null): number {
 function parsePrice(raw: string | undefined | null): { priceBand: string; issuePrice: number } {
   if (!raw) return { priceBand: "TBA", issuePrice: 0 };
   const s = raw.replace(/[₹\s]/g, "").trim();
-  if (!s || s === "-" || s.toLowerCase() === "n/a") return { priceBand: "TBA", issuePrice: 0 };
+  if (!s || s === "-" || s.toLowerCase() === "n/a" || s.includes("[.]") || s.includes("[ . ]") || s.toLowerCase() === "tba") return { priceBand: "TBA", issuePrice: 0 };
   const parts = s.split(/[-–]/);
   if (parts.length >= 2) {
     const lo = parseFloat(parts[0].replace(/,/g, ""));
@@ -145,7 +132,7 @@ function parseLotSize(raw: string | undefined | null): number {
 }
 
 function parseIssueSize(raw: string | undefined | null): string {
-  if (!raw || raw === "-" || raw.toLowerCase() === "n/a") return "TBA";
+  if (!raw || raw === "-" || raw.toLowerCase() === "n/a" || raw.includes("[.]") || raw.includes("[ . ]") || raw.toLowerCase() === "tba") return "TBA";
   const s = raw.trim();
   if (s.includes("Cr") || s.includes("₹")) return s;
   const n = parseFloat(s.replace(/[,₹\s]/g, ""));
@@ -166,10 +153,33 @@ function findColIdx(headers: string[], keywords: string[]): number {
   return -1;
 }
 
+import dns from "node:dns/promises";
+
+let iposmartDnsFailureTime = 0;
+const DNS_CIRCUIT_BREAKER_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+async function isIposmartReachable(): Promise<boolean> {
+  const now = Date.now();
+  if (now - iposmartDnsFailureTime < DNS_CIRCUIT_BREAKER_TTL_MS) {
+    return false;
+  }
+  try {
+    await dns.lookup("www.iposmart.in");
+    return true;
+  } catch {
+    iposmartDnsFailureTime = now;
+    return false;
+  }
+}
+
 // ─── Main scraper ─────────────────────────────────────────────────────────────
 
 export async function collectIpoSmart(): Promise<LiveIpo[]> {
   const start = Date.now();
+  if (!(await isIposmartReachable())) {
+    logger.info("iposmartCollector: domain www.iposmart.in is unresolvable (circuit breaker active, skipping)");
+    return [];
+  }
   logger.info("iposmartCollector: fetching SME IPO page");
 
   let html: string;

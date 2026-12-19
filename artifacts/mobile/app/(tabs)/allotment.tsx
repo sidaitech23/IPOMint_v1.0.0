@@ -3,6 +3,8 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useRef, useState, useMemo } from "react";
+import { Linking } from "react-native";
+import { WebView } from "react-native-webview";
 import {
   ActivityIndicator,
   Animated,
@@ -62,6 +64,9 @@ export default function AllotmentScreen() {
   const [result, setResult] = useState<AllotmentResult | null>(null);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [webViewVisible, setWebViewVisible] = useState(false);
+  const [webViewUrl, setWebViewUrl] = useState("");
 
   useFocusEffect(
     useCallback(() => {
@@ -70,6 +75,9 @@ export default function AllotmentScreen() {
       setResult(null);
       setSearched(false);
       setLoading(false);
+      setErrorMsg(null);
+      setWebViewVisible(false);
+      setWebViewUrl("");
       setDropdownOpen(false);
       setDropSearch("");
     }, [])
@@ -96,32 +104,32 @@ export default function AllotmentScreen() {
     ]).start();
   };
 
+  const REGISTRAR_URLS: Record<string, string> = {
+    "KFintech": "https://ipostatus.kfintech.com",
+    "Link Intime": "https://linkintime.co.in/Initial_Offer/public-issues.html",
+    "Bigshare": "https://ipo.bigshareonline.com/IPO_Status.html"
+  };
+
   const handleCheck = () => {
-    if (!selectedId) { shake(); return; }
-    if (!panInput || panInput.length < 5) { shake(); return; }
-    setLoading(true);
-    fadeResult.setValue(0);
-    setTimeout(() => {
-      const statuses: AllotmentResult["allotmentStatus"][] = ["allotted", "not_allotted", "pending"];
-      const picked = statuses[Math.floor(Math.random() * statuses.length)];
-      const ipo = selectedIPO!;
-      setResult({
-        ipoName: ipo.name,
-        pan: panInput,
-        sharesApplied: (ipo.lotSize ?? 0) * 1,
-        sharesAllotted: picked === "allotted" ? (ipo.lotSize ?? 0) : 0,
-        lotSize: ipo.lotSize ?? 0,
-        allotmentStatus: picked,
-        listingGain: picked === "allotted" ? (ipo.gmp ?? 0) * (ipo.lotSize ?? 0) : undefined,
-        refundAmount: picked === "not_allotted" ? ((ipo.lotSize ?? 0) * 100) : undefined,
-      });
-      setSearched(true);
-      setLoading(false);
-      Haptics.notificationAsync(
-        picked === "allotted" ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning
-      );
-      Animated.timing(fadeResult, { toValue: 1, duration: 400, useNativeDriver: true }).start();
-    }, 1500);
+    if (!selectedId) {
+      setErrorMsg("Please select an IPO from the dropdown list.");
+      shake();
+      return;
+    }
+    const registrar = (selectedIPO as any)?.registrar || "KFintech";
+    const url = REGISTRAR_URLS[registrar] || "https://ipostatus.kfintech.com";
+    
+    setErrorMsg(null);
+    setResult(null);
+    setSearched(false);
+
+    if (Platform.OS === "web") {
+      Linking.openURL(url);
+    } else {
+      setWebViewUrl(url);
+      setWebViewVisible(true);
+      Haptics.selectionAsync();
+    }
   };
 
   const statusColor = (s: string) =>
@@ -189,38 +197,34 @@ export default function AllotmentScreen() {
           </Animated.View>
 
           {/* PAN Input */}
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>
-            PAN / Application Number
-          </Text>
-          <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
-              placeholder="e.g. ABCDE1234F"
-              placeholderTextColor={colors.mutedForeground}
-              value={panInput}
-              onChangeText={(t) => setPanInput(t.toUpperCase())}
-              autoCapitalize="characters"
-              maxLength={12}
-            />
-          </Animated.View>
-
           <Pressable
             onPress={handleCheck}
-            style={[styles.checkBtn, { backgroundColor: loading ? colors.secondary : colors.primary }]}
+            style={[styles.checkBtn, { backgroundColor: colors.primary }]}
           >
-            {loading ? (
-              <View style={styles.loadingRow}>
-                <View style={[styles.loadingDot, { backgroundColor: colors.primaryForeground }]} />
-                <Text style={[styles.checkBtnText, { color: colors.primaryForeground }]}>Checking…</Text>
-              </View>
-            ) : (
-              <>
-                <Feather name="search" size={16} color={colors.primaryForeground} />
-                <Text style={[styles.checkBtnText, { color: colors.primaryForeground }]}>Check Allotment</Text>
-              </>
-            )}
+            <Feather name="external-link" size={16} color={colors.primaryForeground} />
+            <Text style={[styles.checkBtnText, { color: colors.primaryForeground }]}>Open Allotment Portal</Text>
           </Pressable>
         </View>
+
+        {errorMsg && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              backgroundColor: colors.liveRedLight,
+              borderColor: colors.liveRed,
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 12,
+            }}
+          >
+            <Feather name="alert-circle" size={18} color={colors.liveRed} />
+            <Text style={{ flex: 1, fontSize: 13, fontWeight: "500", color: colors.liveRed }}>
+              {errorMsg}
+            </Text>
+          </View>
+        )}
 
         {/* Result Card */}
         {searched && result && (
@@ -420,6 +424,64 @@ export default function AllotmentScreen() {
                 <Text style={[styles.dropEmptyText, { color: colors.mutedForeground }]}>No IPOs found</Text>
               </View>
             }
+          />
+        </View>
+      </Modal>
+
+      {/* Registrar WebView Sheet Modal */}
+      <Modal
+        visible={webViewVisible}
+        animationType="slide"
+        onRequestClose={() => setWebViewVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          {/* Header Bar */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
+              backgroundColor: colors.card,
+              paddingTop: Platform.OS === "ios" ? 54 : 14,
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: "600", color: colors.foreground }}>
+              {selectedIPO?.name} Lookup
+            </Text>
+            <Pressable
+              onPress={() => setWebViewVisible(false)}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 8,
+                backgroundColor: colors.muted,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: "600", color: colors.foreground }}>Close</Text>
+            </Pressable>
+          </View>
+
+          {/* Live WebView */}
+          <WebView
+            source={{ uri: webViewUrl }}
+            style={{ flex: 1 }}
+            startInLoadingState
+            renderLoading={() => (
+              <ActivityIndicator
+                size="large"
+                color={colors.primary}
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  transform: [{ translateX: -12 }, { translateY: -12 }],
+                }}
+              />
+            )}
           />
         </View>
       </Modal>

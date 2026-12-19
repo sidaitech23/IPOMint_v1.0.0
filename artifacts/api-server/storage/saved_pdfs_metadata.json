@@ -1,0 +1,272 @@
+[
+  {
+    "local_filename": "05e3337c5e5079c9fb9626e5dfa56d2f0c6b0d730fc15e5c6842839d10848103.pdf",
+    "file_size_bytes": 17308989,
+    "checksum_sha256": "05e3337c5e5079c9fb9626e5dfa56d2f0c6b0d730fc15e5c6842839d10848103",
+    "original_source_url": "https://ipowatch.in/wp-content/uploads/2026/09/moneyview-rhp.pdf",
+    "linked_ipo_id": "moneyview",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T06:59:44.690Z"
+  },
+  {
+    "local_filename": "0acc2adc6c6c8db5bcf55493b2d4534a2ff80a215dac3cfcdd51054a4260442f.pdf",
+    "file_size_bytes": 8015376,
+    "checksum_sha256": "0acc2adc6c6c8db5bcf55493b2d4534a2ff80a215dac3cfcdd51054a4260442f",
+    "original_source_url": "https://www.dhoottransmission.com/pdf/Red-Herring-Prospectus.pdf",
+    "linked_ipo_id": "dhoot-transmission",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T07:00:58.646Z"
+  },
+  {
+    "local_filename": "116b33a848e3aa3e202887596aab3353cc18b8c43d4cac74ddbe5eaef57d5ac9.pdf",
+    "file_size_bytes": 12819426,
+    "checksum_sha256": "116b33a848e3aa3e202887596aab3353cc18b8c43d4cac74ddbe5eaef57d5ac9",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\116b33a848e3aa3e202887596aab3353cc18b8c43d4cac74ddbe5eaef57d5ac9.pdf",
+    "linked_ipo_id": "a-one-steels",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:17.262Z"
+  },
+  {
+    "local_filename": "1dac89f543a18b16c86a97e32320d76e15f76129cc3cfdc3fa7b5b2ebe4d787e.pdf",
+    "file_size_bytes": 19893458,
+    "checksum_sha256": "1dac89f543a18b16c86a97e32320d76e15f76129cc3cfdc3fa7b5b2ebe4d787e",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\1dac89f543a18b16c86a97e32320d76e15f76129cc3cfdc3fa7b5b2ebe4d787e.pdf",
+    "linked_ipo_id": "aastha-spintex",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:17.794Z"
+  },
+  {
+    "local_filename": "23b38abbf69d7a23b523a1519b5b92c948395945ccb35a31c05aaf13bf3744eb.pdf",
+    "file_size_bytes": 10485833,
+    "checksum_sha256": "23b38abbf69d7a23b523a1519b5b92c948395945ccb35a31c05aaf13bf3744eb",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\23b38abbf69d7a23b523a1519b5b92c948395945ccb35a31c05aaf13bf3744eb.pdf",
+    "linked_ipo_id": "a-one-steels",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:18.296Z"
+  },
+  {
+    "local_filename": "2a7cab73e7a37d7fbeaf722fd6edce5269e94092ed107bcef85bbdffe9024423.pdf",
+    "file_size_bytes": 6557974,
+    "checksum_sha256": "2a7cab73e7a37d7fbeaf722fd6edce5269e94092ed107bcef85bbdffe9024423",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\2a7cab73e7a37d7fbeaf722fd6edce5269e94092ed107bcef85bbdffe9024423.pdf",
+    "linked_ipo_id": "alpine-texworld",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:18.714Z"
+  },
+  {
+    "local_filename": "307e19f4e7683ab126d2e7cc142cfdcca4b8b9d37fd1a963d1e5f4cea2ba33fe.pdf",
+    "file_size_bytes": 8394733,
+    "checksum_sha256": "307e19f4e7683ab126d2e7cc142cfdcca4b8b9d37fd1a963d1e5f4cea2ba33fe",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\307e19f4e7683ab126d2e7cc142cfdcca4b8b9d37fd1a963d1e5f4cea2ba33fe.pdf",
+    "linked_ipo_id": "dhoot-transmission",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:22:48.684Z"
+  },
+  {
+    "local_filename": "34c18297cf6b4379485e34b3ade9f4b901f37f329799544d703580b3af128e1a.pdf",
+    "file_size_bytes": 8808141,
+    "checksum_sha256": "34c18297cf6b4379485e34b3ade9f4b901f37f329799544d703580b3af128e1a",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\34c18297cf6b4379485e34b3ade9f4b901f37f329799544d703580b3af128e1a.pdf",
+    "linked_ipo_id": "alpine-texworld",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:19.136Z"
+  },
+  {
+    "local_filename": "43e0498c8d456bed645e9c5f5fb14c63fde23812d06724cefe56075fbc0e08f0.pdf",
+    "file_size_bytes": 14346336,
+    "checksum_sha256": "43e0498c8d456bed645e9c5f5fb14c63fde23812d06724cefe56075fbc0e08f0",
+    "original_source_url": "https://nsearchives.nseindia.com/corporate/aartic_29012026120040_DRHPBombayCoated.pdf",
+    "linked_ipo_id": "bombay-coated-and-specia",
+    "document_type": "DRHP",
+    "created_at": "2026-11-08T05:53:03.569Z"
+  },
+  {
+    "local_filename": "4e5a4f9de9ef11f31f98a3ff303df1fad1ff9ea7f880fff9348c1d3d5f80802d.pdf",
+    "file_size_bytes": 310858,
+    "checksum_sha256": "4e5a4f9de9ef11f31f98a3ff303df1fad1ff9ea7f880fff9348c1d3d5f80802d",
+    "original_source_url": "https://www.bseindia.com/downloads/UploadDocs/Notices/Attach/Anchor_Allocation$2dd714ba-629c-47f7-9cb2-c9cc10ab25b8.pdf",
+    "linked_ipo_id": "esds-software",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T07:03:55.480Z"
+  },
+  {
+    "local_filename": "5f0b561c64c7585694f7cd1e4d399c9c1471070b066ac86a10acc9eb787bcc08.pdf",
+    "file_size_bytes": 299367,
+    "checksum_sha256": "5f0b561c64c7585694f7cd1e4d399c9c1471070b066ac86a10acc9eb787bcc08",
+    "original_source_url": "https://ipowatch.in/wp-content/uploads/2026/09/moneyview-ipo-anchor-allocation-letter.pdf",
+    "linked_ipo_id": "moneyview",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T06:59:44.971Z"
+  },
+  {
+    "local_filename": "6881585a62883d1b0d2d85dcfcb1bcdbd31119efac77925d299c4688b8d87b8b.pdf",
+    "file_size_bytes": 11529653,
+    "checksum_sha256": "6881585a62883d1b0d2d85dcfcb1bcdbd31119efac77925d299c4688b8d87b8b",
+    "original_source_url": "https://www.bseindia.com/corporates/download/328724/IPO%20Prior/DRHP_20250808220910.pdf",
+    "linked_ipo_id": "technocraft-ventures",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T07:00:24.833Z"
+  },
+  {
+    "local_filename": "6ef457bd749d68c749b4c11daa29441be5125a6071af100c03470b1cd71bea88.pdf",
+    "file_size_bytes": 8905238,
+    "checksum_sha256": "6ef457bd749d68c749b4c11daa29441be5125a6071af100c03470b1cd71bea88",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\6ef457bd749d68c749b4c11daa29441be5125a6071af100c03470b1cd71bea88.pdf",
+    "linked_ipo_id": "moneyview",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:20.386Z"
+  },
+  {
+    "local_filename": "8accc3df4e99acb82bdec4aa0275d0a2cad63008c423e42fa861d3bf93620d8c.pdf",
+    "file_size_bytes": 6692604,
+    "checksum_sha256": "8accc3df4e99acb82bdec4aa0275d0a2cad63008c423e42fa861d3bf93620d8c",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\8accc3df4e99acb82bdec4aa0275d0a2cad63008c423e42fa861d3bf93620d8c.pdf",
+    "linked_ipo_id": "sme-acme-india-industries",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:20.829Z"
+  },
+  {
+    "local_filename": "8e3fac736de6ee35fcb56f83f810d972e57001469aeba86e54425eedec4cb064.pdf",
+    "file_size_bytes": 10047235,
+    "checksum_sha256": "8e3fac736de6ee35fcb56f83f810d972e57001469aeba86e54425eedec4cb064",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\8e3fac736de6ee35fcb56f83f810d972e57001469aeba86e54425eedec4cb064.pdf",
+    "linked_ipo_id": "annu-projects",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:21.291Z"
+  },
+  {
+    "local_filename": "8e7e89a6142b693a2551e9b10662c65974e54ae14394561c90b51e96467220ff.pdf",
+    "file_size_bytes": 428432,
+    "checksum_sha256": "8e7e89a6142b693a2551e9b10662c65974e54ae14394561c90b51e96467220ff",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\8e7e89a6142b693a2551e9b10662c65974e54ae14394561c90b51e96467220ff.pdf",
+    "linked_ipo_id": "technocraft-ventures",
+    "document_type": "ANCHOR_NOTICE",
+    "created_at": "2026-11-08T05:18:21.424Z"
+  },
+  {
+    "local_filename": "974689fe7cd3f14234949266139b490b3168d1c5d0440752cc31e6cbc23481c8.pdf",
+    "file_size_bytes": 24265411,
+    "checksum_sha256": "974689fe7cd3f14234949266139b490b3168d1c5d0440752cc31e6cbc23481c8",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\974689fe7cd3f14234949266139b490b3168d1c5d0440752cc31e6cbc23481c8.pdf",
+    "linked_ipo_id": "advit-jewels",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:22.037Z"
+  },
+  {
+    "local_filename": "9888e5a0ac4cbebcad9fd656ea258826f14cfed32e2c581859fc2ca5a13f4d52.pdf",
+    "file_size_bytes": 7312460,
+    "checksum_sha256": "9888e5a0ac4cbebcad9fd656ea258826f14cfed32e2c581859fc2ca5a13f4d52",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\9888e5a0ac4cbebcad9fd656ea258826f14cfed32e2c581859fc2ca5a13f4d52.pdf",
+    "linked_ipo_id": "asset-reconstruction",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:22.569Z"
+  },
+  {
+    "local_filename": "b4a60feace0d800ba49bc136067e10faf0b4587ac49ad785dab157a90af09585.pdf",
+    "file_size_bytes": 7497319,
+    "checksum_sha256": "b4a60feace0d800ba49bc136067e10faf0b4587ac49ad785dab157a90af09585",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\b4a60feace0d800ba49bc136067e10faf0b4587ac49ad785dab157a90af09585.pdf",
+    "linked_ipo_id": "esds-software",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:23.006Z"
+  },
+  {
+    "local_filename": "c6df749a0b48afebf55bc35bc8d35bbad30d8a1814633aacf289ff2005cc3c82.pdf",
+    "file_size_bytes": 701350,
+    "checksum_sha256": "c6df749a0b48afebf55bc35bc8d35bbad30d8a1814633aacf289ff2005cc3c82",
+    "original_source_url": "https://ipowatch.in/wp-content/uploads/2026/09/company_anchor_letter-acme.pdf",
+    "linked_ipo_id": "sme-acme-india-industries",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T07:00:40.906Z"
+  },
+  {
+    "local_filename": "d7ef9a3888c6709457a7ceb35682b59320a22e68c51b47c744692a937aa709f4.pdf",
+    "file_size_bytes": 16694445,
+    "checksum_sha256": "d7ef9a3888c6709457a7ceb35682b59320a22e68c51b47c744692a937aa709f4",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\d7ef9a3888c6709457a7ceb35682b59320a22e68c51b47c744692a937aa709f4.pdf",
+    "linked_ipo_id": "annu-projects",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:23.556Z"
+  },
+  {
+    "local_filename": "drhp_bombay_coated.pdf",
+    "file_size_bytes": 14346336,
+    "checksum_sha256": "43e0498c8d456bed645e9c5f5fb14c63fde23812d06724cefe56075fbc0e08f0",
+    "original_source_url": "https://nsearchives.nseindia.com/corporate/aartic_29012026120040_DRHPBombayCoated.pdf",
+    "linked_ipo_id": "bombay-coated-and-specia",
+    "document_type": "DRHP",
+    "created_at": "2026-11-08T05:53:03.569Z"
+  },
+  {
+    "local_filename": "drhp_mk_sons.pdf",
+    "file_size_bytes": 8197857,
+    "checksum_sha256": "e2123a16f36673fa078babef565716d8d5cc175b59731088160672a4f88d121f",
+    "original_source_url": "https://nsearchives.nseindia.com/corporate/Registration_11052026201117_M_K_SONS_FINE_JEWELS_LIMITED_DRHP.pdf",
+    "linked_ipo_id": "m-k-sons-fine-jewels",
+    "document_type": "DRHP",
+    "created_at": "2026-11-08T06:01:07.810Z"
+  },
+  {
+    "local_filename": "e2123a16f36673fa078babef565716d8d5cc175b59731088160672a4f88d121f.pdf",
+    "file_size_bytes": 8197857,
+    "checksum_sha256": "e2123a16f36673fa078babef565716d8d5cc175b59731088160672a4f88d121f",
+    "original_source_url": "https://nsearchives.nseindia.com/corporate/Registration_11052026201117_M_K_SONS_FINE_JEWELS_LIMITED_DRHP.pdf",
+    "linked_ipo_id": "m-k-sons-fine-jewels",
+    "document_type": "DRHP",
+    "created_at": "2026-11-08T06:01:07.810Z"
+  },
+  {
+    "local_filename": "e85d61a2f60ebc70ff56faf70ba28507dc9fec4e4a452f99a53650ef325d991f.pdf",
+    "file_size_bytes": 502095,
+    "checksum_sha256": "e85d61a2f60ebc70ff56faf70ba28507dc9fec4e4a452f99a53650ef325d991f",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\e85d61a2f60ebc70ff56faf70ba28507dc9fec4e4a452f99a53650ef325d991f.pdf",
+    "linked_ipo_id": "dhoot-transmission",
+    "document_type": "ANCHOR_NOTICE",
+    "created_at": "2026-11-08T05:18:23.779Z"
+  },
+  {
+    "local_filename": "ea222b906dcd971fca17973aa6a88fd7f5fd6150065cadea93bad89200ce92ab.pdf",
+    "file_size_bytes": 8881939,
+    "checksum_sha256": "ea222b906dcd971fca17973aa6a88fd7f5fd6150065cadea93bad89200ce92ab",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\ea222b906dcd971fca17973aa6a88fd7f5fd6150065cadea93bad89200ce92ab.pdf",
+    "linked_ipo_id": "aastha-spintex",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:24.207Z"
+  },
+  {
+    "local_filename": "eaa11544d9a96bf50b91364ddb67edb5914081aa38829246295d809391eab1a5.pdf",
+    "file_size_bytes": 5837494,
+    "checksum_sha256": "eaa11544d9a96bf50b91364ddb67edb5914081aa38829246295d809391eab1a5",
+    "original_source_url": "https://hemadmin.hemsecurities.com/images/Files/offer/3205.pdf",
+    "linked_ipo_id": "sme-acme-india-industries",
+    "document_type": "RHP",
+    "created_at": "2026-10-10T07:00:40.549Z"
+  },
+  {
+    "local_filename": "f48dba978f4463d3baf8b281a904e85761f552c9914f508a6902e94160b33b7f.pdf",
+    "file_size_bytes": 14179844,
+    "checksum_sha256": "f48dba978f4463d3baf8b281a904e85761f552c9914f508a6902e94160b33b7f",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\f48dba978f4463d3baf8b281a904e85761f552c9914f508a6902e94160b33b7f.pdf",
+    "linked_ipo_id": "esds-software",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:25.002Z"
+  },
+  {
+    "local_filename": "fc16524a95243e5734329fc1008bb109dcb0ea20bd7ef9ea98df186f9e67c707.pdf",
+    "file_size_bytes": 24177292,
+    "checksum_sha256": "fc16524a95243e5734329fc1008bb109dcb0ea20bd7ef9ea98df186f9e67c707",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\fc16524a95243e5734329fc1008bb109dcb0ea20bd7ef9ea98df186f9e67c707.pdf",
+    "linked_ipo_id": "advit-jewels",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:26.034Z"
+  },
+  {
+    "local_filename": "fd8c906fb7a1307ad99845cdb1fddbdbf4f9749f0e264f0218f78345ac033dea.pdf",
+    "file_size_bytes": 9281808,
+    "checksum_sha256": "fd8c906fb7a1307ad99845cdb1fddbdbf4f9749f0e264f0218f78345ac033dea",
+    "original_source_url": "file://S:\\AI Application\\IPO-Mint v1.0\\artifacts\\api-server\\storage\\sebi_pdfs\\fd8c906fb7a1307ad99845cdb1fddbdbf4f9749f0e264f0218f78345ac033dea.pdf",
+    "linked_ipo_id": "asset-reconstruction",
+    "document_type": "RHP",
+    "created_at": "2026-11-08T05:18:26.522Z"
+  }
+]

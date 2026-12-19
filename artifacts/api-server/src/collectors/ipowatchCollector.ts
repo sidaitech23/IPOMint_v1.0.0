@@ -1,31 +1,26 @@
 /**
  * ipowatchCollector.ts
  *
- * Scrapes https://ipowatch.in for live Indian IPO data.
- *
- * Pages scraped (confirmed 200 from cloud):
- *   - /upcoming-ipo/  → Table 0: Mainboard IPOs; Table 1: SME IPOs (current)
- *                        Table 2: speculative future IPOs (skipped — no valid dates)
- *   - /sme-ipo/       → Table 0: historical/listed SME IPOs with GMP + listing data
- *
- * Date format on upcoming page: "DD-DD Month" range  (e.g. "1-3 July", "29-1 July")
- * Date format on sme-ipo page:  "Mon DD, YYYY"       (e.g. "Dec 31, 2025")
+ * Scrapes & ingests live Indian IPO data from https://ipowatch.in.
+ * Supports:
+ *   1. Modern JSON REST API endpoints (/api/ipo/GetIpoListing and /api/ipo/GetAllIpoListing)
+ *   2. Resilient fallback to HTML parsing if API endpoints are unavailable
  *
  * Column detection uses colIdx() — matches by header text, NOT fixed position.
- * ALL cheerio parsing is wrapped in try/catch; returns [] gracefully on any error.
+ * Returns [] gracefully on any network or parsing error.
  */
 
 import { load } from "cheerio";
 import { logger } from "../lib/logger";
 import { retryFetch } from "../lib/retryFetch";
 import type { LiveIpo } from "./liveIpoCollector";
-import { parseIpoDate, formatIpoDate } from "../lib/ipoDateUtils";
+import { parseIpoDate, formatIpoDate, computeLiveStatus } from "../lib/ipoDateUtils";
 
 const BASE = "https://ipowatch.in";
 
 const FETCH_HEADERS = {
   "User-Agent":      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-  "Accept":          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept":          "application/json, text/html, application/xhtml+xml, */*",
   "Accept-Language": "en-IN,en;q=0.9",
   "Referer":         "https://ipowatch.in/",
   "Cache-Control":   "no-cache",
@@ -52,7 +47,6 @@ const MONTH_MAP: Record<string, number> = {
   september:8, october:9, november:10, december:11,
 };
 
-/** Find a column index by searching header text for any of the given keywords (case-insensitive). */
 function colIdx(headers: string[], ...keywords: string[]): number {
   for (const kw of keywords) {
     const i = headers.findIndex(h => h.toLowerCase().includes(kw.toLowerCase()));
@@ -61,63 +55,43 @@ function colIdx(headers: string[], ...keywords: string[]): number {
   return -1;
 }
 
-/**
- * Parse a date range like "1-3 July", "29-1 July", "30-2 July".
- * Returns open and close dates as "D Mon YYYY" strings.
- *
- * If startDay > endDay, the open date is in the previous calendar month.
- * Year is inferred: if end month < current month, assume next year (upcoming IPO).
- */
 function parseDateRange(raw: string): { openDate: string; closeDate: string } {
   if (!raw || raw === "-" || raw.toUpperCase() === "TBA") {
     return { openDate: "TBA", closeDate: "TBA" };
   }
 
-  const m = raw.trim().match(/^(\d{1,2})-(\d{1,2})\s+([A-Za-z]+)$/);
-  if (!m) return { openDate: "TBA", closeDate: "TBA" };
-
-  const startDay = parseInt(m[1], 10);
-  const endDay   = parseInt(m[2], 10);
-  const monthKey = m[3].toLowerCase().slice(0, 3);
-  const endMonthIdx = MONTH_MAP[monthKey];
-  if (endMonthIdx === undefined) return { openDate: "TBA", closeDate: "TBA" };
-
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear  = now.getFullYear();
-
-  // If end month is before current month, the IPO is in next calendar year
-  const endYear = endMonthIdx < currentMonth ? currentYear + 1 : currentYear;
-
-  // If startDay > endDay, the open date is in the previous month
-  let startMonthIdx: number;
-  let startYear: number;
-  if (startDay > endDay) {
-    startMonthIdx = endMonthIdx === 0 ? 11 : endMonthIdx - 1;
-    startYear     = endMonthIdx === 0 ? endYear - 1 : endYear;
-  } else {
-    startMonthIdx = endMonthIdx;
-    startYear     = endYear;
+  // Check for explicit year: "13-16 Jan 2026"
+  const mWithYear = raw.trim().match(/^(\d{1,2})-(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+  if (mWithYear) {
+    const startDay = parseInt(mWithYear[1], 10);
+    const endDay = parseInt(mWithYear[2], 10);
+    const monthKey = mWithYear[3].toLowerCase().slice(0, 3);
+    const endMonthIdx = MONTH_MAP[monthKey];
+    const explicitYear = parseInt(mWithYear[4], 10);
+    if (endMonthIdx !== undefined) {
+      let startMonthIdx = endMonthIdx;
+      let startYear = explicitYear;
+      if (startDay > endDay) {
+        startMonthIdx = endMonthIdx === 0 ? 11 : endMonthIdx - 1;
+        startYear = endMonthIdx === 0 ? explicitYear - 1 : explicitYear;
+      }
+      return {
+        openDate: formatIpoDate(new Date(startYear, startMonthIdx, startDay)),
+        closeDate: formatIpoDate(new Date(explicitYear, endMonthIdx, endDay)),
+      };
+    }
   }
 
-  return {
-    openDate:  formatIpoDate(new Date(startYear, startMonthIdx, startDay)),
-    closeDate: formatIpoDate(new Date(endYear,   endMonthIdx,   endDay)),
-  };
+  // A yearless calendar row is ambiguous: it may be an archived issue.
+  // Never infer an offering year from the ingestion clock. The caller skips
+  // unresolved rows; an explicit-year detail/API source must resolve them.
+  return { openDate: "TBA", closeDate: "TBA" };
 }
 
-/**
- * Parse any date string ipowatch.in serves and return a "DD Mon YYYY" display string.
- * Delegates to ipoDateUtils.parseIpoDate + formatIpoDate.
- */
 function parseFullDate(raw: string | undefined | null): string {
   return formatIpoDate(parseIpoDate(raw));
 }
 
-/**
- * Add n days to a display date string; return a formatted date string.
- * Used to estimate listing date as closeDate + 6 days.
- */
 function addDaysToDisplayDate(displayDate: string, n: number): string {
   const d = parseIpoDate(displayDate);
   if (!d) return "TBA";
@@ -125,13 +99,11 @@ function addDaysToDisplayDate(displayDate: string, n: number): string {
   return formatIpoDate(d);
 }
 
-/** Parse price band "₹161 to ₹170" or "₹220" → { priceBand, issuePrice } */
 function parsePrice(raw: string): { priceBand: string; issuePrice: number } {
   const s = (raw ?? "").trim();
-  if (!s || s === "-" || s.toUpperCase() === "TBA" || s.toUpperCase() === "N/A") {
+  if (!s || s === "-" || s.toUpperCase() === "TBA" || s.toUpperCase() === "N/A" || s.includes("[.]") || s.includes("[ . ]")) {
     return { priceBand: "TBA", issuePrice: 0 };
   }
-  // Strip currency symbols and spaces for numeric extraction
   const stripped = s.replace(/[₹\s]/g, "");
   const parts = stripped.split(/to|–|-/).map(p => p.replace(/,/g, "").trim());
   if (parts.length >= 2) {
@@ -148,21 +120,21 @@ function parsePrice(raw: string): { priceBand: string; issuePrice: number } {
   return { priceBand: s, issuePrice: 0 };
 }
 
-/** Parse GMP "₹14" → { gmp: 14, gmpPercent: 15.56 } */
-function parseGmp(raw: string, issuePrice: number): { gmp: number; gmpPercent: number } {
+function parseGmp(raw: string, issuePrice: number): { gmp: number | null; gmpPercent: number | null } {
   const s = (raw ?? "").replace(/[₹\s,]/g, "").trim();
+  if (!s || s === "-" || s === "—" || s.toUpperCase() === "TBA" || s.toUpperCase() === "N/A") {
+    return { gmp: null, gmpPercent: null };
+  }
   const v = parseFloat(s);
-  if (isNaN(v) || v === 0) return { gmp: 0, gmpPercent: 0 };
-  const pct = issuePrice > 0 ? parseFloat(((v / issuePrice) * 100).toFixed(2)) : 0;
+  if (isNaN(v)) return { gmp: null, gmpPercent: null };
+  const pct = issuePrice > 0 ? parseFloat(((v / issuePrice) * 100).toFixed(2)) : null;
   return { gmp: v, gmpPercent: pct };
 }
 
-/** Extract exchange from Platform string "NSE SME" or "BSE SME" */
 function parsePlatform(raw: string): "NSE" | "BSE" {
-  return raw.toUpperCase().includes("BSE") ? "BSE" : "NSE";
+  return (raw || "").toUpperCase().includes("BSE") ? "BSE" : "NSE";
 }
 
-/** Canonical slug ID: strip company suffixes, slugify, max 24 chars. */
 function makeId(name: string, prefix?: string): string {
   const base = name
     .toLowerCase()
@@ -174,7 +146,225 @@ function makeId(name: string, prefix?: string): string {
   return prefix ? `${prefix}-${base}` : base;
 }
 
-// ─── Fetch helper ─────────────────────────────────────────────────────────────
+// ─── JSON API Collector ───────────────────────────────────────────────────────
+
+interface ApiIpoItem {
+  id?: number | string;
+  name?: string;
+  ipoName?: string;
+  slug?: string;
+  ipoSlug?: string;
+  type?: string;
+  ipoType?: string;
+  issueStatus?: string;
+  sector?: string;
+  issuePrice?: number | string;
+  priceBand?: string;
+  priceBandFrom?: number;
+  priceBandTo?: number;
+  lotSize?: number | string;
+  issueSize?: number | string;
+  openDate?: string;
+  closeDate?: string;
+  allotmentDate?: string;
+  listingDate?: string;
+  gmp?: number | string;
+  ipoGmp?: string;
+  listingPrice?: string;
+  premiumPct?: number;
+  gmpPremium?: number;
+  subscription?: number | string;
+  logo?: string;
+}
+
+function mapApiItemToLiveIpo(item: ApiIpoItem): LiveIpo | null {
+  const name = (item.name || item.ipoName || "").trim();
+  if (!name || name.length < 2) return null;
+
+  const rawType = (item.type || item.ipoType || "").trim();
+  const isSme = rawType.toUpperCase().includes("SME") || rawType.toUpperCase().includes("EMERGE");
+  const ipoType: "Mainboard" | "SME" = isSme ? "SME" : "Mainboard";
+  const exchange: "NSE" | "BSE" = parsePlatform(rawType);
+
+  // Price Band
+  let priceBand = "TBA";
+  let issuePriceNum = typeof item.issuePrice === "number" ? item.issuePrice : parseFloat(String(item.issuePrice || "").replace(/[^0-9.]/g, "")) || 0;
+  if (item.priceBand && typeof item.priceBand === "string" && item.priceBand.trim()) {
+    priceBand = item.priceBand.trim();
+  } else if (item.priceBandFrom && item.priceBandTo) {
+    priceBand = `₹${item.priceBandFrom} – ₹${item.priceBandTo}`;
+    if (!issuePriceNum) issuePriceNum = item.priceBandTo;
+  } else if (issuePriceNum > 0) {
+    priceBand = `₹${issuePriceNum}`;
+  }
+
+  // Lot Size
+  let lotSize: number | null = null;
+  if (item.lotSize != null) {
+    if (typeof item.lotSize === "number") {
+      lotSize = item.lotSize > 0 ? item.lotSize : null;
+    } else {
+      const parsed = parseInt(String(item.lotSize).replace(/[^0-9]/g, ""), 10);
+      if (!isNaN(parsed) && parsed > 0) lotSize = parsed;
+    }
+  }
+
+  // Issue Size
+  let issueSize = "TBA";
+  if (item.issueSize != null) {
+    const rawSize = String(item.issueSize).trim();
+    if (rawSize && rawSize !== "-" && rawSize !== "0") {
+      if (typeof item.issueSize === "number" && item.issueSize > 100000) {
+        // Raw amount in INR: convert to Cr
+        const cr = (item.issueSize / 10000000).toFixed(2);
+        issueSize = `₹${cr} Cr`;
+      } else if (rawSize.includes("Cr")) {
+        issueSize = rawSize.startsWith("₹") ? rawSize : `₹${rawSize}`;
+      } else {
+        issueSize = `₹${rawSize} Cr`;
+      }
+    }
+  }
+
+  // Dates
+  const openDate = parseFullDate(item.openDate);
+  const closeDate = parseFullDate(item.closeDate);
+  const allotmentDate = parseFullDate(item.allotmentDate);
+  const listingDate = parseFullDate(item.listingDate);
+
+  const status = computeLiveStatus(openDate, closeDate, listingDate);
+
+  // GMP
+  let gmp: number | null = null;
+  let gmpPercent: number | null = null;
+  if (item.gmp != null) {
+    const parsedGmp = typeof item.gmp === "number" ? item.gmp : parseFloat(String(item.gmp).replace(/[^0-9.-]/g, ""));
+    if (!isNaN(parsedGmp)) {
+      gmp = parsedGmp;
+      if (item.premiumPct != null) {
+        gmpPercent = Number(item.premiumPct);
+      } else if (item.gmpPremium != null) {
+        gmpPercent = Number(item.gmpPremium);
+      } else if (issuePriceNum > 0) {
+        gmpPercent = parseFloat(((parsedGmp / issuePriceNum) * 100).toFixed(2));
+      }
+    }
+  } else if (item.ipoGmp) {
+    const parsed = parseGmp(item.ipoGmp, issuePriceNum);
+    gmp = parsed.gmp;
+    gmpPercent = parsed.gmpPercent;
+  }
+
+  // Subscription
+  let totalSub: number | null = null;
+  if (item.subscription != null) {
+    const s = typeof item.subscription === "number" ? item.subscription : parseFloat(String(item.subscription).replace(/[^0-9.]/g, ""));
+    if (!isNaN(s) && s > 0) totalSub = s;
+  }
+
+  const id = makeId(name, isSme ? "sme" : undefined);
+  const logoColor = logoColorFor(name);
+  const logoInitial = name.charAt(0).toUpperCase();
+
+  // Official logo from provider
+  let logoUrl: string | null = null;
+  if (item.logo && typeof item.logo === "string" && item.logo.startsWith("http")) {
+    logoUrl = item.logo.trim();
+  }
+
+  return {
+    id,
+    name,
+    symbol: "",
+    type: ipoType,
+    exchange,
+    priceBand,
+    lotSize,
+    issueSize,
+    openDate,
+    closeDate,
+    allotmentDate,
+    listingDate,
+    status,
+    logoColor,
+    logoInitial,
+    industry: item.sector || "—",
+    rating: 3,
+    retail: null,
+    qib: null,
+    nii: null,
+    total: totalSub,
+    gmp,
+    gmpPercent,
+    logoUrl,
+  };
+}
+
+async function collectViaJsonApi(): Promise<LiveIpo[]> {
+  logger.info("ipowatchCollector: fetching via official JSON REST API");
+  const results: LiveIpo[] = [];
+  const seenIds = new Set<string>();
+
+  // 1. Current / Upcoming / Active listings
+  let activeListingOk = false;
+  try {
+    const url = `${BASE}/api/ipo/GetIpoListing`;
+    const res = await retryFetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(6000) }, 1, 500);
+    if (res.ok) {
+      activeListingOk = true;
+      const json = await res.json() as { status?: number; data?: ApiIpoItem[]; result?: ApiIpoItem[] };
+      const items = json.data || json.result || [];
+      for (const item of items) {
+        const ipo = mapApiItemToLiveIpo(item);
+        if (ipo && !seenIds.has(ipo.id)) {
+          seenIds.add(ipo.id);
+          results.push(ipo);
+        }
+      }
+      logger.info({ count: results.length }, "ipowatchCollector [API]: active listings fetched");
+    }
+  } catch (err: any) {
+    logger.warn({ err: err.message }, "ipowatchCollector [API]: GetIpoListing failed");
+  }
+
+  // 2. Only fetch monthly archives if the server is healthy
+  if (activeListingOk) {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1; // 1-12
+    const targetMonths = [currentMonth];
+    if (currentMonth < 12) targetMonths.push(currentMonth + 1);
+
+    for (const m of targetMonths) {
+      try {
+        const url = `${BASE}/api/ipo/GetAllIpoListing/${m}/${currentYear}`;
+        const res = await retryFetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(6000) }, 1, 500);
+        if (res.ok) {
+          const json = await res.json() as { status?: number; result?: ApiIpoItem[]; data?: ApiIpoItem[] };
+          const items = json.result || json.data || [];
+          let added = 0;
+          for (const item of items) {
+            const ipo = mapApiItemToLiveIpo(item);
+            if (ipo && !seenIds.has(ipo.id)) {
+              seenIds.add(ipo.id);
+              results.push(ipo);
+              added++;
+            }
+          }
+          if (added > 0) {
+            logger.info({ month: m, year: currentYear, added }, "ipowatchCollector [API]: monthly listings added");
+          }
+        }
+      } catch (err: any) {
+        logger.debug({ month: m, err: err.message }, "ipowatchCollector [API]: monthly fetch skipped");
+      }
+    }
+  }
+
+  return results;
+}
+
+// ─── Legacy HTML Fallback ─────────────────────────────────────────────────────
 
 async function fetchPage(path: string): Promise<string | null> {
   const url = `${BASE}${path}`;
@@ -194,8 +384,6 @@ async function fetchPage(path: string): Promise<string | null> {
   }
 }
 
-// ─── Parse /upcoming-ipo/ (Mainboard Table 0 + SME Table 1) ──────────────────
-
 function parseUpcomingPage(html: string): LiveIpo[] {
   const $ = load(html);
   const results: LiveIpo[] = [];
@@ -205,49 +393,49 @@ function parseUpcomingPage(html: string): LiveIpo[] {
     $(table).find("th").each((_hi, th) => { headers.push($(th).text().trim()); });
     if (headers.length === 0) return;
 
-    // Skip Table 2 — identified by a DRHP/RHP column (speculative future IPOs)
     if (colIdx(headers, "DRHP", "RHP") >= 0) return;
 
-    // Determine type: SME tables have a "Platform" column (e.g. "NSE SME")
     const platformCol = colIdx(headers, "Platform");
     const isSme       = platformCol >= 0;
     const ipoType: "Mainboard" | "SME" = isSme ? "SME" : "Mainboard";
 
-    // Resolve columns by header text — not by fixed index
     const nameCol  = colIdx(headers, "Company", "IPO");
     const dateCol  = colIdx(headers, "IPO Date", "Date");
     const sizeCol  = colIdx(headers, "IPO Size", "Size");
     const priceCol = colIdx(headers, "Price Band", "IPO Price");
+    const lotCol   = colIdx(headers, "Lot Size", "Lot", "Market Lot");
 
-    if (nameCol < 0 || dateCol < 0) return; // can't parse without essential columns
+    if (nameCol < 0 || dateCol < 0) return;
 
     $(table).find("tr").each((_ri, row) => {
       const cells: string[] = [];
       $(row).find("td").each((_ci, td) => { cells.push($(td).text().replace(/\s+/g, " ").trim()); });
-      if (cells.length < 2) return; // skip header rows or empty rows
+      if (cells.length < 2) return;
 
       const name = cells[nameCol]?.trim() ?? "";
       if (name.length < 2) return;
 
       const rawDate = cells[dateCol]?.trim() ?? "";
-
-      // Skip rows where date is just a year ("2026") — speculative rows
       if (/^\d{4}$/.test(rawDate)) return;
 
       const { openDate, closeDate } = parseDateRange(rawDate);
-      if (openDate === "TBA" && closeDate === "TBA") return; // couldn't parse — skip
+      if (openDate === "TBA" && closeDate === "TBA") return;
 
-      const rawPrice               = priceCol >= 0 ? (cells[priceCol] ?? "") : "";
+      const rawPrice = priceCol >= 0 ? (cells[priceCol] ?? "") : "";
       const { priceBand } = parsePrice(rawPrice);
-      const issueSize              = sizeCol >= 0 ? (cells[sizeCol] ?? "").trim() : "";
+      const rawSize   = sizeCol >= 0 ? (cells[sizeCol] ?? "").trim() : "";
+      const issueSize = rawSize.includes("[.]") || rawSize.includes("[ . ]") || rawSize === "-" || rawSize.toUpperCase() === "TBA" ? "TBA" : rawSize;
 
-      const exchange: "NSE" | "BSE" =
-        isSme && platformCol >= 0
-          ? parsePlatform(cells[platformCol] ?? "")
-          : "NSE";
+      let lotSize: number | null = null;
+      if (lotCol >= 0) {
+        const rawLot = (cells[lotCol] ?? "").trim();
+        const parsedLot = parseInt(rawLot.replace(/[^\d]/g, ""), 10);
+        if (!isNaN(parsedLot) && parsedLot > 0) lotSize = parsedLot;
+      }
 
-      const id          = makeId(name, isSme ? "sme" : undefined);
-      const logoColor   = logoColorFor(name);
+      const exchange: "NSE" | "BSE" = isSme && platformCol >= 0 ? parsePlatform(cells[platformCol] ?? "") : "NSE";
+      const id = makeId(name, isSme ? "sme" : undefined);
+      const logoColor = logoColorFor(name);
       const logoInitial = name.charAt(0).toUpperCase();
 
       results.push({
@@ -257,114 +445,25 @@ function parseUpcomingPage(html: string): LiveIpo[] {
         type: ipoType,
         exchange,
         priceBand,
-        lotSize: 0,
+        lotSize,
         issueSize,
         openDate,
         closeDate,
         allotmentDate: "TBA",
         listingDate: "TBA",
-        status: "upcoming",   // ipoAggregator will recompute from real dates
+        status: "upcoming",
         logoColor,
         logoInitial,
         industry: "",
         rating: 0,
-        retail: 0,
-        qib: 0,
-        nii: 0,
-        total: 0,
-        gmp: 0,
-        gmpPercent: 0,
-      });
-    });
-  });
-
-  return results;
-}
-
-// ─── Parse /sme-ipo/ (historical/listed SME IPOs) ────────────────────────────
-
-function parseSmePage(html: string): LiveIpo[] {
-  const $ = load(html);
-  const results: LiveIpo[] = [];
-
-  $("table").each((_ti, table) => {
-    const headers: string[] = [];
-    $(table).find("th").each((_hi, th) => { headers.push($(th).text().trim()); });
-    if (headers.length === 0) return;
-
-    // Must have at least Open Date + Close Date to be the SME historical table
-    const openDateCol  = colIdx(headers, "Open Date");
-    const closeDateCol = colIdx(headers, "Close Date");
-    if (openDateCol < 0 || closeDateCol < 0) return;
-
-    const nameCol      = colIdx(headers, "Company Name", "Company", "IPO");
-    const sizeCol      = colIdx(headers, "IPO Size", "Size");
-    const priceCol     = colIdx(headers, "Price Band");
-    const gmpCol       = colIdx(headers, "GMP");
-    const listPriceCol = colIdx(headers, "Listing Price");
-
-    if (nameCol < 0) return;
-
-    $(table).find("tr").each((_ri, row) => {
-      const cells: string[] = [];
-      $(row).find("td").each((_ci, td) => { cells.push($(td).text().replace(/\s+/g, " ").trim()); });
-      if (cells.length < 3) return;
-
-      const name = cells[nameCol]?.trim() ?? "";
-      if (name.length < 2) return;
-
-      const openDate  = parseFullDate(cells[openDateCol]);
-      const closeDate = parseFullDate(cells[closeDateCol]);
-      if (openDate === "TBA" && closeDate === "TBA") return;
-
-      const rawPrice              = priceCol >= 0 ? (cells[priceCol] ?? "") : "";
-      const { priceBand, issuePrice } = parsePrice(rawPrice);
-
-      const rawGmp              = gmpCol >= 0 ? (cells[gmpCol] ?? "") : "";
-      const { gmp, gmpPercent } = parseGmp(rawGmp, issuePrice);
-
-      // If a Listing Price cell exists and is non-empty, the IPO has listed.
-      const rawListPrice = listPriceCol >= 0 ? (cells[listPriceCol] ?? "").trim() : "";
-      const hasListingData = rawListPrice !== "" && rawListPrice !== "-" && rawListPrice !== "—";
-
-      // Estimate listing date as closeDate + 6 days (NSE/BSE T+6 settlement).
-      // This makes ipoAggregator's computeStatus correctly return "listed".
-      const listingDate = hasListingData ? addDaysToDisplayDate(closeDate, 6) : "TBA";
-
-      const rawSize   = sizeCol >= 0 ? (cells[sizeCol] ?? "").trim() : "";
-      // sme-ipo size column is already "₹36.89" (Cr implied by column header)
-      const issueSize = rawSize && rawSize !== "-"
-        ? (rawSize.includes("Cr") ? rawSize : `${rawSize} Cr.`)
-        : "";
-
-      const id          = makeId(name, "sme");
-      const logoColor   = logoColorFor(name);
-      const logoInitial = name.charAt(0).toUpperCase();
-
-      results.push({
-        id,
-        name,
-        symbol: "",
-        type: "SME",
-        exchange: "NSE",      // exchange not in this table; NSE is the dominant SME exchange
-        priceBand,
-        lotSize: 0,
-        issueSize,
-        openDate,
-        closeDate,
-        allotmentDate: "TBA",
-        listingDate,
-        status: hasListingData ? "listed" : "closed", // ipoAggregator recomputes anyway
-        logoColor,
-        logoInitial,
-        industry: "",
-        rating: 0,
-        retail: 0,
-        qib: 0,
-        nii: 0,
-        total: 0,
-        gmp,
-        gmpPercent,
+        retail: null,
+        qib: null,
+        nii: null,
+        total: null,
+        gmp: null,
+        gmpPercent: null,
+        sourceUrl: `${BASE}/upcoming-ipo/`,
+        sourceObservationTime: new Date(),
       });
     });
   });
@@ -375,47 +474,30 @@ function parseSmePage(html: string): LiveIpo[] {
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export async function collectIpoWatch(): Promise<LiveIpo[]> {
-  logger.info("ipowatchCollector: fetching upcoming-ipo + sme-ipo");
+  logger.info("ipowatchCollector: initiating collection run");
 
-  const [upcomingResult, smeResult] = await Promise.allSettled([
-    fetchPage("/upcoming-ipo/"),
-    fetchPage("/sme-ipo/"),
-  ]);
-
-  const results: LiveIpo[] = [];
-
-  // Parse upcoming-ipo (Mainboard Table 0 + SME Table 1)
-  if (upcomingResult.status === "fulfilled" && upcomingResult.value) {
-    try {
-      const ipos = parseUpcomingPage(upcomingResult.value);
-      results.push(...ipos);
-      const mb  = ipos.filter(i => i.type === "Mainboard").length;
-      const sme = ipos.filter(i => i.type === "SME").length;
-      logger.info({ mainboard: mb, sme, total: ipos.length }, "ipowatchCollector: upcoming-ipo parsed");
-    } catch (err) {
-      logger.warn({ err }, "ipowatchCollector: upcoming-ipo parse error");
+  // Primary: JSON REST API
+  try {
+    const apiResults = await collectViaJsonApi();
+    if (apiResults.length > 0) {
+      const mb  = apiResults.filter(i => i.type === "Mainboard").length;
+      const sme = apiResults.filter(i => i.type === "SME").length;
+      logger.info({ mainboard: mb, sme, total: apiResults.length }, "ipowatchCollector: successfully fetched via JSON API");
+      return apiResults;
     }
-  } else {
-    logger.warn("ipowatchCollector: upcoming-ipo fetch failed");
+  } catch (err: any) {
+    logger.warn({ err: err.message }, "ipowatchCollector: JSON API threw exception; trying HTML fallback");
   }
 
-  // Parse sme-ipo (historical listed SME IPOs) — merge, deduplicating by id
-  if (smeResult.status === "fulfilled" && smeResult.value) {
-    try {
-      const historicalSme = parseSmePage(smeResult.value);
-      const existingIds   = new Set(results.map(r => r.id));
-      const newEntries    = historicalSme.filter(r => !existingIds.has(r.id));
-      results.push(...newEntries);
-      logger.info({ added: newEntries.length, total: historicalSme.length }, "ipowatchCollector: sme-ipo parsed");
-    } catch (err) {
-      logger.warn({ err }, "ipowatchCollector: sme-ipo parse error");
+  // Fallback: Legacy HTML scraping
+  logger.info("ipowatchCollector: falling back to HTML page scraping");
+  const upcomingHtml = (await fetchPage("/upcoming-ipo-list")) || (await fetchPage("/upcoming-ipo/"));
+  if (upcomingHtml) {
+    const results = parseUpcomingPage(upcomingHtml);
+    if (results.length > 0) {
+      return results;
     }
-  } else {
-    logger.warn("ipowatchCollector: sme-ipo fetch failed");
   }
 
-  const mb  = results.filter(i => i.type === "Mainboard").length;
-  const sme = results.filter(i => i.type === "SME").length;
-  logger.info({ mainboard: mb, sme, total: results.length }, "ipowatchCollector: done");
-  return results;
+  return [];
 }

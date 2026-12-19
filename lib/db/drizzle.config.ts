@@ -1,14 +1,15 @@
 import { defineConfig } from "drizzle-kit";
-import path from "path";
+import * as dotenv from "dotenv";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL, ensure the database is provisioned");
-}
+// Load .env from project root
+dotenv.config({ path: "../../.env" });
+dotenv.config({ path: ".env" });
 
 export default defineConfig({
-  schema: path.join(__dirname, "./src/schema/index.ts"),
-  dialect: "postgresql",
+  schema:    "./src/schema/index.ts",
+  out:       "./drizzle",
+  dialect:   "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL,
+    url: process.env.DATABASE_URL!,
   },
 });

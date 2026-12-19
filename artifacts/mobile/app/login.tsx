@@ -39,9 +39,9 @@ const BRAND_MB = SMALL ? 12 : MEDIUM ? 18 : 24;   // brand → card gap
 const TERMS_MT = SMALL ? 10 : 16;                  // terms top margin
 
 /* ── Brand tokens ───────────────────────────────────────────────────────────── */
-const GREEN       = "#16A34A";
-const GREEN_DARK  = "#15803D";
-const GREEN_LIGHT = "#DCFCE7";
+const GREEN       = "#069341";
+const GREEN_DARK  = "#057A36";
+const GREEN_LIGHT = "#EBF8F0";
 const NAVY        = "#0B1A2E";
 const BG          = "#FFFFFF";
 const BORDER      = "#E5E7EB";
@@ -118,7 +118,7 @@ interface DialogCfg {
 const CARD_CHECK = 65; /* strokeDash length for small badge checkmark */
 
 const VARIANT_STYLE: Record<DialogVariant, { bg: string; icon: string; iconSize: number }> = {
-  success: { bg: "#16A34A", icon: "check",           iconSize: 28 },
+  success: { bg: "#069341", icon: "check",           iconSize: 28 },
   info:    { bg: "#2563EB", icon: "info",             iconSize: 26 },
   warning: { bg: "#F59E0B", icon: "alert-triangle",  iconSize: 24 },
   error:   { bg: "#EF4444", icon: "alert-circle",    iconSize: 26 },
@@ -234,7 +234,7 @@ function PremiumDialog({ cfg }: { cfg: DialogCfg }) {
 }
 
 const pd = StyleSheet.create({
-  backdrop:     { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(11,26,46,0.70)" },
+  backdrop:     { ...StyleSheet.absoluteFill, backgroundColor: "rgba(11,26,46,0.70)" },
   center:       { flex:1, alignItems:"center", justifyContent:"center", paddingHorizontal:28 },
   card:         { width:"100%", maxWidth:360, backgroundColor:"#fff", borderRadius:24, paddingHorizontal:24, paddingTop:28, paddingBottom:24, alignItems:"center", shadowColor:NAVY, shadowOffset:{width:0,height:12}, shadowOpacity:0.20, shadowRadius:36, elevation:24 },
   badge:        { width:72, height:72, borderRadius:36, alignItems:"center", justifyContent:"center", marginBottom:18 },
@@ -297,7 +297,7 @@ function FloatInput({ label, value, onChangeText, keyboardType, returnKeyType,
   keyboardType?: "default" | "email-address" | "number-pad";
   returnKeyType?: "next" | "done";
   onSubmitEditing?: () => void;
-  inputRef?: React.RefObject<TextInput | null>;
+  inputRef?: React.RefObject<any>;
   autoCapitalize?: "none" | "words" | "sentences";
   error?: string; editable?: boolean; placeholder?: string;
 }) {
@@ -308,7 +308,7 @@ function FloatInput({ label, value, onChangeText, keyboardType, returnKeyType,
       <Text style={fi.label}>{label}</Text>
       <View style={[fi.box, { borderColor }]}>
         <TextInput
-          ref={inputRef as React.RefObject<TextInput>}
+          ref={inputRef as any}
           style={[fi.input, { paddingVertical: INPUT_PV }]}
           value={value}
           onChangeText={onChangeText}
@@ -341,7 +341,7 @@ const fi = StyleSheet.create({
 ═══════════════════════════════════════════════════ */
 function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = true }: {
   value: string; onChange: (t: string) => void; error?: string;
-  inputRef?: React.RefObject<TextInput | null>; onSubmit?: () => void; editable?: boolean;
+  inputRef?: React.RefObject<any>; onSubmit?: () => void; editable?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const borderColor = error ? ERROR : focused ? GREEN : BORDER;
@@ -352,7 +352,7 @@ function PhoneInput({ value, onChange, error, inputRef, onSubmit, editable = tru
         <View style={ph.prefix}><Text style={[ph.pfx, { paddingVertical: INPUT_PV }]}>🇮🇳  +91</Text></View>
         <View style={ph.div} />
         <TextInput
-          ref={inputRef as React.RefObject<TextInput>}
+          ref={inputRef as any}
           style={[fi.input, { flex:1, paddingVertical: INPUT_PV }]}
           value={value}
           onChangeText={t => onChange(t.replace(/\D/g, ""))}
@@ -390,7 +390,7 @@ function OtpInput({ value, onChange, autoFocus, disabled }: {
   /* Measure the actual rendered container width so box sizes are always
      exact — no assumptions about card padding or screen size.            */
   const [containerW, setContainerW] = useState(0);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<any[]>([]);
 
   /* Adaptive gap: tighter on very narrow screens */
   const gap  = containerW > 0 && containerW < 260 ? 6 : 8;
@@ -704,8 +704,8 @@ export default function LoginScreen() {
   const [toastState, setToastState] = useState<ToastState>({ visible:false, msg:"", kind:"error" });
 
   /* input refs for focus management */
-  const nameRef  = useRef<TextInput>(null);
-  const phoneRef = useRef<TextInput>(null);
+  const nameRef  = useRef<any>(null);
+  const phoneRef = useRef<any>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   /* suppress auto-nav while success dialog is showing so user can tap Continue */
@@ -876,7 +876,7 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="dark-content" />
 
       {/* Splash-matching gradient background */}
       <LinearGradient

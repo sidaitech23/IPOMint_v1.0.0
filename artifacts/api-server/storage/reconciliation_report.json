@@ -1,0 +1,5150 @@
+[
+  {
+    "ipo_id": "a-one-steels",
+    "ipo_name": "A-One Steels",
+    "company_id": "comp-a-one-steels",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://ipowatch.in/wp-content/uploads/2026/09/va20260912_rhp_project-ace_final.pdf",
+    "logo_url": "/api/logo/files/comp-a-one-steels_aa4f47770b.png"
+  },
+  {
+    "ipo_id": "aastha-spintex",
+    "ipo_name": "Aastha Spintex",
+    "company_id": "comp-aastha-spintex",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://aasthaspintex.com/pdf/RHP/RHP_Aastha.pdf",
+    "logo_url": "/api/logo/files/comp-aastha-spintex_803782eb71.png"
+  },
+  {
+    "ipo_id": "acevector",
+    "ipo_name": "Acevector",
+    "company_id": "comp-acevector",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "adroit-industries",
+    "ipo_name": "Adroit Industries",
+    "company_id": "comp-adroit-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "advit-jewels",
+    "ipo_name": "Advit Jewels",
+    "company_id": "comp-advit-jewels",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://ipowatch.in/how-drhp-works-ipo-documentation-guide/",
+    "logo_url": "/api/logo/files/comp-advit-jewels_79bb803155.png"
+  },
+  {
+    "ipo_id": "alpine-texworld",
+    "ipo_name": "Alpine Texworld",
+    "company_id": "comp-alpine-texworld",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://ipowatch.in/how-drhp-works-ipo-documentation-guide/",
+    "logo_url": "/api/logo/files/comp-alpine-texworld_8a5aa12ff6.png"
+  },
+  {
+    "ipo_id": "amagi-media-labs",
+    "ipo_name": "Amagi Media Labs",
+    "company_id": "comp-amagi-media-labs",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.amagi.com/newsroom/amagi-media-labs-limited-initial-public-offering-to-open-on-tuesday-january-13-2026",
+    "logo_url": "/api/logo/files/comp-amagi-media-labs_0b7431c52f.png"
+  },
+  {
+    "ipo_id": "amir-chand",
+    "ipo_name": "Amir Chand",
+    "company_id": "comp-amir-chand",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "annu-projects",
+    "ipo_name": "Annu Projects",
+    "company_id": "comp-annu-projects",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://mefcomcap.in/upload/OfferDocument/Annu%20Projects%20Limited_RHP.pdf",
+    "logo_url": "/api/logo/files/comp-annu-projects_33baa6f387.webp"
+  },
+  {
+    "ipo_id": "ardee-industries",
+    "ipo_name": "Ardee Industries",
+    "company_id": "comp-ardee-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "armee-infotech",
+    "ipo_name": "ArMee Infotech",
+    "company_id": "comp-armee-infotech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "asset-reconstruction",
+    "ipo_name": "Asset Reconstruction",
+    "company_id": "comp-asset-reconstruction",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://ipowatch.in/how-drhp-works-ipo-documentation-guide/",
+    "logo_url": "/api/logo/files/comp-asset-reconstruction_8f93db9153.png"
+  },
+  {
+    "ipo_id": "augmont-enterprises",
+    "ipo_name": "Augmont Enterprises",
+    "company_id": "comp-augmont-enterprises",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "aye-finance",
+    "ipo_name": "Aye Finance",
+    "company_id": "comp-aye-finance",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "bagmane-reit",
+    "ipo_name": "Bagmane REIT",
+    "company_id": "comp-bagmane-reit",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "behari-lal-engineering",
+    "ipo_name": "Behari Lal Engineering",
+    "company_id": "comp-behari-lal-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "bharat-coking-coal",
+    "ipo_name": "Bharat Coking Coal",
+    "company_id": "comp-bharat-coking-coal",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.nseindia.com/market-data/issue-information?series=EQ&symbol=BHARATCOAL&type=Past",
+    "logo_url": "/api/logo/files/comp-bharat-coking-coal_2fe7484bc5.png"
+  },
+  {
+    "ipo_id": "bls-polymers",
+    "ipo_name": "BLS Polymers",
+    "company_id": "comp-bls-polymers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "bombay-coated-and-specia",
+    "ipo_name": "Bombay Coated and Special Steels",
+    "company_id": "comp-bombay-coated-and-specia",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://nsearchives.nseindia.com/corporate/aartic_29012026120040_DRHPBombayCoated.pdf",
+    "logo_url": "/api/logo/files/comp-bombay-coated-and-specia_22c1b9dd17.webp"
+  },
+  {
+    "ipo_id": "bonfiglioli-transmission",
+    "ipo_name": "Bonfiglioli Transmissions",
+    "company_id": "comp-bonfiglioli-transmission",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "caliber-mining",
+    "ipo_name": "Caliber Mining",
+    "company_id": "comp-caliber-mining",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "central-mine-planning",
+    "ipo_name": "Central Mine Planning",
+    "company_id": "comp-central-mine-planning",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "citius-transnet-invit",
+    "ipo_name": "Citius Transnet InvIT",
+    "company_id": "comp-citius-transnet-invit",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "clean-max-enviro",
+    "ipo_name": "Clean Max Enviro",
+    "company_id": "comp-clean-max-enviro",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "cmr-green-technologies",
+    "ipo_name": "CMR Green Technologies",
+    "company_id": "comp-cmr-green-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "csm-technologies",
+    "ipo_name": "CSM Technologies",
+    "company_id": "comp-csm-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "cube-highways-trust-invi",
+    "ipo_name": "Cube Highways Trust InvIT",
+    "company_id": "comp-cube-highways-trust-invi",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "deepa-jewellers",
+    "ipo_name": "Deepa Jewellers",
+    "company_id": "comp-deepa-jewellers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "dhoot-transmission",
+    "ipo_name": "Dhoot Transmission",
+    "company_id": "comp-dhoot-transmission",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.axiscapital.co.in/contents/Dhoot%20Transmission%20Limited-UDRHP-I-1779510005.pdf",
+    "logo_url": "/api/logo/files/comp-dhoot-transmission_2c9593a4e8.png"
+  },
+  {
+    "ipo_id": "eaaa-india-alternatives",
+    "ipo_name": "EAAA India Alternatives",
+    "company_id": "comp-eaaa-india-alternatives",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "elevate-campuses",
+    "ipo_name": "Elevate Campuses",
+    "company_id": "comp-elevate-campuses",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "esds-software",
+    "ipo_name": "ESDS Software",
+    "company_id": "comp-esds-software",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.bseindia.com/downloads/UploadDocs/Notices/Attach/Anchor_Allocation$2dd714ba-629c-47f7-9cb2-c9cc10ab25b8.pdf",
+    "logo_url": "/api/logo/files/comp-esds-software_72789aeafb.png"
+  },
+  {
+    "ipo_id": "fractal-analytics",
+    "ipo_name": "Fractal Analytics",
+    "company_id": "comp-fractal-analytics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "fusion-cx",
+    "ipo_name": "Fusion CX",
+    "company_id": "comp-fusion-cx",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "gaja-alternative",
+    "ipo_name": "Gaja Alternative",
+    "company_id": "comp-gaja-alternative",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "gaudium-ivf",
+    "ipo_name": "Gaudium IVF",
+    "company_id": "comp-gaudium-ivf",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "german-green-steel",
+    "ipo_name": "German Green Steel",
+    "company_id": "comp-german-green-steel",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "glass-wall-systems",
+    "ipo_name": "Glass Wall Systems",
+    "company_id": "comp-glass-wall-systems",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "gsp-crop-science",
+    "ipo_name": "GSP Crop Science",
+    "company_id": "comp-gsp-crop-science",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "hd-fire-protect",
+    "ipo_name": "HD Fire Protect",
+    "company_id": "comp-hd-fire-protect",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "hero-motors",
+    "ipo_name": "Hero Motors",
+    "company_id": "comp-hero-motors",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "hexagon-nutrition",
+    "ipo_name": "Hexagon Nutrition",
+    "company_id": "comp-hexagon-nutrition",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "horizon-industrial-parks",
+    "ipo_name": "Horizon Industrial Parks",
+    "company_id": "comp-horizon-industrial-parks",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "hy-tech-engineers",
+    "ipo_name": "Hy-Tech Engineers",
+    "company_id": "comp-hy-tech-engineers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "indo-mim",
+    "ipo_name": "Indo-MIM",
+    "company_id": "comp-indo-mim",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "innovision",
+    "ipo_name": "Innovision",
+    "company_id": "comp-innovision",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "/api/logo/files/comp-innovision_ba3a6cc8aa.png"
+  },
+  {
+    "ipo_id": "jindal-supreme",
+    "ipo_name": "Jindal Supreme",
+    "company_id": "comp-jindal-supreme",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "jio-platforms",
+    "ipo_name": "Jio Platforms",
+    "company_id": "comp-jio-platforms",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "juniper-green-energy",
+    "ipo_name": "Juniper Green Energy",
+    "company_id": "comp-juniper-green-energy",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "kanohar-electricals",
+    "ipo_name": "Kanohar Electricals",
+    "company_id": "comp-kanohar-electricals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "karamtara-engineering",
+    "ipo_name": "Karamtara Engineering",
+    "company_id": "comp-karamtara-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "kissht",
+    "ipo_name": "Kissht",
+    "company_id": "comp-kissht",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "knack-packaging",
+    "ipo_name": "Knack Packaging",
+    "company_id": "comp-knack-packaging",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "kusumgar",
+    "ipo_name": "Kusumgar",
+    "company_id": "comp-kusumgar",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "lalithaa-jewellery-mart",
+    "ipo_name": "Lalithaa Jewellery Mart",
+    "company_id": "comp-lalithaa-jewellery-mart",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "laser-power-infra",
+    "ipo_name": "Laser Power & Infra",
+    "company_id": "comp-laser-power-infra",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "lcc-projects",
+    "ipo_name": "LCC Projects",
+    "company_id": "comp-lcc-projects",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "leap-india",
+    "ipo_name": "LEAP India",
+    "company_id": "comp-leap-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "lohia",
+    "ipo_name": "Lohia Corp",
+    "company_id": "comp-lohia",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "lumino-industries",
+    "ipo_name": "Lumino Industries",
+    "company_id": "comp-lumino-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "m-k-sons-fine-jewels",
+    "ipo_name": "M.K.Sons Fine Jewels",
+    "company_id": "comp-m-k-sons-fine-jewels",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://nsearchives.nseindia.com/corporate/Registration_11052026201117_M_K_SONS_FINE_JEWELS_LIMITED_DRHP.pdf",
+    "logo_url": "/api/logo/files/comp-m-k-sons-fine-jewels_327cd698b6.webp"
+  },
+  {
+    "ipo_id": "manika-plastech",
+    "ipo_name": "Manika Plastech",
+    "company_id": "comp-manika-plastech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "manipal-health",
+    "ipo_name": "Manipal Health",
+    "company_id": "comp-manipal-health",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "manipal-payment",
+    "ipo_name": "Manipal Payment",
+    "company_id": "comp-manipal-payment",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "milky-mist",
+    "ipo_name": "Milky Mist",
+    "company_id": "comp-milky-mist",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "molbio-diagnostics",
+    "ipo_name": "Molbio Diagnostics",
+    "company_id": "comp-molbio-diagnostics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "moneyview",
+    "ipo_name": "Moneyview",
+    "company_id": "comp-moneyview",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://moneyview.in/images/Draft-Red-Herring-Prospectus.pdf",
+    "logo_url": "/api/logo/files/comp-moneyview_00f049a3f6.png"
+  },
+  {
+    "ipo_id": "mv-electrosystems",
+    "ipo_name": "MV Electrosystems",
+    "company_id": "comp-mv-electrosystems",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "nityas-gems",
+    "ipo_name": "Nityas Gems",
+    "company_id": "comp-nityas-gems",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "nse",
+    "ipo_name": "NSE",
+    "company_id": "comp-nse",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "om-power-transmission",
+    "ipo_name": "Om Power Transmission",
+    "company_id": "ompowertransmission.com",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "/public/logos/ompowertransmission.com.png"
+  },
+  {
+    "ipo_id": "omnitech-engineering",
+    "ipo_name": "Omnitech Engineering",
+    "company_id": "comp-omnitech-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "orient-cables",
+    "ipo_name": "Orient Cables",
+    "company_id": "comp-orient-cables",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "paras-healthcare",
+    "ipo_name": "Paras Healthcare",
+    "company_id": "comp-paras-healthcare",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "pngs-reva-diamond",
+    "ipo_name": "PNGS Reva Diamond",
+    "company_id": "comp-pngs-reva-diamond",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "powerica",
+    "ipo_name": "Powerica",
+    "company_id": "comp-powerica",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "pranav-constructions",
+    "ipo_name": "Pranav Constructions",
+    "company_id": "comp-pranav-constructions",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "prasol-chemicals",
+    "ipo_name": "Prasol Chemicals",
+    "company_id": "comp-prasol-chemicals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "priority-jewels",
+    "ipo_name": "Priority Jewels",
+    "company_id": "comp-priority-jewels",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "propshare-celestia",
+    "ipo_name": "Propshare Celestia",
+    "company_id": "comp-propshare-celestia",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "purple-style-labs",
+    "ipo_name": "Purple Style Labs",
+    "company_id": "comp-purple-style-labs",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "raajmarg-infra-invit",
+    "ipo_name": "Raajmarg Infra InvIT",
+    "company_id": "comp-raajmarg-infra-invit",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "rajputana-stainless",
+    "ipo_name": "Rajputana Stainless",
+    "company_id": "comp-rajputana-stainless",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "rays-of-belief",
+    "ipo_name": "Rays of Belief",
+    "company_id": "comp-rays-of-belief",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "/api/logo/files/comp-rays-of-belief_fffe492407.png"
+  },
+  {
+    "ipo_id": "rentomojo",
+    "ipo_name": "Rentomojo",
+    "company_id": "comp-rentomojo",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "runwal-enterprises",
+    "ipo_name": "Runwal Enterprises",
+    "company_id": "comp-runwal-enterprises",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sahajanand-medical",
+    "ipo_name": "Sahajanand Medical",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sahajanand-medical-techn",
+    "ipo_name": "Sahajanand Medical Technologies",
+    "company_id": "comp-sahajanand-medical-techn",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sai-parenteral-s",
+    "ipo_name": "Sai Parenteral’s",
+    "company_id": "comp-sai-parenteral-s",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sbi-funds-management",
+    "ipo_name": "SBI Funds Management",
+    "company_id": "comp-sbi-funds-management",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "/api/logo/files/comp-sbi-funds-management_e6c116cd14.png"
+  },
+  {
+    "ipo_id": "sedemac-mechatronics",
+    "ipo_name": "SEDEMAC Mechatronics",
+    "company_id": "comp-sedemac-mechatronics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sfc-environmental-techno",
+    "ipo_name": "SFC Environmental Technologies",
+    "company_id": "comp-sfc-environmental-techno",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "shadowfax",
+    "ipo_name": "Shadowfax",
+    "company_id": "comp-shadowfax",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.chittorgarh.com/ipo/shadowfax-technologies-ipo/",
+    "logo_url": "/api/logo/files/comp-shadowfax_7db57b4973.png"
+  },
+  {
+    "ipo_id": "shah-investor-s",
+    "ipo_name": "Shah Investor's",
+    "company_id": "comp-shah-investor-s",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "shankesh-jewellers",
+    "ipo_name": "Shankesh Jewellers",
+    "company_id": "comp-shankesh-jewellers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "shiprocket",
+    "ipo_name": "Shiprocket",
+    "company_id": "comp-shiprocket",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "shree-ram-twistex",
+    "ipo_name": "Shree Ram Twistex",
+    "company_id": "comp-shree-ram-twistex",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "skyways-air",
+    "ipo_name": "Skyways Air",
+    "company_id": "comp-skyways-air",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-3b-films",
+    "ipo_name": "3B Films",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aakaar-medical-technolog",
+    "ipo_name": "Aakaar Medical Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aaradhya-disposal",
+    "ipo_name": "Aaradhya Disposal",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-abh-healthcare",
+    "ipo_name": "ABH Healthcare",
+    "company_id": "comp-abh-healthcare",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-abram-food",
+    "ipo_name": "Abram Food",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-abril-paper-tech",
+    "ipo_name": "Abril Paper Tech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-accord-transformer",
+    "ipo_name": "Accord Transformer",
+    "company_id": "comp-accord-transformer",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-accretion-nutraveda",
+    "ipo_name": "Accretion Nutraveda",
+    "company_id": "comp-accretion-nutraveda",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-accretion-pharmaceutical",
+    "ipo_name": "Accretion Pharmaceuticals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ace-alpha-tech",
+    "ipo_name": "Ace Alpha Tech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-acetech-e-commerce",
+    "ipo_name": "Acetech E-Commerce",
+    "company_id": "comp-acetech-e-commerce",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-acme-india-industries",
+    "ipo_name": "Acme India Industries",
+    "company_id": "comp-acme-india-industries",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://hemadmin.hemsecurities.com/images/Files/offer/3205.pdf",
+    "logo_url": "/api/logo/files/comp-acme-india-industries_c794da3c1b.png"
+  },
+  {
+    "ipo_id": "sme-acme-universal",
+    "ipo_name": "Acme Universal",
+    "company_id": "comp-acme-universal",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-active-infrastructures",
+    "ipo_name": "Active Infrastructures",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-adcounty-media-india",
+    "ipo_name": "Adcounty Media India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-adisoft-technologies",
+    "ipo_name": "Adisoft Technologies",
+    "company_id": "comp-adisoft-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-admach-systems",
+    "ipo_name": "Admach Systems",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-adon-agro-commodities",
+    "ipo_name": "Adon Agro Commodities",
+    "company_id": "comp-adon-agro-commodities",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-advance-technoforge",
+    "ipo_name": "Advance Technoforge",
+    "company_id": "comp-advance-technoforge",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aegeus-technologies",
+    "ipo_name": "Aegeus Technologies",
+    "company_id": "comp-aegeus-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-airfloa-rail-technology",
+    "ipo_name": "Airfloa Rail Technology",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ajc-jewel",
+    "ipo_name": "AJC Jewel",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ajwa-projects",
+    "ipo_name": "Ajwa Projects",
+    "company_id": "comp-ajwa-projects",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-amba-auto-sales",
+    "ipo_name": "Amba Auto Sales",
+    "company_id": "comp-amba-auto-sales",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ameenji-rubber",
+    "ipo_name": "Ameenji Rubber",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-amtech-esters",
+    "ipo_name": "Amtech Esters",
+    "company_id": "comp-amtech-esters",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-amwill-health-care",
+    "ipo_name": "Amwill Health Care",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-anand-seamless",
+    "ipo_name": "Anand Seamless",
+    "company_id": "comp-anand-seamless",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-anawil-wire-engineering",
+    "ipo_name": "Anawil Wire & Engineering",
+    "company_id": "comp-anawil-wire-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-anb-metal-cast",
+    "ipo_name": "ANB Metal Cast",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-antala-industries",
+    "ipo_name": "Antala Industries",
+    "company_id": "comp-antala-industries",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "https://ipowatch.in/documents//CompanyLogo/1135/antala-industries-ipo-details.png"
+  },
+  {
+    "ipo_id": "sme-anubhav-plast",
+    "ipo_name": "Anubhav Plast",
+    "company_id": "comp-anubhav-plast",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-apana-logistics",
+    "ipo_name": "Apana Logistics",
+    "company_id": "comp-apana-logistics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-apollo-techno-industries",
+    "ipo_name": "Apollo Techno Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-apsis-aerocom",
+    "ipo_name": "Apsis Aerocom",
+    "company_id": "comp-apsis-aerocom",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aptus-pharma",
+    "ipo_name": "Aptus Pharma",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aritas-vinyl",
+    "ipo_name": "Aritas Vinyl",
+    "company_id": "comp-aritas-vinyl",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-armour-security",
+    "ipo_name": "Armour Security",
+    "company_id": "comp-armour-security",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-arunaya-organics",
+    "ipo_name": "Arunaya Organics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ashutosh-fibre",
+    "ipo_name": "Ashutosh Fibre",
+    "company_id": "comp-ashutosh-fibre",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ashwini-container-movers",
+    "ipo_name": "Ashwini Container Movers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-asston-pharmaceuticals",
+    "ipo_name": "Asston Pharmaceuticals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-astonea-labs",
+    "ipo_name": "Astonea Labs",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-astron-multigrain",
+    "ipo_name": "Astron Multigrain",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-atc-energies",
+    "ipo_name": "ATC Energies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aten-papers",
+    "ipo_name": "Aten Papers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-atharva-polyplast",
+    "ipo_name": "Atharva Polyplast",
+    "company_id": "comp-atharva-polyplast",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-aureate-tradde",
+    "ipo_name": "Aureate Tradde",
+    "company_id": "comp-aureate-tradde",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-austere-systems",
+    "ipo_name": "Austere Systems",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-autofurnish",
+    "ipo_name": "Autofurnish",
+    "company_id": "comp-autofurnish",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-avana-electrosystems",
+    "ipo_name": "Avana Electrosystems",
+    "company_id": "comp-avana-electrosystems",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-avax-apparels",
+    "ipo_name": "Avax Apparels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-avience-biomedicals",
+    "ipo_name": "Avience Biomedicals",
+    "company_id": "comp-avience-biomedicals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-axiom-gas-engineering",
+    "ipo_name": "Axiom Gas Engineering",
+    "company_id": "comp-axiom-gas-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-b-d-industries-pune",
+    "ipo_name": "B.D.Industries (Pune)",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-b-r-goyal-infrastructure",
+    "ipo_name": "B.R.Goyal Infrastructure",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bag-convergence",
+    "ipo_name": "BAG Convergence",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bai-kakaji-polymers",
+    "ipo_name": "Bai Kakaji Polymers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-balaji-phosphates",
+    "ipo_name": "Balaji Phosphates",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-barflex-polyfilms",
+    "ipo_name": "Barflex Polyfilms",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-beezaasan-explotech",
+    "ipo_name": "Beezaasan Explotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bench-mark-infotech",
+    "ipo_name": "Bench Mark Infotech",
+    "company_id": "comp-bench-mark-infotech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bhadora-industries",
+    "ipo_name": "Bhadora Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bharatrohan-airborne",
+    "ipo_name": "BharatRohan Airborne",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bhavik-enterprises",
+    "ipo_name": "Bhavik Enterprises",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-bio-medica-laboratories",
+    "ipo_name": "Bio Medica Laboratories",
+    "company_id": "comp-bio-medica-laboratories",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-biopol-chemicals",
+    "ipo_name": "Biopol Chemicals",
+    "company_id": "comp-biopol-chemicals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-black-opal-consultants",
+    "ipo_name": "Black Opal Consultants",
+    "company_id": "comp-black-opal-consultants",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-blt-logistics",
+    "ipo_name": "BLT Logistics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-blue-water-logistics",
+    "ipo_name": "Blue Water Logistics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-brandman-retail",
+    "ipo_name": "Brandman Retail",
+    "company_id": "comp-brandman-retail",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-capitalnumbers-infotech",
+    "ipo_name": "CapitalNumbers Infotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-carver-roboweld",
+    "ipo_name": "Carver Roboweld",
+    "company_id": "comp-carver-roboweld",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-cash-ur-drive-marketing",
+    "ipo_name": "Cash Ur Drive Marketing",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-cedaar-textile",
+    "ipo_name": "Cedaar Textile",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-century-business-media",
+    "ipo_name": "Century Business Media",
+    "company_id": "comp-century-business-media",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-cff-fluid-control-fpo",
+    "ipo_name": "CFF Fluid Control FPO",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-chamunda-electrical",
+    "ipo_name": "Chamunda Electrical",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-chandan-healthcare",
+    "ipo_name": "Chandan Healthcare",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-chatterbox-technologies",
+    "ipo_name": "Chatterbox Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-chemkart-india",
+    "ipo_name": "Chemkart India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-chiraharit",
+    "ipo_name": "Chiraharit",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ckk-retail-mart",
+    "ipo_name": "CKK Retail Mart",
+    "company_id": "comp-ckk-retail-mart",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-clay-craft",
+    "ipo_name": "Clay Craft",
+    "company_id": "comp-clay-craft",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-clear-secured",
+    "ipo_name": "Clear Secured",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-cln-energy",
+    "ipo_name": "CLN Energy",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-complete-sports-manageme",
+    "ipo_name": "Complete Sports & Management",
+    "company_id": "comp-complete-sports-manageme",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-connplex-cinemas",
+    "ipo_name": "Connplex Cinemas",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-core4-engineers",
+    "ipo_name": "Core4 Engineers",
+    "company_id": "comp-core4-engineers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-coreintegra-consulting",
+    "ipo_name": "Coreintegra Consulting",
+    "company_id": "comp-coreintegra-consulting",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-crazy-snacks",
+    "ipo_name": "Crazy Snacks",
+    "company_id": "comp-crazy-snacks",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-credent-connect-n-care",
+    "ipo_name": "Credent Connect N Care",
+    "company_id": "comp-credent-connect-n-care",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-cryogenic-ogs",
+    "ipo_name": "Cryogenic OGS",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-curis-lifesciences",
+    "ipo_name": "Curis Lifesciences",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-current-infraprojects",
+    "ipo_name": "Current Infraprojects",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dachepalli-publishers",
+    "ipo_name": "Dachepalli Publishers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dar-credit-capital",
+    "ipo_name": "Dar Credit & Capital",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-davin-sons-retail",
+    "ipo_name": "Davin Sons Retail",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-defrail-technologies",
+    "ipo_name": "Defrail Technologies",
+    "company_id": "comp-defrail-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-delta-autocorp",
+    "ipo_name": "Delta Autocorp",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-desco-infratech",
+    "ipo_name": "Desco Infratech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-devson-catalyst",
+    "ipo_name": "Devson Catalyst",
+    "company_id": "comp-devson-catalyst",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dhanwel-hybrid-seeds",
+    "ipo_name": "Dhanwel Hybrid Seeds",
+    "company_id": "comp-dhanwel-hybrid-seeds",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dhara-rail-projects",
+    "ipo_name": "Dhara Rail Projects",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dhaval-packaging",
+    "ipo_name": "Dhaval Packaging",
+    "company_id": "comp-dhaval-packaging",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dhillon-freight-carrier",
+    "ipo_name": "Dhillon Freight Carrier",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-digilogic-systems",
+    "ipo_name": "Digilogic Systems",
+    "company_id": "comp-digilogic-systems",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-diksha-polymers",
+    "ipo_name": "Diksha Polymers",
+    "company_id": "comp-diksha-polymers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-divine-hira-jewellers",
+    "ipo_name": "Divine Hira Jewellers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dove-soft",
+    "ipo_name": "Dove Soft",
+    "company_id": "comp-dove-soft",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dsm-fresh-foods",
+    "ipo_name": "DSM Fresh Foods",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-dudani-retail",
+    "ipo_name": "Dudani Retail",
+    "company_id": "comp-dudani-retail",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-e-to-e-transportation",
+    "ipo_name": "E to E Transportation",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-earkart",
+    "ipo_name": "Earkart",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ecoline-exim",
+    "ipo_name": "Ecoline Exim",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-eleganz-interiors",
+    "ipo_name": "Eleganz Interiors",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-elfin-agro",
+    "ipo_name": "Elfin Agro",
+    "company_id": "comp-elfin-agro",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ema-partners-india",
+    "ipo_name": "EMA Partners India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-emiac-technologies",
+    "ipo_name": "Emiac Technologies",
+    "company_id": "comp-emiac-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ens-enterprises",
+    "ipo_name": "ENS Enterprises",
+    "company_id": "comp-ens-enterprises",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-eppeltone-engineers",
+    "ipo_name": "Eppeltone Engineers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-epw-india",
+    "ipo_name": "EPW India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-essex-marine",
+    "ipo_name": "Essex Marine",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-eventions",
+    "ipo_name": "Eventions",
+    "company_id": "comp-eventions",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-everestims-technologies",
+    "ipo_name": "EverestIMS Technologies",
+    "company_id": "comp-everestims-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-exato-technologies",
+    "ipo_name": "Exato Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-exim-routes",
+    "ipo_name": "Exim Routes",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fabtech-technologies",
+    "ipo_name": "Fabtech Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-farm-peace",
+    "ipo_name": "Farm Peace",
+    "company_id": "comp-farm-peace",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fascinate-textiles",
+    "ipo_name": "Fascinate Textiles",
+    "company_id": "comp-fascinate-textiles",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-finbud-financial",
+    "ipo_name": "Finbud Financial",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fly-hi-maritime",
+    "ipo_name": "Fly-Hi Maritime",
+    "company_id": "comp-fly-hi-maritime",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-flysbs-aviation",
+    "ipo_name": "Flysbs Aviation",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-flywings-simulator",
+    "ipo_name": "Flywings Simulator",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fractal-industries",
+    "ipo_name": "Fractal Industries",
+    "company_id": "comp-fractal-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fusion-klassroom",
+    "ipo_name": "Fusion Klassroom",
+    "company_id": "comp-fusion-klassroom",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-fx-multitech",
+    "ipo_name": "FX Multitech",
+    "company_id": "comp-fx-multitech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-g-v-electricals",
+    "ipo_name": "G.V. Electricals",
+    "company_id": "comp-g-v-electricals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gabion-technologies",
+    "ipo_name": "Gabion Technologies",
+    "company_id": "comp-gabion-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-galaxy-medicare",
+    "ipo_name": "Galaxy Medicare",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gallard-steel",
+    "ipo_name": "Gallard Steel",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-game-changers-texfab",
+    "ipo_name": "Game Changers Texfab",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ganga-bath-fittings",
+    "ipo_name": "Ganga Bath Fittings",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gb-logistics-commerce",
+    "ipo_name": "GB Logistics Commerce",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-genxai-analytics",
+    "ipo_name": "Genxai Analytics",
+    "company_id": "comp-genxai-analytics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-glen-industries",
+    "ipo_name": "GLEN Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-global-ocean",
+    "ipo_name": "Global Ocean",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-goel-construction",
+    "ipo_name": "Goel Construction",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-goldline-pharmaceutical",
+    "ipo_name": "Goldline Pharmaceutical",
+    "company_id": "comp-goldline-pharmaceutical",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-grand-continent-hotels",
+    "ipo_name": "Grand Continent Hotels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gre-renew-enertech",
+    "ipo_name": "GRE Renew Enertech",
+    "company_id": "comp-gre-renew-enertech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-green-asia-impex",
+    "ipo_name": "Green Asia Impex",
+    "company_id": "comp-green-asia-impex",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-greenleaf-envirotech",
+    "ipo_name": "Greenleaf Envirotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-grover-jewells",
+    "ipo_name": "Grover Jewells",
+    "company_id": "comp-grover-jewells",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gujarat-peanut",
+    "ipo_name": "Gujarat Peanut",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gulf-lloyds",
+    "ipo_name": "Gulf Lloyds",
+    "company_id": "comp-gulf-lloyds",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-gurunanak-agriculture",
+    "ipo_name": "Gurunanak Agriculture",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-h-m-electro-mech",
+    "ipo_name": "H.M.Electro Mech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-h-r-hygiene-products",
+    "ipo_name": "H.R. Hygiene Products",
+    "company_id": "comp-h-r-hygiene-products",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-hannah-joseph-hospital",
+    "ipo_name": "Hannah Joseph Hospital",
+    "company_id": "comp-hannah-joseph-hospital",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-happy-square-outsourcing",
+    "ipo_name": "Happy Square Outsourcing",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-happy-steels",
+    "ipo_name": "Happy Steels",
+    "company_id": "comp-happy-steels",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-harikanta-overseas",
+    "ipo_name": "Harikanta Overseas",
+    "company_id": "comp-harikanta-overseas",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-helloji-holidays",
+    "ipo_name": "Helloji Holidays",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-hgs-india",
+    "ipo_name": "HGS (India)",
+    "company_id": "comp-hgs-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-highness-microelectronic",
+    "ipo_name": "Highness Microelectronics",
+    "company_id": "comp-highness-microelectronic",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-himalaya-nutravedics",
+    "ipo_name": "Himalaya Nutravedics",
+    "company_id": "comp-himalaya-nutravedics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-himalayan-solar",
+    "ipo_name": "Himalayan Solar",
+    "company_id": "comp-himalayan-solar",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-horizon-reclaim",
+    "ipo_name": "Horizon Reclaim",
+    "company_id": "comp-horizon-reclaim",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-hp-telecom-india",
+    "ipo_name": "HP Telecom India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-hrs-aluglaze",
+    "ipo_name": "HRS Aluglaze",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ic-electricals",
+    "ipo_name": "IC Electricals",
+    "company_id": "comp-ic-electricals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-icodex-publishing",
+    "ipo_name": "Icodex Publishing",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-icon-facilitators",
+    "ipo_name": "Icon Facilitators",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-identixweb",
+    "ipo_name": "Identixweb",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-indo-smc",
+    "ipo_name": "INDO SMC",
+    "company_id": "comp-indo-smc",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-indobell-insulations",
+    "ipo_name": "Indobell Insulations",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-infinity-infoway",
+    "ipo_name": "Infinity Infoway",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-influx-healthtech",
+    "ipo_name": "Influx Healthtech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-infonative-solutions",
+    "ipo_name": "Infonative Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-infrax-renewable",
+    "ipo_name": "Infrax Renewable",
+    "company_id": "comp-infrax-renewable",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-injecto-polymers",
+    "ipo_name": "Injecto Polymers",
+    "company_id": "comp-injecto-polymers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-integrity-infrabuild-dev",
+    "ipo_name": "Integrity Infrabuild Developers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-invicta-diagnostic",
+    "ipo_name": "Invicta Diagnostic",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-iware-supplychain-servic",
+    "ipo_name": "Iware Supplychain Services",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jainik-power-and-cables",
+    "ipo_name": "Jainik Power and Cables",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jay-ambe-supermarkets",
+    "ipo_name": "Jay Ambe Supermarkets",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jayesh-logistics",
+    "ipo_name": "Jayesh Logistics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jd-cables",
+    "ipo_name": "JD Cables",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jivial-industries",
+    "ipo_name": "Jivial Industries",
+    "company_id": "comp-jivial-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-johnsoncab-electricals",
+    "ipo_name": "Johnsoncab Electricals",
+    "company_id": "comp-johnsoncab-electricals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-justo-realfintech",
+    "ipo_name": "Justo Realfintech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-jyoti-global-plast",
+    "ipo_name": "Jyoti Global Plast",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-k-k-silk-mills",
+    "ipo_name": "K K Silk Mills",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-k-v-toys-india",
+    "ipo_name": "K. V. Toys India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kabra-jewels",
+    "ipo_name": "Kabra Jewels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kanishk-aluminium",
+    "ipo_name": "Kanishk Aluminium",
+    "company_id": "comp-kanishk-aluminium",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-karbonsteel-engineering",
+    "ipo_name": "Karbonsteel Engineering",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kasturi-metal-composite",
+    "ipo_name": "Kasturi Metal Composite",
+    "company_id": "comp-kasturi-metal-composite",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kaytex-fabrics",
+    "ipo_name": "Kaytex Fabrics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ken-enterprises",
+    "ipo_name": "Ken Enterprises",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kenrik-industries",
+    "ipo_name": "Kenrik Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kheria-autocomp",
+    "ipo_name": "Kheria Autocomp",
+    "company_id": "comp-kheria-autocomp",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kiaasa-retail",
+    "ipo_name": "Kiaasa Retail",
+    "company_id": "comp-kiaasa-retail",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kratikal-tech",
+    "ipo_name": "Kratikal Tech",
+    "company_id": "comp-kratikal-tech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-krm-ayurveda",
+    "ipo_name": "KRM Ayurveda",
+    "company_id": "comp-krm-ayurveda",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-krupalu-metals",
+    "ipo_name": "Krupalu Metals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kvs-castings",
+    "ipo_name": "KVS Castings",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-kwick-forensic-solutions",
+    "ipo_name": "Kwick Forensic Solutions",
+    "company_id": "comp-kwick-forensic-solutions",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-l-k-mehta-polymers",
+    "ipo_name": "L.K. Mehta Polymers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-landmark-immigration",
+    "ipo_name": "Landmark Immigration",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-lapl-automotive",
+    "ipo_name": "LAPL Automotive",
+    "company_id": "comp-lapl-automotive",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-leapfrog-engineering",
+    "ipo_name": "Leapfrog Engineering",
+    "company_id": "comp-leapfrog-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-leo-dryfruits",
+    "ipo_name": "Leo Dryfruits",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-lgt-business-connextions",
+    "ipo_name": "LGT Business Connextions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-liotech-industries",
+    "ipo_name": "Liotech Industries",
+    "company_id": "comp-liotech-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-liqvd-digital",
+    "ipo_name": "Liqvd Digital",
+    "company_id": "comp-liqvd-digital",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-logiciel-solutions",
+    "ipo_name": "Logiciel Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-lt-elevator",
+    "ipo_name": "LT Elevator",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-luxury-time",
+    "ipo_name": "Luxury Time",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-m-p-k-steels",
+    "ipo_name": "M P K Steels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-m-r-maniveni-foods",
+    "ipo_name": "M R Maniveni Foods",
+    "company_id": "comp-m-r-maniveni-foods",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-madhur-knit-crafts",
+    "ipo_name": "Madhur Knit Crafts",
+    "company_id": "comp-madhur-knit-crafts",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mahamaya-lifesciences",
+    "ipo_name": "Mahamaya Lifesciences",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-maharaja-speedex-india",
+    "ipo_name": "Maharaja & Speedex India",
+    "company_id": "comp-maharaja-speedex-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mahendra-realtors",
+    "ipo_name": "Mahendra Realtors",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-malpani-pipes-fittings",
+    "ipo_name": "Malpani Pipes & Fittings",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-manas-polymers",
+    "ipo_name": "Manas Polymers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-manilam-industries",
+    "ipo_name": "Manilam Industries",
+    "company_id": "comp-manilam-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-manoj-jewellers",
+    "ipo_name": "Manoj Jewellers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-marc-loire",
+    "ipo_name": "Marc Loire",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-marc-technocrats",
+    "ipo_name": "MARC Technocrats",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-marushika-technology",
+    "ipo_name": "Marushika Technology",
+    "company_id": "comp-marushika-technology",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-matrix-geo-solutions",
+    "ipo_name": "Matrix Geo Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-maxvolt-energy",
+    "ipo_name": "MaxVolt Energy",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-maxwell-engineering-solu",
+    "ipo_name": "Maxwell Engineering Solutions",
+    "company_id": "comp-maxwell-engineering-solu",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mayasheel-ventures",
+    "ipo_name": "Mayasheel Ventures",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-medistep-healthcare",
+    "ipo_name": "Medistep Healthcare",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mehul-colours",
+    "ipo_name": "Mehul Colours",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mehul-telecom",
+    "ipo_name": "Mehul Telecom",
+    "company_id": "comp-mehul-telecom",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-merritronix",
+    "ipo_name": "Merritronix",
+    "company_id": "comp-merritronix",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-meta-infotech",
+    "ipo_name": "Meta Infotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-metalic-technoforge",
+    "ipo_name": "Metalic Technoforge",
+    "company_id": "comp-metalic-technoforge",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-methodhub-software",
+    "ipo_name": "Methodhub Software",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-millworks-technologies",
+    "ipo_name": "Millworks Technologies",
+    "company_id": "comp-millworks-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mittal-sections",
+    "ipo_name": "Mittal Sections",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mobilise-app",
+    "ipo_name": "Mobilise App",
+    "company_id": "comp-mobilise-app",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-modern-diagnostic",
+    "ipo_name": "Modern Diagnostic",
+    "company_id": "comp-modern-diagnostic",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-monarch-surveyors",
+    "ipo_name": "Monarch Surveyors",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-monika-alcobev",
+    "ipo_name": "Monika Alcobev",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-monolithisch-india",
+    "ipo_name": "Monolithisch India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mopshop-distribution",
+    "ipo_name": "Mopshop Distribution",
+    "company_id": "comp-mopshop-distribution",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-mother-nutri-foods",
+    "ipo_name": "Mother Nutri Foods",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-moving-media-entertainme",
+    "ipo_name": "Moving Media Entertainment",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-msafe-equipments",
+    "ipo_name": "Msafe Equipments",
+    "company_id": "comp-msafe-equipments",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-munish-forge",
+    "ipo_name": "Munish Forge",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nanta-tech",
+    "ipo_name": "Nanta Tech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-naps-global",
+    "ipo_name": "NAPS Global",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-narmadesh-brass",
+    "ipo_name": "Narmadesh Brass",
+    "company_id": "comp-narmadesh-brass",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-neetu-yoshi",
+    "ipo_name": "Neetu Yoshi",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-neochem-bio",
+    "ipo_name": "Neochem Bio",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-neptune-logitek",
+    "ipo_name": "Neptune Logitek",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-neptune-petrochemicals",
+    "ipo_name": "Neptune Petrochemicals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nfp-sampoorna-foods",
+    "ipo_name": "NFP Sampoorna Foods",
+    "company_id": "comp-nfp-sampoorna-foods",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nikita-papers",
+    "ipo_name": "Nikita Papers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nilachal-carbo",
+    "ipo_name": "Nilachal Carbo",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-novus-loyalty",
+    "ipo_name": "Novus Loyalty",
+    "company_id": "comp-novus-loyalty",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nr-vandana-textile",
+    "ipo_name": "NR Vandana Textile",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nsb-bpo-solutions",
+    "ipo_name": "NSB BPO Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-nukleus-office-solutions",
+    "ipo_name": "Nukleus Office Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-om-galaxy",
+    "ipo_name": "Om Galaxy",
+    "company_id": "comp-om-galaxy",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-om-metallogic",
+    "ipo_name": "Om Metallogic",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-omara-ventures",
+    "ipo_name": "Omara Ventures",
+    "company_id": "comp-omara-ventures",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-oneindig-technologies",
+    "ipo_name": "Oneindig Technologies",
+    "company_id": "comp-oneindig-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-optimystix-entertainment",
+    "ipo_name": "Optimystix Entertainment",
+    "company_id": "comp-optimystix-entertainment",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-optivalue-tek-consulting",
+    "ipo_name": "Optivalue Tek Consulting",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-oval-projects",
+    "ipo_name": "Oval Projects",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pajson-agro",
+    "ipo_name": "Pajson Agro",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-paluck-technologies",
+    "ipo_name": "Paluck Technologies",
+    "company_id": "comp-paluck-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pan-hr-solutions",
+    "ipo_name": "PAN HR Solutions",
+    "company_id": "comp-pan-hr-solutions",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-panchatv-bharat",
+    "ipo_name": "Panchatv Bharat",
+    "company_id": "comp-panchatv-bharat",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-papadmalji-agro",
+    "ipo_name": "Papadmalji Agro",
+    "company_id": "comp-papadmalji-agro",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-paradeep-parivahan",
+    "ipo_name": "Paradeep Parivahan",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-paramount-syntex",
+    "ipo_name": "Paramount Syntex",
+    "company_id": "comp-paramount-syntex",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-parmeshwar-metal",
+    "ipo_name": "Parmeshwar Metal",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-parth-electricals",
+    "ipo_name": "Parth Electricals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-patel-chem-specialities",
+    "ipo_name": "Patel Chem Specialities",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-patil-automation",
+    "ipo_name": "Patil Automation",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pdp-shipping",
+    "ipo_name": "PDP Shipping",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-peshwa-wheat",
+    "ipo_name": "Peshwa Wheat",
+    "company_id": "comp-peshwa-wheat",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-phychem-technologies",
+    "ipo_name": "Phychem Technologies",
+    "company_id": "comp-phychem-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pind-hospitality",
+    "ipo_name": "Pind Hospitality",
+    "company_id": "comp-pind-hospitality",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pooja-logistics",
+    "ipo_name": "Pooja Logistics",
+    "company_id": "comp-pooja-logistics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-poojaa-precision",
+    "ipo_name": "Poojaa Precision",
+    "company_id": "comp-poojaa-precision",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pramodini-medicare",
+    "ipo_name": "Pramodini Medicare",
+    "company_id": "comp-pramodini-medicare",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-praruh-technologies",
+    "ipo_name": "Praruh Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-prime-cable-industries",
+    "ipo_name": "Prime Cable Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pro-fx-techs",
+    "ipo_name": "PRO FX Techs",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-prodocs-solutions",
+    "ipo_name": "Prodocs Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-propshop-events",
+    "ipo_name": "Propshop Events",
+    "company_id": "comp-propshop-events",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ps-raj-steels",
+    "ipo_name": "PS Raj Steels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-purple-wave-infocom",
+    "ipo_name": "Purple Wave Infocom",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-pushpa-jewellers",
+    "ipo_name": "Pushpa Jewellers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-q-line-biotech",
+    "ipo_name": "Q-Line Biotech",
+    "company_id": "comp-q-line-biotech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-q-t-foods",
+    "ipo_name": "Q&T Foods",
+    "company_id": "comp-q-t-foods",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-qualiance-international",
+    "ipo_name": "Qualiance International",
+    "company_id": "comp-qualiance-international",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-quanto-agroworld",
+    "ipo_name": "Quanto Agroworld",
+    "company_id": "comp-quanto-agroworld",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-r-k-fashion",
+    "ipo_name": "R.K.Fashion",
+    "company_id": "comp-r-k-fashion",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rachit-prints",
+    "ipo_name": "Rachit Prints",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rajnandini-fashion",
+    "ipo_name": "Rajnandini Fashion",
+    "company_id": "comp-rajnandini-fashion",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-raksan-transformers",
+    "ipo_name": "Raksan Transformers",
+    "company_id": "comp-raksan-transformers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rama-telecom",
+    "ipo_name": "Rama Telecom",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rapid-fleet-management",
+    "ipo_name": "Rapid Fleet Management",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ravelcare",
+    "ipo_name": "Ravelcare",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ravita-engineering",
+    "ipo_name": "Ravita Engineering",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ravita-engineering-servi",
+    "ipo_name": "Ravita Engineering Services",
+    "company_id": "comp-ravita-engineering-servi",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-readymix-construction-ma",
+    "ipo_name": "Readymix Construction Machinery",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-recode-studios",
+    "ipo_name": "Recode Studios",
+    "company_id": "comp-recode-studios",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-renol-polychem",
+    "ipo_name": "Renol Polychem",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-repono",
+    "ipo_name": "Repono",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-retaggio-industries",
+    "ipo_name": "Retaggio Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rexpro-enterprises",
+    "ipo_name": "Rexpro Enterprises",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rfbl-flexi-pack",
+    "ipo_name": "RFBL Flexi Pack",
+    "company_id": "comp-rfbl-flexi-pack",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-riddhi-display",
+    "ipo_name": "Riddhi Display",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rikhav-securities",
+    "ipo_name": "Rikhav Securities",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-riyaasat-lifestyle",
+    "ipo_name": "Riyaasat Lifestyle",
+    "company_id": "comp-riyaasat-lifestyle",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-robokidz-eduventures",
+    "ipo_name": "Robokidz Eduventures",
+    "company_id": "comp-robokidz-eduventures",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-roopa-screen",
+    "ipo_name": "Roopa Screen",
+    "company_id": "comp-roopa-screen",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-royalarc-electrodes",
+    "ipo_name": "Royalarc Electrodes",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-rukmani-devi-garg",
+    "ipo_name": "Rukmani Devi Garg",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-s-k-offset",
+    "ipo_name": "S.K.Offset",
+    "company_id": "comp-s-k-offset",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sacheerome",
+    "ipo_name": "Sacheerome",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-safe-enterprises-retail-",
+    "ipo_name": "Safe Enterprises Retail Fixtures",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-safecure-services",
+    "ipo_name": "Safecure Services",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-safety-controls",
+    "ipo_name": "Safety Controls",
+    "company_id": "comp-safety-controls",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sai-urja",
+    "ipo_name": "Sai Urja",
+    "company_id": "comp-sai-urja",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-samay-project-services",
+    "ipo_name": "Samay Project Services",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sampark-india-logistics",
+    "ipo_name": "Sampark India Logistics",
+    "company_id": "comp-sampark-india-logistics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sampat-aluminium",
+    "ipo_name": "Sampat Aluminium",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sat-kartar-shopping",
+    "ipo_name": "Sat Kartar Shopping",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-savy-infra",
+    "ipo_name": "Savy Infra",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sawaliya-foods-products",
+    "ipo_name": "Sawaliya Foods Products",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-scalesauce",
+    "ipo_name": "ScaleSauce",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-seemax-resources",
+    "ipo_name": "Seemax Resources",
+    "company_id": "comp-seemax-resources",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sellowrap-industries",
+    "ipo_name": "Sellowrap Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shakti-polytarp",
+    "ipo_name": "Shakti Polytarp",
+    "company_id": "comp-shakti-polytarp",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sham-foam",
+    "ipo_name": "Sham Foam",
+    "company_id": "comp-sham-foam",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shanmuga-hospital",
+    "ipo_name": "Shanmuga Hospital",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shanti-inorganics",
+    "ipo_name": "Shanti Inorganics",
+    "company_id": "comp-shanti-inorganics",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sharvaya-metals",
+    "ipo_name": "Sharvaya Metals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shayona-engineering",
+    "ipo_name": "Shayona Engineering",
+    "company_id": "comp-shayona-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sheel-biotech",
+    "ipo_name": "Sheel Biotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shellz-india",
+    "ipo_name": "Shellz India",
+    "company_id": "comp-shellz-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shining-tools",
+    "ipo_name": "Shining Tools",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shipwaves-online",
+    "ipo_name": "Shipwaves Online",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shivchem-agro",
+    "ipo_name": "Shivchem Agro",
+    "company_id": "comp-shivchem-agro",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shlokka-dyes",
+    "ipo_name": "Shlokka Dyes",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shree-balaji-mala-textil",
+    "ipo_name": "Shree Balaji (Mala) Textiles",
+    "company_id": "comp-shree-balaji-mala-textil",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shree-refrigerations",
+    "ipo_name": "Shree Refrigerations",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shree-tnb-polymers",
+    "ipo_name": "Shree TNB Polymers",
+    "company_id": "comp-shree-tnb-polymers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shreedhar-spinners",
+    "ipo_name": "Shreedhar Spinners",
+    "company_id": "comp-shreedhar-spinners",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shreeji-global-fmcg",
+    "ipo_name": "Shreeji Global FMCG",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shreenath-paper",
+    "ipo_name": "Shreenath Paper",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shri-ahimsa-naturals",
+    "ipo_name": "Shri Ahimsa Naturals",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shri-hare-krishna-sponge",
+    "ipo_name": "Shri Hare-Krishna Sponge Iron",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shri-kanha-stainless",
+    "ipo_name": "Shri Kanha Stainless",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-shyam-dhani",
+    "ipo_name": "Shyam Dhani",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-siddhi-cotspin",
+    "ipo_name": "Siddhi Cotspin",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sihora-industries",
+    "ipo_name": "Sihora Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-silky-overseas",
+    "ipo_name": "Silky Overseas",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-silverstorm-parks",
+    "ipo_name": "Silverstorm Parks",
+    "company_id": "comp-silverstorm-parks",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-simca-advertising",
+    "ipo_name": "Simca Advertising",
+    "company_id": "comp-simca-advertising",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sjp-ultrasonic",
+    "ipo_name": "SJP Ultrasonic",
+    "company_id": "comp-sjp-ultrasonic",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sk-minerals-additives",
+    "ipo_name": "SK Minerals & Additives",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-skytech-infinite-platfor",
+    "ipo_name": "Skytech Infinite Platform",
+    "company_id": "comp-skytech-infinite-platfor",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-smarten-power-systems",
+    "ipo_name": "Smarten Power Systems",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-smr-jewels",
+    "ipo_name": "SMR Jewels",
+    "company_id": "comp-smr-jewels",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-snehaa-organics",
+    "ipo_name": "Snehaa Organics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sodhani-capital",
+    "ipo_name": "Sodhani Capital",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-solarium-green-energy",
+    "ipo_name": "Solarium Green Energy",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sollfege-smart-electroni",
+    "ipo_name": "Sollfege Smart Electronics",
+    "company_id": "comp-sollfege-smart-electroni",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-solvex-edibles",
+    "ipo_name": "Solvex Edibles",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sotefin-bharat",
+    "ipo_name": "Sotefin Bharat",
+    "company_id": "comp-sotefin-bharat",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-speb-adhesives",
+    "ipo_name": "Speb Adhesives",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-speciality-medicines",
+    "ipo_name": "Speciality Medicines",
+    "company_id": "comp-speciality-medicines",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-spectraa-technology",
+    "ipo_name": "SpectraA Technology",
+    "company_id": "comp-spectraa-technology",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-spinaroo-commercial",
+    "ipo_name": "Spinaroo Commercial",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-spunweb-nonwoven",
+    "ipo_name": "Spunweb Nonwoven",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-srigee-dlm",
+    "ipo_name": "Srigee DLM",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-srinibas-pradhan",
+    "ipo_name": "Srinibas Pradhan",
+    "company_id": "comp-srinibas-pradhan",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-ssmd-agrotech",
+    "ipo_name": "SSMD Agrotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-stanbik-agro",
+    "ipo_name": "Stanbik Agro",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-star-imaging-path-lab",
+    "ipo_name": "Star Imaging & Path Lab",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-striders-impex",
+    "ipo_name": "Striders Impex",
+    "company_id": "comp-striders-impex",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-studio-lsd",
+    "ipo_name": "Studio LSD",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-suba-hotels",
+    "ipo_name": "Suba Hotels",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sugs-lloyd",
+    "ipo_name": "Sugs Lloyd",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sumax-engineering",
+    "ipo_name": "Sumax Engineering",
+    "company_id": "comp-sumax-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sundrex-oil",
+    "ipo_name": "Sundrex Oil",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-sunsky-logistics",
+    "ipo_name": "Sunsky Logistics",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-suntech-infra-solutions",
+    "ipo_name": "Suntech Infra Solutions",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-super-iron-foundry",
+    "ipo_name": "Super Iron Foundry",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-supertech-ev",
+    "ipo_name": "Supertech EV",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-susan-electricals",
+    "ipo_name": "Susan Electricals",
+    "company_id": "comp-susan-electricals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-swasth-foodtech",
+    "ipo_name": "Swasth Foodtech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-swastika-castal",
+    "ipo_name": "Swastika Castal",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-systematic-industries",
+    "ipo_name": "Systematic Industries",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-takyon-networks",
+    "ipo_name": "Takyon Networks",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-tankup-engineers",
+    "ipo_name": "Tankup Engineers",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-taurian-mps",
+    "ipo_name": "Taurian MPS",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-teamtech-formwork",
+    "ipo_name": "Teamtech Formwork",
+    "company_id": "comp-teamtech-formwork",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-techd-cybersecurity",
+    "ipo_name": "TechD Cybersecurity",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-technocrats-plasma",
+    "ipo_name": "Technocrats Plasma",
+    "company_id": "comp-technocrats-plasma",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-teja-engineering",
+    "ipo_name": "Teja Engineering",
+    "company_id": "comp-teja-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-tejas-cargo",
+    "ipo_name": "Tejas Cargo",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-telge-projects",
+    "ipo_name": "Telge Projects",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-tipco-engineering",
+    "ipo_name": "Tipco Engineering",
+    "company_id": "comp-tipco-engineering",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-tna-solutions",
+    "ipo_name": "TNA Solutions",
+    "company_id": "comp-tna-solutions",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-true-colors",
+    "ipo_name": "True Colors",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-tsc-india",
+    "ipo_name": "TSC India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-uhm-vacation",
+    "ipo_name": "UHM Vacation",
+    "company_id": "comp-uhm-vacation",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-umiya-mobile",
+    "ipo_name": "Umiya Mobile",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-unified-data-tech",
+    "ipo_name": "Unified Data- Tech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-unisem-agritech",
+    "ipo_name": "Unisem Agritech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-unitec-fibres",
+    "ipo_name": "Unitec Fibres",
+    "company_id": "comp-unitec-fibres",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-utkal-speciality-industr",
+    "ipo_name": "Utkal Speciality Industries",
+    "company_id": "comp-utkal-speciality-industr",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vahh-chemicals",
+    "ipo_name": "Vahh Chemicals",
+    "company_id": "comp-vahh-chemicals",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vaibhav-vyapaar",
+    "ipo_name": "Vaibhav Vyapaar",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-valencia-india",
+    "ipo_name": "Valencia India",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-valplast-technologies",
+    "ipo_name": "Valplast Technologies",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-value-360-communications",
+    "ipo_name": "Value 360 Communications",
+    "company_id": "comp-value-360-communications",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vama-wovenfab",
+    "ipo_name": "Vama Wovenfab",
+    "company_id": "comp-vama-wovenfab",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vandan-foods",
+    "ipo_name": "Vandan Foods",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vans-electroengineerings",
+    "ipo_name": "Vans Electroengineerings",
+    "company_id": "comp-vans-electroengineerings",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vashishtha-luxury-fashio",
+    "ipo_name": "Vashishtha Luxury Fashion",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vectras-enprocon",
+    "ipo_name": "Vectras Enprocon",
+    "company_id": "comp-vectras-enprocon",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vedant-poly-fabs",
+    "ipo_name": "Vedant Poly Fabs",
+    "company_id": "comp-vedant-poly-fabs",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": null,
+    "logo_url": "https://ipowatch.in/documents//CompanyLogo/1141/vedant-poly-fabs-ipo-details.jpg"
+  },
+  {
+    "ipo_id": "sme-vegorama-punjabi-angithi",
+    "ipo_name": "Vegorama Punjabi Angithi",
+    "company_id": "comp-vegorama-punjabi-angithi",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-victory-electric-vehicle",
+    "ipo_name": "Victory Electric Vehicles",
+    "company_id": "comp-victory-electric-vehicle",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vigor-plast",
+    "ipo_name": "Vigor Plast",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vijaypd-ceutical",
+    "ipo_name": "Vijaypd Ceutical",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vinit-mobile",
+    "ipo_name": "Vinit Mobile",
+    "company_id": "comp-vinit-mobile",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vinod-texworld",
+    "ipo_name": "Vinod Texworld",
+    "company_id": "comp-vinod-texworld",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-virtual-galaxy-infotech",
+    "ipo_name": "Virtual Galaxy Infotech",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vivekanand-cotspin",
+    "ipo_name": "Vivekanand Cotspin",
+    "company_id": "comp-vivekanand-cotspin",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-vivid-electromech",
+    "ipo_name": "Vivid Electromech",
+    "company_id": "comp-vivid-electromech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-voler-car",
+    "ipo_name": "Voler Car",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-western-overseas",
+    "ipo_name": "Western Overseas",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-wiscon-industries",
+    "ipo_name": "Wiscon Industries",
+    "company_id": "comp-wiscon-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-workmates-core2cloud",
+    "ipo_name": "Workmates Core2Cloud",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-yaap-digital",
+    "ipo_name": "Yaap Digital",
+    "company_id": "comp-yaap-digital",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-yaashvi-jewellers",
+    "ipo_name": "Yaashvi Jewellers",
+    "company_id": "comp-yaashvi-jewellers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-yajur-fibres",
+    "ipo_name": "Yajur Fibres",
+    "company_id": "comp-yajur-fibres",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-yashhtej-industries",
+    "ipo_name": "Yashhtej Industries",
+    "company_id": "comp-yashhtej-industries",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sme-zelio-e-mobility",
+    "ipo_name": "Zelio E-Mobility",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sonaselection-india",
+    "ipo_name": "Sonaselection India",
+    "company_id": "comp-sonaselection-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "srit-india",
+    "ipo_name": "SRIT India",
+    "company_id": "comp-srit-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "ss-retail",
+    "ipo_name": "SS Retail",
+    "company_id": "comp-ss-retail",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "steamhouse-india",
+    "ipo_name": "Steamhouse India",
+    "company_id": "comp-steamhouse-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "sunshine-pictures",
+    "ipo_name": "Sunshine Pictures",
+    "company_id": "comp-sunshine-pictures",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "swastika-infra",
+    "ipo_name": "Swastika Infra",
+    "company_id": "comp-swastika-infra",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "symbiotec-pharmalab",
+    "ipo_name": "Symbiotec Pharmalab",
+    "company_id": "comp-symbiotec-pharmalab",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "technocraft-ventures",
+    "ipo_name": "Technocraft Ventures",
+    "company_id": "comp-technocraft-ventures",
+    "stage": "ready",
+    "reason": "Verified domain and stored logo present",
+    "document_url": "https://www.bseindia.com/corporates/download/328724/IPO%20Prior/DRHP_20250808220910.pdf",
+    "logo_url": "/api/logo/files/comp-technocraft-ventures_111394f338.png"
+  },
+  {
+    "ipo_id": "tempsens-instruments",
+    "ipo_name": "Tempsens Instruments",
+    "company_id": "comp-tempsens-instruments",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "tonbo-imaging",
+    "ipo_name": "Tonbo Imaging",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "tonbo-imaging-india",
+    "ipo_name": "Tonbo Imaging India",
+    "company_id": "comp-tonbo-imaging-india",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "turtlemint-fintech",
+    "ipo_name": "Turtlemint Fintech",
+    "company_id": "comp-turtlemint-fintech",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "varmora-granito",
+    "ipo_name": "Varmora Granito",
+    "company_id": "comp-varmora-granito",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "veegaland-developers",
+    "ipo_name": "Veegaland Developers",
+    "company_id": "comp-veegaland-developers",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "vishal-nirmiti",
+    "ipo_name": "Vishal Nirmiti",
+    "company_id": "comp-vishal-nirmiti",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "waterways-leisure-touris",
+    "ipo_name": "Waterways Leisure Tourism",
+    "company_id": "comp-waterways-leisure-touris",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "xtranet-technologies",
+    "ipo_name": "Xtranet Technologies",
+    "company_id": "comp-xtranet-technologies",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "zetwerk",
+    "ipo_name": "Zetwerk",
+    "company_id": "comp-zetwerk",
+    "stage": "missing_document",
+    "reason": "No verified offer document discovered in authorized filings",
+    "document_url": null,
+    "logo_url": null
+  },
+  {
+    "ipo_id": "zetwerk-manufacturing",
+    "ipo_name": "Zetwerk Manufacturing",
+    "company_id": null,
+    "stage": "missing_company",
+    "reason": "No canonical company linked",
+    "document_url": null,
+    "logo_url": null
+  }
+]

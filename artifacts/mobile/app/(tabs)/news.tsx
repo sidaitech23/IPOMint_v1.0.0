@@ -1,4 +1,5 @@
 import { useListNews, getListNewsQueryKey } from "@workspace/api-client-react";
+import { apiFetch } from "@/lib/apiFetch";
 import { useQueryClient } from "@tanstack/react-query";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -46,9 +47,7 @@ export default function NewsScreen() {
   }, [refetch]);
 
   const onRefresh = useCallback(async () => {
-    const domain = process.env.EXPO_PUBLIC_DOMAIN;
-    const base = domain ? `https://${domain}` : "";
-    try { await fetch(`${base}/api/news?refresh=true`); } catch {}
+    try { await apiFetch("/api/news?refresh=true"); } catch {}
     await queryClient.invalidateQueries({ queryKey: getListNewsQueryKey() });
     refetch();
   }, [refetch, queryClient]);

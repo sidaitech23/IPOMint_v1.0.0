@@ -37,6 +37,25 @@ export const IpoCategory = {
   sme: 'sme',
 } as const;
 
+export interface ListingRecord {
+  listingPrice?: number | null;
+  listingDate?: string | null;
+  exchange?: string | null;
+  symbol?: string | null;
+  source?: string | null;
+}
+
+export interface QuoteData {
+  price: number;
+  change: number | null;
+  changePercent: number | null;
+  asOf: string | null;
+  isStale: boolean;
+  previousClose?: number | null;
+  exchange?: string | null;
+  source?: string | null;
+}
+
 export interface Ipo {
   id: string;
   name: string;
@@ -62,6 +81,11 @@ export interface Ipo {
   livePrice?: number | null;
   priceChange?: number | null;
   priceChangePercent?: number | null;
+  priceAsOf?: string | null;
+  priceIsStale?: boolean | null;
+  listingPrice?: number | null;
+  listing?: ListingRecord | null;
+  quote?: QuoteData | null;
 }
 
 export type BuybackStatus = typeof BuybackStatus[keyof typeof BuybackStatus];

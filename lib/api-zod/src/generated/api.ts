@@ -53,7 +53,27 @@ export const ListIposResponseItem = zod.object({
   "lastUpdated": zod.string(),
   "livePrice": zod.number().nullish(),
   "priceChange": zod.number().nullish(),
-  "priceChangePercent": zod.number().nullish()
+  "priceChangePercent": zod.number().nullish(),
+  "priceAsOf": zod.string().nullish(),
+  "priceIsStale": zod.boolean().nullish(),
+  "listingPrice": zod.number().nullish(),
+  "listing": zod.object({
+  "listingPrice": zod.number().nullish(),
+  "listingDate": zod.string().nullish(),
+  "exchange": zod.string().nullish(),
+  "symbol": zod.string().nullish(),
+  "source": zod.string().nullish()
+}).nullish(),
+  "quote": zod.object({
+  "price": zod.number(),
+  "change": zod.number().nullable(),
+  "changePercent": zod.number().nullable(),
+  "asOf": zod.string().nullable(),
+  "isStale": zod.boolean(),
+  "previousClose": zod.number().nullish(),
+  "exchange": zod.string().nullish(),
+  "source": zod.string().nullish()
+}).nullish()
 })
 export const ListIposResponse = zod.array(ListIposResponseItem)
 
@@ -93,7 +113,27 @@ export const GetIpoResponse = zod.object({
   "lastUpdated": zod.string(),
   "livePrice": zod.number().nullish(),
   "priceChange": zod.number().nullish(),
-  "priceChangePercent": zod.number().nullish()
+  "priceChangePercent": zod.number().nullish(),
+  "priceAsOf": zod.string().nullish(),
+  "priceIsStale": zod.boolean().nullish(),
+  "listingPrice": zod.number().nullish(),
+  "listing": zod.object({
+  "listingPrice": zod.number().nullish(),
+  "listingDate": zod.string().nullish(),
+  "exchange": zod.string().nullish(),
+  "symbol": zod.string().nullish(),
+  "source": zod.string().nullish()
+}).nullish(),
+  "quote": zod.object({
+  "price": zod.number(),
+  "change": zod.number().nullable(),
+  "changePercent": zod.number().nullable(),
+  "asOf": zod.string().nullable(),
+  "isStale": zod.boolean(),
+  "previousClose": zod.number().nullish(),
+  "exchange": zod.string().nullish(),
+  "source": zod.string().nullish()
+}).nullish()
 })
 
 

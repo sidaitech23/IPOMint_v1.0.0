@@ -1,3 +1,4 @@
+import { parseIpoDate as strictIssueDate, formatIpoDate as displayIssueDate } from "../lib/ipoDateUtils";
 /**
  * liveIpoCollector.ts
  *
@@ -28,8 +29,12 @@
  */
 
 import { logger } from "../lib/logger";
+import { computeLiveStatus, getCurrentIST } from "../lib/ipoDateUtils";
 import { collectIpoWatch } from "./ipowatchCollector";
 import { collectIpoSmart } from "./iposmartCollector";
+import { collectInvestorGainIpos } from "./chittorgarhCollector";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ─── Shared output type ───────────────────────────────────────────────────────
 
@@ -40,23 +45,26 @@ export interface LiveIpo {
   type: "Mainboard" | "SME";
   exchange: "NSE" | "BSE";
   priceBand: string;
-  lotSize: number;
+  lotSize: number | null;
   issueSize: string;
   openDate: string;
   closeDate: string;
   allotmentDate: string;
   listingDate: string;
-  status: "upcoming" | "live" | "closed" | "listed";
+  status: "upcoming" | "live" | "closed" | "listed" | "withdrawn" | "cancelled";
   logoColor: string;
   logoInitial: string;
   industry: string;
   rating: number;
-  retail: number;
-  qib: number;
-  nii: number;
-  total: number;
-  gmp: number;
-  gmpPercent: number;
+  retail: number | null;
+  qib: number | null;
+  nii: number | null;
+  total: number | null;
+  gmp: number | null;
+  gmpPercent: number | null;
+  logoUrl?: string | null;
+  sourceUrl?: string | null;
+  sourceObservationTime?: Date | null;
 }
 
 // ─── Provider health tracking ─────────────────────────────────────────────────
@@ -73,13 +81,21 @@ export interface ProviderHealth {
 }
 
 const health: Record<string, ProviderHealth> = {
+  nse:           { name: "NSE Official API",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  bse:           { name: "BSE Official API",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  gmp:           { name: "IPO Guru GMP API",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   ipowatch:      { name: "IPO Watch (primary)",  status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  investorgain:  { name: "InvestorGain (live)",  status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   iposmart:      { name: "IPO Smart (SME)",       status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   finnhub:       { name: "Finnhub",              status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   groww:         { name: "Groww",                status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   yahooCalendar: { name: "Yahoo Finance",        status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   nseArchives:   { name: "NSE Archives CSV",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
   moneycontrol:  { name: "Moneycontrol",         status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  ipoalerts:     { name: "IPO Alerts (API)",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  indianapi:     { name: "Indian API (API)",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  ipoguru:       { name: "IPO Guru (API)",       status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
+  mock:          { name: "Mock Data Engine",     status: "unknown", lastAttempt: null, lastSuccess: null, lastError: null, lastCount: 0 },
 };
 
 export function getProviderHealth(): ProviderHealth[] {
@@ -113,34 +129,16 @@ const MONTH_MAP: Record<string, number> = {
 };
 
 function toDisplayDate(input: string | number | null | undefined): string {
-  if (!input) return "TBA";
-  let d: Date;
-  if (typeof input === "number") {
-    d = new Date(input > 1e10 ? input : input * 1000);
-  } else {
-    const s = String(input).trim();
-    if (!s || s === "TBA" || s === "-" || s === "—") return "TBA";
-    if (/^[A-Za-z]{3}\s+\d{1,2},?\s+\d{4}$/.test(s)) return s;
-    d = new Date(s);
+  if (typeof input === "number" && Number.isFinite(input)) {
+    const d = new Date(input > 1e10 ? input : input * 1000);
+    if (!Number.isFinite(d.getTime())) return "TBA";
+    return displayIssueDate(strictIssueDate(d.toISOString().slice(0, 10)));
   }
-  if (isNaN(d.getTime())) return String(input);
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return displayIssueDate(strictIssueDate(typeof input === "string" ? input : null));
 }
 
 function parseDateStr(s: string): Date | null {
-  if (!s || s === "TBA" || s === "—") return null;
-  const m1 = s.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/);
-  if (m1) {
-    const mon = MONTH_MAP[m1[1].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m1[3]), mon, parseInt(m1[2]));
-  }
-  const m2 = s.match(/^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/);
-  if (m2) {
-    const mon = MONTH_MAP[m2[2].toLowerCase()];
-    if (mon !== undefined) return new Date(parseInt(m2[3]), mon, parseInt(m2[1]));
-  }
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
+  return strictIssueDate(s);
 }
 
 function computeStatus(openDate: string, closeDate: string, listingDate: string): "upcoming" | "live" | "closed" | "listed" {
@@ -178,6 +176,615 @@ const BASE_HEADERS = {
   "Accept-Language": "en-US,en;q=0.9",
   "Cache-Control": "no-cache",
 };
+
+// ─── Circuit Breaker & Queue States ──────────────────────────────────────────
+
+const breakers = {
+  nse: { failCount: 0, degraded: false },
+  bse: { failCount: 0, degraded: false },
+  gmp: { failCount: 0, degraded: false },
+};
+
+function recordSuccess(source: "nse" | "bse" | "gmp") {
+  breakers[source].failCount = 0;
+  if (breakers[source].degraded) {
+    logger.info(`Circuit breaker: ${source.toUpperCase()} has recovered`);
+    breakers[source].degraded = false;
+  }
+}
+
+function recordFailure(source: "nse" | "bse" | "gmp") {
+  breakers[source].failCount++;
+  if (breakers[source].failCount >= 3) {
+    if (!breakers[source].degraded) {
+      logger.error(`Circuit breaker triggered: ${source.toUpperCase()} is now DEGRADED`);
+      breakers[source].degraded = true;
+    }
+  }
+}
+
+interface GmpRecord {
+  name: string;
+  gmp: number;
+  gmpPercent: number;
+  updatedAt: string;
+}
+
+export async function fetchGmpData(ipoNames: string[]): Promise<GmpRecord[]> {
+  const token = process.env.IPOGURU_API_KEY?.trim();
+  if (!token) {
+    logger.warn("fetchGmpData: IPOGURU_API_KEY not configured — skipping GMP fetch");
+    return [];
+  }
+
+  if (breakers.gmp.degraded) {
+    logger.warn("fetchGmpData: circuit breaker degraded — skipping GMP fetch");
+    return [];
+  }
+
+  logger.info({ count: ipoNames.length }, "fetchGmpData: fetching GMP records");
+  try {
+    const results: GmpRecord[] = [];
+    // Queue-like rate limiter: process one by one with a delay to stay well under 15 req/min
+    for (const name of ipoNames) {
+      await sleep(200);
+      try {
+        const url = `https://www.ipoguru.in/api/v1/gmp?name=${encodeURIComponent(name)}`;
+        const res = await fetch(url, {
+          headers: { "X-API-KEY": token },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.status === 429) {
+          logger.warn("fetchGmpData: hit rate limit (429)");
+          recordFailure("gmp");
+          break;
+        }
+        if (res.ok) {
+          const json = await res.json() as any;
+          results.push({
+            name,
+            gmp: json.gmp ?? 0,
+            gmpPercent: json.gmpPercent ?? 0,
+            updatedAt: json.updatedAt ?? new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        logger.warn({ name, err }, "fetchGmpData: failed to fetch GMP for single IPO");
+      }
+    }
+    recordSuccess("gmp");
+    return results;
+  } catch (err) {
+    recordFailure("gmp");
+    logger.warn({ err }, "fetchGmpData: failed");
+    return [];
+  }
+}
+
+export async function fetchNseMainboardIpos(): Promise<LiveIpo[]> {
+  if (breakers.nse.degraded) {
+    logger.warn("fetchNseMainboardIpos: circuit breaker degraded — skipping official fetch");
+    return [];
+  }
+
+  try {
+    const url = "https://nsearchives.nseindia.com/ipo/download/IPO_Report.csv";
+    const res = await fetch(url, {
+      headers: BASE_HEADERS,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      recordFailure("nse");
+      return [];
+    }
+    const csv = await res.text();
+    const lines = csv.split("\n");
+    const ipos: LiveIpo[] = [];
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      const cols = line.split(",");
+      if (cols.length < 6) continue;
+      const name = cols[0].trim();
+      const openDate = cols[1]?.trim();
+      const closeDate = cols[2]?.trim();
+      const priceBand = cols[3]?.trim();
+      const lotSize = parseInt(cols[4]?.trim() ?? "0") || 0;
+      const issueSize = cols[5]?.trim();
+      
+      const logo = assignLogo(name, i);
+      const open = toDisplayDate(openDate);
+      const close = toDisplayDate(closeDate);
+      const status = computeLiveStatus(open, close, null);
+
+      ipos.push({
+        id: makeId(name),
+        name,
+        symbol: name.split(" ")[0].toUpperCase().slice(0, 8),
+        type: "Mainboard",
+        exchange: "NSE",
+        priceBand: priceBand ? `₹${priceBand}` : "TBA",
+        lotSize,
+        issueSize: issueSize ? `₹${issueSize} Cr` : "TBA",
+        openDate: open,
+        closeDate: close,
+        allotmentDate: "TBA",
+        listingDate: "TBA",
+        status,
+        logoColor: logo.logoColor,
+        logoInitial: logo.logoInitial,
+        industry: "—",
+        rating: 3,
+        retail: 0, qib: 0, nii: 0, total: 0,
+        gmp: 0, gmpPercent: 0,
+      });
+    }
+    recordSuccess("nse");
+    return ipos;
+  } catch (err) {
+    recordFailure("nse");
+    logger.warn({ err }, "fetchNseMainboardIpos failed");
+    return [];
+  }
+}
+
+export async function fetchBseSmeIpos(): Promise<LiveIpo[]> {
+  if (breakers.bse.degraded) {
+    logger.warn("fetchBseSmeIpos: circuit breaker degraded — skipping official fetch");
+    return [];
+  }
+
+  try {
+    const url = "https://api.bseindia.com/BseIndiaAPI/api/GetIPOFileList/w?status=active";
+    const res = await fetch(url, {
+      headers: { ...BASE_HEADERS, Referer: "https://www.bseindia.com/" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      recordFailure("bse");
+      return [];
+    }
+    const items = await res.json() as any[];
+    const ipos: LiveIpo[] = items.map((item, idx) => {
+      const name = item.CompanyName ?? "Unknown IPO";
+      const logo = assignLogo(name, idx);
+      const open = toDisplayDate(item.OpenDate);
+      const close = toDisplayDate(item.CloseDate);
+      const status = computeLiveStatus(open, close, null);
+
+      return {
+        id: makeId(name),
+        name,
+        symbol: item.Symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8),
+        type: "SME",
+        exchange: "BSE",
+        priceBand: item.IssuePrice ? `₹${item.IssuePrice}` : "TBA",
+        lotSize: item.MinBidQty ?? 0,
+        issueSize: item.IssueSize ? `₹${item.IssueSize} Cr` : "TBA",
+        openDate: open,
+        closeDate: close,
+        allotmentDate: "TBA",
+        listingDate: "TBA",
+        status,
+        logoColor: logo.logoColor,
+        logoInitial: logo.logoInitial,
+        industry: "—",
+        rating: 3,
+        retail: 0, qib: 0, nii: 0, total: 0,
+        gmp: 0, gmpPercent: 0,
+      };
+    });
+    recordSuccess("bse");
+    return ipos;
+  } catch (err) {
+    recordFailure("bse");
+    logger.warn({ err }, "fetchBseSmeIpos failed");
+    return [];
+  }
+}
+
+export function normalizeToIpoModel(raw: any, gmp?: GmpRecord): LiveIpo {
+  return {
+    id: raw.id,
+    name: raw.name,
+    symbol: raw.symbol,
+    type: raw.type,
+    exchange: raw.exchange,
+    priceBand: raw.priceBand,
+    lotSize: raw.lotSize,
+    issueSize: raw.issueSize,
+    openDate: raw.openDate,
+    closeDate: raw.closeDate,
+    allotmentDate: raw.allotmentDate,
+    listingDate: raw.listingDate,
+    status: raw.status,
+    logoColor: raw.logoColor,
+    logoInitial: raw.logoInitial,
+    industry: raw.industry,
+    rating: raw.rating,
+    retail: raw.retail,
+    qib: raw.qib,
+    nii: raw.nii,
+    total: raw.total,
+    gmp: gmp ? gmp.gmp : (raw.gmp ?? 0),
+    gmpPercent: gmp ? gmp.gmpPercent : (raw.gmpPercent ?? 0),
+    logoUrl: raw.logoUrl ?? null,
+  };
+}
+
+// ─── Mock Data Fallback ───────────────────────────────────────────────────────
+
+async function fetchMockData(): Promise<LiveIpo[]> {
+  logger.info("liveIpoCollector [Mock]: generating dynamic mock IPO data for testing");
+  const now = new Date();
+  
+  const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  
+  const d = (daysOffset: number) => {
+    const copy = new Date(now);
+    copy.setDate(copy.getDate() + daysOffset);
+    return fmt(copy);
+  };
+
+  return [
+    {
+      id: "mock-swiggy",
+      name: "Swiggy Limited (Mock)",
+      symbol: "SWIGGY",
+      type: "Mainboard",
+      exchange: "NSE",
+      priceBand: "₹371 – 390",
+      lotSize: 38,
+      issueSize: "₹11,327 Cr",
+      openDate: d(-1),
+      closeDate: d(1),
+      allotmentDate: d(3),
+      listingDate: d(6),
+      status: "live",
+      logoColor: "#FF6900",
+      logoInitial: "S",
+      industry: "E-Commerce / Delivery",
+      rating: 4,
+      retail: 2.1, qib: 5.4, nii: 3.2, total: 3.6,
+      gmp: 42,
+      gmpPercent: 10.8,
+    },
+    {
+      id: "mock-ola",
+      name: "Ola Electric (Mock)",
+      symbol: "OLAELEC",
+      type: "Mainboard",
+      exchange: "NSE",
+      priceBand: "₹72 – 76",
+      lotSize: 197,
+      issueSize: "₹6,145 Cr",
+      openDate: d(-5),
+      closeDate: d(-3),
+      allotmentDate: d(-1),
+      listingDate: d(2),
+      status: "closed",
+      logoColor: "#2563EB",
+      logoInitial: "O",
+      industry: "EV Mobility",
+      rating: 3,
+      retail: 3.8, qib: 6.1, nii: 4.0, total: 4.3,
+      gmp: 8,
+      gmpPercent: 10.5,
+    },
+    {
+      id: "mock-firstcry",
+      name: "FirstCry.com (Mock)",
+      symbol: "FIRSTCRY",
+      type: "Mainboard",
+      exchange: "BSE",
+      priceBand: "₹440 – 465",
+      lotSize: 32,
+      issueSize: "₹4,193 Cr",
+      openDate: d(3),
+      closeDate: d(5),
+      allotmentDate: d(7),
+      listingDate: d(10),
+      status: "upcoming",
+      logoColor: "#EC4899",
+      logoInitial: "F",
+      industry: "Baby & Kids Retail",
+      rating: 4,
+      retail: 0, qib: 0, nii: 0, total: 0,
+      gmp: 55,
+      gmpPercent: 11.8,
+    },
+    {
+      id: "mock-zomato",
+      name: "Zomato Limited (Mock)",
+      symbol: "ZOMATO",
+      type: "Mainboard",
+      exchange: "NSE",
+      priceBand: "₹72 – 76",
+      lotSize: 190,
+      issueSize: "₹9,375 Cr",
+      openDate: d(-15),
+      closeDate: d(-12),
+      allotmentDate: d(-10),
+      listingDate: d(-7),
+      status: "listed",
+      logoColor: "#E23744",
+      logoInitial: "Z",
+      industry: "Food Delivery",
+      rating: 5,
+      retail: 7.4, qib: 54.3, nii: 32.8, total: 38.2,
+      gmp: 115,
+      gmpPercent: 151.3,
+    },
+    {
+      id: "mock-sme-vedic",
+      name: "Vedic Agro Sciences (Mock)",
+      symbol: "VEDICAGRO",
+      type: "SME",
+      exchange: "NSE",
+      priceBand: "₹45 – 48",
+      lotSize: 3000,
+      issueSize: "₹24.5 Cr",
+      openDate: d(-1),
+      closeDate: d(1),
+      allotmentDate: d(4),
+      listingDate: d(7),
+      status: "live",
+      logoColor: "#10B981",
+      logoInitial: "V",
+      industry: "Agrochemicals",
+      rating: 4,
+      retail: 12.4, qib: 2.1, nii: 8.5, total: 8.9,
+      gmp: 15,
+      gmpPercent: 31.25,
+    },
+    {
+      id: "mock-sme-orion",
+      name: "Orion Infra Projects (Mock)",
+      symbol: "ORION",
+      type: "SME",
+      exchange: "BSE",
+      priceBand: "₹80 – 85",
+      lotSize: 1600,
+      issueSize: "₹18.2 Cr",
+      openDate: d(-4),
+      closeDate: d(-2),
+      allotmentDate: d(0),
+      listingDate: d(3),
+      status: "closed",
+      logoColor: "#8B5CF6",
+      logoInitial: "O",
+      industry: "Infrastructure",
+      rating: 3,
+      retail: 28.5, qib: 12.0, nii: 18.4, total: 20.3,
+      gmp: 22,
+      gmpPercent: 25.88,
+    },
+    {
+      id: "mock-sme-rajsree",
+      name: "Rajsree Electricals (Mock)",
+      symbol: "RAJSREE",
+      type: "SME",
+      exchange: "NSE",
+      priceBand: "₹60 – 63",
+      lotSize: 2000,
+      issueSize: "₹12.8 Cr",
+      openDate: d(2),
+      closeDate: d(4),
+      allotmentDate: d(6),
+      listingDate: d(9),
+      status: "upcoming",
+      logoColor: "#F59E0B",
+      logoInitial: "R",
+      industry: "Electrical Equipment",
+      rating: 3,
+      retail: 0, qib: 0, nii: 0, total: 0,
+      gmp: 12,
+      gmpPercent: 19.05,
+    },
+    {
+      id: "mock-sme-listed",
+      name: "Neo Tech Solutions (Mock)",
+      symbol: "NEOTECH",
+      type: "SME",
+      exchange: "NSE",
+      priceBand: "₹110 – 115",
+      lotSize: 1200,
+      issueSize: "₹32.4 Cr",
+      openDate: d(-12),
+      closeDate: d(-9),
+      allotmentDate: d(-7),
+      listingDate: d(-4),
+      status: "listed",
+      logoColor: "#06B6D4",
+      logoInitial: "N",
+      industry: "IT Services",
+      rating: 4,
+      retail: 42.1, qib: 18.5, nii: 58.2, total: 44.8,
+      gmp: 85,
+      gmpPercent: 73.91,
+    }
+  ];
+}
+
+// ─── Provider integrations ───────────────────────────────────────────────────
+
+async function fetchIpoAlerts(): Promise<LiveIpo[]> {
+  const token = process.env["IPOALERTS_API_KEY"]?.trim();
+  if (!token) {
+    markFail("ipoalerts", "IPOALERTS_API_KEY env var not set", "unconfigured");
+    return [];
+  }
+  logger.info("liveIpoCollector [IPO Alerts]: fetching IPOs");
+  try {
+    const res = await fetch("https://api.ipoalerts.in/ipos", {
+      headers: { "x-api-key": token, Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      markFail("ipoalerts", `HTTP ${res.status}`);
+      return [];
+    }
+    const json = await res.json() as { ipos?: any[] };
+    const items = json.ipos ?? [];
+    const ipos: LiveIpo[] = items.map((item, idx) => {
+      const name = item.name ?? "Unknown IPO";
+      const logo = assignLogo(name, idx);
+      const type = (item.type ?? "").toUpperCase() === "SME" ? "SME" : "Mainboard";
+      const openDate = toDisplayDate(item.startDate);
+      const closeDate = toDisplayDate(item.endDate);
+      const listingDate = toDisplayDate(item.listingDate);
+      const status = computeStatus(openDate, closeDate, listingDate);
+      
+      return {
+        id: makeId(name),
+        name,
+        symbol: item.symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8),
+        type,
+        exchange: (item.exchange ?? "NSE").toUpperCase().includes("BSE") ? "BSE" : "NSE",
+        priceBand: item.priceRange ? `₹${item.priceRange}` : "TBA",
+        lotSize: item.minQty ?? 0,
+        issueSize: item.issueSize ?? "TBA",
+        openDate,
+        closeDate,
+        allotmentDate: toDisplayDate(item.allotmentDate),
+        listingDate,
+        status,
+        logoColor: logo.logoColor,
+        logoInitial: logo.logoInitial,
+        industry: item.about?.slice(0, 30) ?? "—",
+        rating: 3,
+        retail: item.gmp?.retail ?? 0,
+        qib: item.gmp?.qib ?? 0,
+        nii: item.gmp?.nii ?? 0,
+        total: item.gmp?.total ?? 0,
+        gmp: item.gmp?.gmp ?? 0,
+        gmpPercent: item.gmp?.gmpPercent ?? 0,
+      };
+    });
+    markOk("ipoalerts", ipos.length);
+    return ipos;
+  } catch (err) {
+    markFail("ipoalerts", err);
+    return [];
+  }
+}
+
+async function fetchIndianApi(): Promise<LiveIpo[]> {
+  const token = process.env["INDIANAPI_API_KEY"]?.trim();
+  if (!token) {
+    markFail("indianapi", "INDIANAPI_API_KEY env var not set", "unconfigured");
+    return [];
+  }
+  logger.info("liveIpoCollector [Indian API]: fetching IPOs");
+  try {
+    const res = await fetch("https://stock.indianapi.in/ipo", {
+      headers: { "x-api-key": token, Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      markFail("indianapi", `HTTP ${res.status}`);
+      return [];
+    }
+    const items = await res.json() as any[];
+    const ipos: LiveIpo[] = items.map((item, idx) => {
+      const name = item.ipoName ?? "Unknown IPO";
+      const logo = assignLogo(name, idx);
+      const isSme = (item.type ?? "").toUpperCase() === "SME" || name.toUpperCase().includes("SME") || (item.issueSize && parseFloat(item.issueSize) < 50 && item.issueSize.toLowerCase().includes("cr"));
+      const type = isSme ? "SME" : "Mainboard";
+      const openDate = toDisplayDate(item.openDate);
+      const closeDate = toDisplayDate(item.closeDate);
+      const listingDate = toDisplayDate(item.listingDate);
+      const status = computeStatus(openDate, closeDate, listingDate);
+
+      return {
+        id: makeId(name),
+        name,
+        symbol: item.symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8),
+        type,
+        exchange: (item.exchange ?? "NSE").toUpperCase().includes("BSE") ? "BSE" : "NSE",
+        priceBand: item.issuePrice ? `₹${item.issuePrice}` : "TBA",
+        lotSize: item.lotSize ?? 0,
+        issueSize: item.issueSize ?? "TBA",
+        openDate,
+        closeDate,
+        allotmentDate: toDisplayDate(item.allotmentDate),
+        listingDate,
+        status,
+        logoColor: logo.logoColor,
+        logoInitial: logo.logoInitial,
+        industry: "—",
+        rating: 3,
+        retail: 0, qib: 0, nii: 0, total: 0,
+        gmp: 0, gmpPercent: 0,
+      };
+    });
+    markOk("indianapi", ipos.length);
+    return ipos;
+  } catch (err) {
+    markFail("indianapi", err);
+    return [];
+  }
+}
+
+async function fetchIpoGuru(): Promise<LiveIpo[]> {
+  const token = process.env["IPOGURU_API_KEY"]?.trim();
+  if (!token) {
+    markFail("ipoguru", "IPOGURU_API_KEY env var not set", "unconfigured");
+    return [];
+  }
+  logger.info("liveIpoCollector [IPO Guru]: fetching IPOs");
+  try {
+    const res = await fetch("https://www.ipoguru.in/api/v1/ipos", {
+      headers: { "X-API-KEY": token, Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      markFail("ipoguru", `HTTP ${res.status}`);
+      return [];
+    }
+    const items = await res.json() as any[];
+    const ipos: LiveIpo[] = items.map((item, idx) => {
+      const name = item.name ?? "Unknown IPO";
+      const logo = assignLogo(name, idx);
+      const type = (item.type ?? "").toUpperCase() === "SME" ? "SME" : "Mainboard";
+      const openDate = toDisplayDate(item.openDate);
+      const closeDate = toDisplayDate(item.closeDate);
+      const listingDate = toDisplayDate(item.listingDate);
+      const status = computeStatus(openDate, closeDate, listingDate);
+
+      return {
+        id: makeId(name),
+        name,
+        symbol: item.symbol ?? name.split(" ")[0].toUpperCase().slice(0, 8),
+        type,
+        exchange: (item.exchange ?? "NSE").toUpperCase().includes("BSE") ? "BSE" : "NSE",
+        priceBand: item.priceBand ?? "TBA",
+        lotSize: item.lotSize ?? 0,
+        issueSize: item.issueSize ?? "TBA",
+        openDate,
+        closeDate,
+        allotmentDate: toDisplayDate(item.allotmentDate),
+        listingDate,
+        status,
+        logoColor: logo.logoColor,
+        logoInitial: logo.logoInitial,
+        industry: item.industry ?? "—",
+        rating: 3,
+        retail: item.subscription?.retail ?? 0,
+        qib: item.subscription?.qib ?? 0,
+        nii: item.subscription?.nii ?? 0,
+        total: item.subscription?.total ?? 0,
+        gmp: item.gmp ?? 0,
+        gmpPercent: item.gmpPercent ?? 0,
+      };
+    });
+    markOk("ipoguru", ipos.length);
+    return ipos;
+  } catch (err) {
+    markFail("ipoguru", err);
+    return [];
+  }
+}
 
 // ─── Provider 1: Finnhub ──────────────────────────────────────────────────────
 //
@@ -631,6 +1238,20 @@ export interface CollectorResult {
 export async function collectLiveIpos(): Promise<CollectorResult> {
   const start = Date.now();
   const finnhubConfigured = !!process.env["FINNHUB_TOKEN"]?.trim();
+  const useMock = process.env.USE_MOCK_DATA === "true";
+
+  if (useMock) {
+    logger.info("liveIpoCollector: USE_MOCK_DATA is active. Bypassing live cascade.");
+    const mockIpos = await fetchMockData();
+    markOk("mock", mockIpos.length);
+    return {
+      ipos: mockIpos,
+      providerUsed: "Mock Data Engine",
+      allFailed: false,
+      finnhubConfigured,
+    };
+  }
+
   logger.info({ finnhubConfigured }, "liveIpoCollector: === starting provider cascade ===");
 
   // ── Priority 1: IPO Watch (full data — Mainboard + SME) ─────────────────
@@ -645,7 +1266,6 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
   }
 
   if (ipowatchIpos.length > 0) {
-    // Merge Finnhub on top to pick up any IPOs ipowatch missed
     let merged = [...ipowatchIpos];
     if (finnhubConfigured) {
       try {
@@ -658,13 +1278,29 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
           }
         }
         if (added > 0) logger.info({ added }, "liveIpoCollector: Finnhub merge added new IPOs on top of IPO Watch");
-      } catch { /* Finnhub merge failure is non-fatal */ }
+      } catch { /* non-fatal */ }
     }
     logger.info({ count: merged.length, durationMs: Date.now() - start }, "liveIpoCollector: IPO Watch succeeded");
     return { ipos: merged, providerUsed: "IPO Watch", allFailed: false, finnhubConfigured };
   }
 
-  // ── Priority 2: IPO Smart (SME-specific fallback) ────────────────────────
+  // ── Priority 2: InvestorGain (live GMP & subscription feed) ─────────────
+  let igIpos: LiveIpo[] = [];
+  try {
+    igIpos = await collectInvestorGainIpos();
+    markOk("investorgain", igIpos.length);
+    logger.info({ count: igIpos.length }, "liveIpoCollector [InvestorGain]: result");
+  } catch (err) {
+    markFail("investorgain", err);
+    logger.warn({ err }, "liveIpoCollector [InvestorGain]: threw");
+  }
+
+  if (igIpos.length > 0) {
+    logger.info({ count: igIpos.length, durationMs: Date.now() - start }, "liveIpoCollector: InvestorGain succeeded");
+    return { ipos: igIpos, providerUsed: "InvestorGain", allFailed: false, finnhubConfigured };
+  }
+
+  // ── Priority 3: IPO Smart (SME-specific fallback) ────────────────────────
   let iposmartIpos: LiveIpo[] = [];
   try {
     iposmartIpos = await collectIpoSmart();
@@ -676,7 +1312,6 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
   }
 
   if (iposmartIpos.length > 0) {
-    // Merge Finnhub (Mainboard) on top of iposmart SME data
     let merged = [...iposmartIpos];
     if (finnhubConfigured) {
       try {
@@ -695,8 +1330,30 @@ export async function collectLiveIpos(): Promise<CollectorResult> {
     return { ipos: merged, providerUsed: "IPO Smart", allFailed: false, finnhubConfigured };
   }
 
-  // ── Priorities 3–7: linear cascade ──────────────────────────────────────
+async function fetchOfficialExchangeData(): Promise<LiveIpo[]> {
+  logger.info("liveIpoCollector: fetching official NSE and BSE exchange data");
+  const nseData = await fetchNseMainboardIpos();
+  const bseData = await fetchBseSmeIpos();
+  const combined = [...nseData, ...bseData];
+  
+  if (combined.length > 0) {
+    const names = combined.map(i => i.name);
+    const gmpList = await fetchGmpData(names);
+    
+    return combined.map(raw => {
+      const gmp = gmpList.find(g => nameSimilar(g.name, raw.name));
+      return normalizeToIpoModel(raw, gmp);
+    });
+  }
+  return [];
+}
+
+  // ── Priorities 3–11: linear cascade ──────────────────────────────────────
   const providers: Array<{ key: string; name: string; fn: () => Promise<LiveIpo[]> }> = [
+    { key: "official",      name: "Official Exchange API", fn: fetchOfficialExchangeData },
+    { key: "ipoalerts",     name: "IPO Alerts",      fn: fetchIpoAlerts      },
+    { key: "indianapi",     name: "Indian API",      fn: fetchIndianApi      },
+    { key: "ipoguru",       name: "IPO Guru",        fn: fetchIpoGuru        },
     { key: "finnhub",       name: "Finnhub",         fn: fetchFinnhub        },
     { key: "groww",         name: "Groww",           fn: fetchGroww          },
     { key: "yahooCalendar", name: "Yahoo Finance",   fn: fetchYahooCalendar  },

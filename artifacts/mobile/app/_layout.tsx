@@ -7,24 +7,60 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { setBaseUrl } from "@workspace/api-client-react";
+import { apiFetch } from "@/lib/apiFetch";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback, useEffect, useState } from "react";
+import { View, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSplash } from "@/components/AppSplash";
 import { WatchlistProvider } from "@/context/WatchlistContext";
 import { DrawerProvider } from "@/context/DrawerContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { SidebarDrawer } from "@/components/SidebarDrawer";
 
-if (process.env.EXPO_PUBLIC_DOMAIN) {
-  setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error: string }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false, error: "" };
+  }
+  static getDerivedStateFromError(error: any) {
+    return { hasError: true, error: error?.message ?? "Unknown error" };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={{
+          flex: 1, backgroundColor: "#0A0F1E",
+          justifyContent: "center", alignItems: "center", padding: 24
+        }}>
+          <Text style={{ color: "#EF4444", fontSize: 18, fontWeight: "700", marginBottom: 12 }}>
+            Something went wrong
+          </Text>
+          <Text style={{ color: "#9CA3AF", fontSize: 13, textAlign: "center", marginBottom: 24 }}>
+            {this.state.error}
+          </Text>
+          <Text style={{ color: "#6B7280", fontSize: 11, textAlign: "center" }}>
+            API URL: {process.env.EXPO_PUBLIC_API_URL}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
 }
+
+import { getApiBaseUrl } from "@/lib/apiFetch";
+
+const apiUrl = getApiBaseUrl();
+setBaseUrl(apiUrl);
 
 SplashScreen.preventAutoHideAsync();
 
@@ -63,6 +99,7 @@ function RootLayoutNav() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="watchlist-page" options={{ headerShown: false }} />
       <Stack.Screen name="ipo/[id]" options={{ headerShown: false, animation: "slide_from_right" }} />
+      <Stack.Screen name="support/[page]" options={{ headerShown: true, animation: "slide_from_right" }} />
     </Stack>
   );
 }
@@ -85,6 +122,16 @@ export default function RootLayout() {
       setAppReady(true);
     }
   }, [fontsLoaded, fontError]);
+
+  useEffect(() => {
+    apiFetch("/api/ipos/health")
+      .then(async (res) => {
+        const data = await res.json();
+        const status = data.status ?? (res.ok ? "ok" : "unknown");
+        console.log(`✅ API connected: ${status} (${data.dbIpoCount ?? 0} IPOs in DB)`);
+      })
+      .catch(err => console.error("❌ API failed:", err.message));
+  }, []);
 
   const handleSplashDone = useCallback(() => setSplashDone(true), []);
 

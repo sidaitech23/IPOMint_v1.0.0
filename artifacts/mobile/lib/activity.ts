@@ -1,6 +1,4 @@
-const API_BASE = process.env.EXPO_PUBLIC_DOMAIN
-  ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
-  : "";
+import { apiFetch } from "./apiFetch";
 
 export async function trackActivity(
   getToken: () => Promise<string>,
@@ -10,10 +8,9 @@ export async function trackActivity(
   try {
     const token = await getToken();
     if (!token) return;
-    await fetch(`${API_BASE}/api/auth/activity`, {
+    await apiFetch("/api/auth/activity", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ action, meta: meta ?? {} }),

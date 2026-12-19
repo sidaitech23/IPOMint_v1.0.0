@@ -196,6 +196,21 @@ components:
         priceChangePercent:
           type: number
           nullable: true
+        priceAsOf:
+          type: string
+          nullable: true
+        priceIsStale:
+          type: boolean
+          nullable: true
+        listingPrice:
+          type: number
+          nullable: true
+        listing:
+          $ref: "#/components/schemas/ListingRecord"
+          nullable: true
+        quote:
+          $ref: "#/components/schemas/QuoteData"
+          nullable: true
       required:
         - id
         - name
@@ -314,3 +329,52 @@ components:
         - summary
         - link
         - imageUrl
+    ListingRecord:
+      type: object
+      properties:
+        listingPrice:
+          type: number
+          nullable: true
+        listingDate:
+          type: string
+          nullable: true
+        exchange:
+          type: string
+          nullable: true
+        symbol:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+    QuoteData:
+      type: object
+      properties:
+        price:
+          type: number
+        change:
+          type: number
+          nullable: true
+        changePercent:
+          type: number
+          nullable: true
+        asOf:
+          type: string
+          nullable: true
+        isStale:
+          type: boolean
+        previousClose:
+          type: number
+          nullable: true
+        exchange:
+          type: string
+          nullable: true
+        source:
+          type: string
+          nullable: true
+      required:
+        - price
+        - change
+        - changePercent
+        - asOf
+        - isStale

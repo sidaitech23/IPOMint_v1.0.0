@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Linking from "expo-linking";
+import { apiFetch, apiPost, getApiBaseUrl } from "@/lib/apiFetch";
 
-const API = process.env.EXPO_PUBLIC_API_URL ?? "";
+const API = getApiBaseUrl();
 
 export interface AuthUser {
   id:       string;
@@ -83,13 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function checkPhone(phone: string): Promise<{ exists: boolean; name: string | null }> {
-    const res  = await fetch(`${API}/api/auth/check-phone`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone }),
-    });
-    const data = await res.json() as { error?: string; exists?: boolean; name?: string | null };
-    if (!res.ok) throw new Error(data.error ?? "Failed to check phone");
+    const data = await apiPost("/api/auth/check-phone", { phone });
     return { exists: data.exists ?? false, name: data.name ?? null };
   }
 
@@ -97,9 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cleaned = phone.replace(/\D/g, "");
     if (cleaned.length !== 10) throw new Error("Enter a valid 10-digit number");
 
-    const res  = await fetch(`${API}/api/auth/send-otp`, {
+    const res  = await apiFetch("/api/auth/send-otp", {
       method:  "POST",
-      headers: { "Content-Type": "application/json" },
       body:    JSON.stringify({ phone: cleaned, mode }),
     });
     const data = await res.json() as { error?: string; code?: string; devOtp?: string };
@@ -112,17 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function verifyLogin(phone: string, otp: string): Promise<void> {
     const cleaned = phone.replace(/\D/g, "");
-    const res  = await fetch(`${API}/api/auth/verify-otp`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned, otp }),
-    });
-    const data = await res.json() as {
-      error?: string;
-      token?: string;
-      user?: { id: string; phone: string; email?: string | null; name: string; photoUrl: string; role: string };
-    };
-    if (!res.ok) throw new Error(data.error ?? "OTP verification failed");
+    const data = await apiPost("/api/auth/verify-otp", { phone: cleaned, otp });
 
     const authUser: AuthUser = {
       id:       data.user!.id,
@@ -139,17 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function registerNew(phone: string, otp: string, name: string): Promise<void> {
     const cleaned = phone.replace(/\D/g, "");
-    const res  = await fetch(`${API}/api/auth/register-new`, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ phone: cleaned, otp, name }),
-    });
-    const data = await res.json() as {
-      error?: string;
-      token?: string;
-      user?: { id: string; phone: string; name: string; role: string };
-    };
-    if (!res.ok) throw new Error(data.error ?? "Registration failed");
+    const data = await apiPost("/api/auth/register-new", { phone: cleaned, otp, name });
 
     const authUser: AuthUser = {
       id:       data.user!.id,
@@ -170,7 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut(): Promise<void> {
     if (user?.token) {
-      await fetch(`${API}/api/auth/logout`, {
+      await apiFetch("/api/auth/logout", {
         method:  "POST",
         headers: { Authorization: `Bearer ${user.token}` },
       }).catch(() => {});
